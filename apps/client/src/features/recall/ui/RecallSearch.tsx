@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ChevronDown,
   ChevronRight,
@@ -10,7 +11,6 @@ import {
   FileImage,
   Highlighter,
   History,
-  LoaderCircle,
   RefreshCw,
   Search,
   Sparkles,
@@ -18,14 +18,16 @@ import {
   Trash2,
   X,
 } from "lucide-react";
-import { ConsumerNotice } from "@/shared/ui";
+import { ConsumerLoadingState, ConsumerNotice } from "@/shared/ui";
 import type { ConsumerLocale } from "@/shared/routing";
+import { consumerQueryKeys, requestConsumerApi, useConsumerMutation } from "@/shared/api";
 import { useAccessibleModal } from "@/shared/ui";
 import {
   RecallDeleteHistoryResponseSchema,
   RecallHistoryPageSchema,
   RecallSearchResponseSchema,
   RecallSourceImageResponseSchema,
+  type RecallHistoryPage,
   type RecallSearchHistory,
   type RecallSearchResult,
   type RecallSource,
@@ -99,6 +101,24 @@ async function copyText(value: string): Promise<boolean> {
 export function RecallSearch({ locale, bookId, onClose }: RecallSearchProps) {
   const t = useTranslations("consumer");
   const scope = bookId ? "book" : "global";
+  const queryClient = useQueryClient();
+  const historyQueryKey = consumerQueryKeys.recallHistory(scope, locale, bookId);
+  const historyQuery = useQuery({
+    queryKey: historyQueryKey,
+    queryFn: async ({ signal }) => {
+      const params = new URLSearchParams({ locale, limit: "10" });
+      if (bookId) params.set("bookId", bookId);
+      const response = await requestConsumerApi({
+        url: `/api/consumer/recall?${params.toString()}`,
+        init: { cache: "no-store" },
+      }, signal);
+      if (!response.ok) throw readError(response.body, response.status);
+      const parsed = RecallHistoryPageSchema.safeParse(response.body);
+      if (!parsed.success) throw { code: "error", message: "Recall history is malformed." };
+      return parsed.data;
+    },
+  });
+  const { mutateAsync: runRecallMutation } = useConsumerMutation();
   const [query, setQuery] = useState("");
   const [result, setResult] = useState<RecallSearchResult | null>(null);
   const [history, setHistory] = useState<RecallSearchHistory[]>([]);
@@ -107,72 +127,46 @@ export function RecallSearch({ locale, bookId, onClose }: RecallSearchProps) {
   const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>({});
   const [selectedSource, setSelectedSource] = useState<RecallSource | null>(null);
   const sourceDialogRef = useAccessibleModal<HTMLDivElement>(selectedSource !== null, () => setSelectedSource(null));
-  const [sourceImage, setSourceImage] = useState<{ url: string; expiresAt: string } | null>(null);
-  const [sourceImageState, setSourceImageState] = useState<"idle" | "loading" | "ready" | "error">("idle");
   const [copyState, setCopyState] = useState<"idle" | "copied">("idle");
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const requestSequence = useRef(0);
+
+  const sourceImageEnabled = selectedSource?.type === "photo_ocr" && Boolean(selectedSource.bookId && selectedSource.sourceId);
+  const sourceImageQuery = useQuery({
+    queryKey: consumerQueryKeys.recallSource(locale, selectedSource?.bookId ?? "", selectedSource?.sourceId ?? ""),
+    enabled: sourceImageEnabled,
+    queryFn: async ({ signal }) => {
+      if (!selectedSource?.bookId || !selectedSource.sourceId) throw new Error("The source image is unavailable.");
+      const params = new URLSearchParams({ locale, bookId: selectedSource.bookId, sourceId: selectedSource.sourceId });
+      const response = await requestConsumerApi({
+        url: `/api/consumer/recall/source?${params.toString()}`,
+        init: { cache: "no-store" },
+      }, signal);
+      if (!response.ok) throw readError(response.body, response.status);
+      const parsed = RecallSourceImageResponseSchema.safeParse(response.body);
+      if (!parsed.success) throw { code: "error", message: "The source image is malformed." };
+      return { url: parsed.data.signedUrl, expiresAt: parsed.data.expiresAt };
+    },
+  });
+  const sourceImage = sourceImageQuery.data ?? null;
+  const sourceImageState = !sourceImageEnabled
+    ? "idle"
+    : sourceImageQuery.isPending ? "loading" : sourceImageQuery.isError ? "error" : "ready";
 
   const inputTestId = bookId ? "book-recall-input" : "library-recall-input";
   const submitTestId = bookId ? "book-recall-submit" : "library-recall-submit";
   const panelTestId = bookId ? "book-recall-panel" : "library-recall-panel";
   const testPrefix = bookId ? "book-recall" : "library-recall";
 
-  const historyUrl = useMemo(() => {
-    const params = new URLSearchParams({ locale, limit: "10" });
-    if (bookId) params.set("bookId", bookId);
-    return `/api/consumer/recall?${params.toString()}`;
-  }, [bookId, locale]);
-
   useEffect(() => {
-    const sequence = ++requestSequence.current;
-    const controller = new AbortController();
-    void Promise.resolve().then(async () => {
-      if (controller.signal.aborted) return;
-      setState({ phase: "loading" });
-      setResult(null);
-      try {
-        const response = await fetch(historyUrl, { signal: controller.signal, cache: "no-store" });
-        const body: unknown = await response.json().catch(() => null);
-        if (!response.ok) throw readError(body, response.status);
-        const parsed = RecallHistoryPageSchema.safeParse(body);
-        if (!parsed.success) throw { code: "error", message: "Recall history is malformed." };
-        if (sequence !== requestSequence.current) return;
-        setHistory(parsed.data.history);
-        setSuggestions(parsed.data.suggestions);
-        setState({ phase: "ready" });
-      } catch (error: unknown) {
-        if (controller.signal.aborted || sequence !== requestSequence.current) return;
-        setState({ phase: "error", error: errorFromCaught(error) });
-      }
-    });
-    return () => controller.abort();
-  }, [historyUrl]);
-
-  useEffect(() => {
-    const controller = new AbortController();
-    void Promise.resolve().then(async () => {
-      if (controller.signal.aborted) return;
-      setSourceImage(null);
-      setSourceImageState("idle");
-      if (!selectedSource || selectedSource.type !== "photo_ocr" || !selectedSource.bookId || !selectedSource.sourceId) return;
-      setSourceImageState("loading");
-      const params = new URLSearchParams({ locale, bookId: selectedSource.bookId, sourceId: selectedSource.sourceId });
-      try {
-        const response = await fetch(`/api/consumer/recall/source?${params.toString()}`, { signal: controller.signal, cache: "no-store" });
-        const body: unknown = await response.json().catch(() => null);
-        if (!response.ok) throw readError(body, response.status);
-        const parsed = RecallSourceImageResponseSchema.safeParse(body);
-        if (!parsed.success) throw { code: "error", message: "The source image is malformed." };
-        setSourceImage({ url: parsed.data.signedUrl, expiresAt: parsed.data.expiresAt });
-        setSourceImageState("ready");
-      } catch (error: unknown) {
-        if (controller.signal.aborted) return;
-        setSourceImageState(errorFromCaught(error).code === "offline" ? "error" : "error");
-      }
-    });
-    return () => controller.abort();
-  }, [locale, selectedSource]);
+    if (historyQuery.data) {
+      setHistory(historyQuery.data.history);
+      setSuggestions(historyQuery.data.suggestions);
+      setState((current) => current.phase === "loading" ? { phase: "ready" } : current);
+    } else if (historyQuery.isError) {
+      setState({ phase: "error", error: errorFromCaught(historyQuery.error) });
+    }
+  }, [historyQuery.data, historyQuery.error, historyQuery.isError]);
 
   async function searchRecall(nextQuery: string) {
     const trimmed = nextQuery.trim();
@@ -182,21 +176,23 @@ export function RecallSearch({ locale, bookId, onClose }: RecallSearchProps) {
     setState({ phase: "loading" });
     setResult(null);
     try {
-      const response = await fetch("/api/consumer/recall", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          action: "search",
-          locale,
-          query: trimmed,
-          ...(bookId ? { bookId } : {}),
-          pagination: { limit: 10 },
-        }),
-        cache: "no-store",
+      const response = await runRecallMutation({
+        url: "/api/consumer/recall",
+        init: {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            action: "search",
+            locale,
+            query: trimmed,
+            ...(bookId ? { bookId } : {}),
+            pagination: { limit: 10 },
+          }),
+          cache: "no-store",
+        },
       });
-      const body: unknown = await response.json().catch(() => null);
-      if (!response.ok) throw readError(body, response.status);
-      const parsed = RecallSearchResponseSchema.safeParse(body);
+      if (!response.ok) throw readError(response.body, response.status);
+      const parsed = RecallSearchResponseSchema.safeParse(response.body);
       if (!parsed.success) throw { code: "error", message: "Recall search is malformed." };
       if (sequence !== requestSequence.current) return;
       setResult(parsed.data.result);
@@ -215,18 +211,26 @@ export function RecallSearch({ locale, bookId, onClose }: RecallSearchProps) {
     if (deletingId) return;
     setDeletingId(historyId);
     try {
-      const response = await fetch("/api/consumer/recall", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "delete_history", locale, historyId, ...(bookId ? { bookId } : {}) }),
-        cache: "no-store",
+      const response = await runRecallMutation({
+        url: "/api/consumer/recall",
+        init: {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "delete_history", locale, historyId, ...(bookId ? { bookId } : {}) }),
+          cache: "no-store",
+        },
       });
-      const body: unknown = await response.json().catch(() => null);
-      if (!response.ok) throw readError(body, response.status);
-      const parsed = RecallDeleteHistoryResponseSchema.safeParse(body);
+      if (!response.ok) throw readError(response.body, response.status);
+      const parsed = RecallDeleteHistoryResponseSchema.safeParse(response.body);
       if (!parsed.success) throw { code: "error", message: "History deletion is malformed." };
+      const deletedQuery = history.find((entry) => entry.id === historyId)?.query;
       setHistory((current) => current.filter((item) => item.id !== parsed.data.historyId));
-      setSuggestions((current) => current.filter((item) => history.find((entry) => entry.id === historyId)?.query !== item));
+      setSuggestions((current) => current.filter((item) => deletedQuery !== item));
+      queryClient.setQueryData<RecallHistoryPage>(historyQueryKey, (current) => current ? {
+        ...current,
+        history: current.history.filter((item) => item.id !== parsed.data.historyId),
+        suggestions: current.suggestions.filter((item) => deletedQuery !== item),
+      } : current);
     } catch (error) {
       setState({ phase: "error", error: errorFromCaught(error) });
     } finally {
@@ -347,7 +351,7 @@ export function RecallSearch({ locale, bookId, onClose }: RecallSearchProps) {
         </div>
         <button type="submit" data-testid={submitTestId} disabled={!query.trim() || state.phase === "loading"} className="inline-flex min-h-12 shrink-0 items-center gap-2 rounded-2xl bg-[var(--blab-color-primary)] px-4 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--blab-color-primary)]"><Search aria-hidden="true" size={17} />{state.phase === "loading" ? t("library.recall.searching") : t("library.recall.submit")}</button>
       </form>
-      {state.phase === "loading" ? <div data-testid="recall-loading" className="grid min-h-52 place-items-center rounded-2xl border border-[var(--blab-glass-border)] bg-[var(--blab-surface-card)]"><span className="inline-flex items-center gap-2 text-sm text-[var(--blab-text-tertiary)]"><LoaderCircle aria-hidden="true" className="animate-spin" size={18} />{t("library.recall.searching")}</span></div> : null}
+      {state.phase === "loading" ? <div data-testid="recall-loading" aria-busy="true" className="min-h-52 rounded-2xl border border-[var(--blab-glass-border)] bg-[var(--blab-surface-card)] p-6"><ConsumerLoadingState label={t("library.recall.searching")} size="large" /></div> : null}
       {state.phase === "error" ? renderError(state.error) : null}
       {state.phase === "ready" && result ? renderResult() : null}
       {state.phase === "ready" && !result ? (
@@ -356,7 +360,7 @@ export function RecallSearch({ locale, bookId, onClose }: RecallSearchProps) {
           <section className="grid gap-3"><h3 className="text-sm font-semibold">{bookId ? t("recall.bookHistory") : t("library.recall.history")}</h3>{history.length > 0 ? history.map((item) => <div key={item.id} data-testid={`${testPrefix}-history-item`} className="flex min-h-14 items-center gap-2 rounded-2xl border border-[var(--blab-glass-border)] bg-[var(--blab-surface-card)] p-2"><button type="button" onClick={() => void searchRecall(item.query)} className="flex min-h-11 min-w-0 flex-1 items-center gap-3 rounded-xl p-2 text-left hover:bg-[var(--blab-glass-fill)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--blab-color-primary)]"><History aria-hidden="true" size={18} className="shrink-0 text-[var(--blab-text-tertiary)]" /><span className="min-w-0 flex-1 truncate text-sm">{item.query}</span><ChevronRight aria-hidden="true" size={16} className="shrink-0 text-[var(--blab-text-tertiary)]" /></button><button type="button" aria-label={t("recall.deleteHistory")} data-testid={`${testPrefix}-history-delete`} disabled={deletingId === item.id} onClick={() => void deleteHistory(item.id)} className="grid min-h-11 min-w-11 place-items-center rounded-xl text-[var(--blab-text-tertiary)] hover:bg-red-400/10 hover:text-red-200 disabled:opacity-50"><Trash2 aria-hidden="true" size={16} /></button></div>) : <ConsumerNotice title={t("library.empty.recallTitle")} description={t("library.empty.recallDescription")} />}</section>
         </div>
       ) : null}
-      {selectedSource ? <div className="fixed inset-0 z-50 grid place-items-center bg-black/50 p-4" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setSelectedSource(null); }}><div ref={sourceDialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="recall-source-detail-title" data-testid="recall-source-detail" data-surface="record-detail" className="w-full max-w-lg rounded-3xl border border-[var(--blab-glass-border)] bg-[var(--blab-surface-elevated)] p-6 shadow-[var(--blab-elevation-surface)]"><div className="flex items-start justify-between gap-4"><div><p className="text-sm font-medium text-[var(--blab-color-primary)]">{sourceLabel(selectedSource)}</p><h2 id="recall-source-detail-title" className="mt-1 text-xl font-semibold">{selectedSource.bookTitle ?? t("recall.recordDetail")}</h2></div><button type="button" aria-label={t("recall.closeDetail")} data-testid="recall-source-detail-close" onClick={() => setSelectedSource(null)} className="grid min-h-11 min-w-11 place-items-center rounded-full hover:bg-[var(--blab-glass-fill)]"><X aria-hidden="true" size={20} /></button></div><div data-testid="recall-source-detail-content" data-surface="source-detail">{selectedSource.type === "photo_ocr" ? <div className="mt-5" data-testid="recall-source-image-view">{sourceImageState === "loading" ? <div data-testid="recall-source-image-loading" className="grid min-h-36 place-items-center rounded-2xl bg-[var(--blab-glass-fill)]"><LoaderCircle aria-hidden="true" className="animate-spin" size={18} /></div> : null}{sourceImageState === "ready" && sourceImage ? <img src={sourceImage.url} alt={t("recall.imageAlt")} data-testid="recall-source-image" className="max-h-72 w-full rounded-2xl object-contain" /> : null}{sourceImageState === "error" ? <p data-testid="recall-source-image-error" className="rounded-xl bg-amber-400/10 px-4 py-3 text-sm">{t("recall.imageUnavailable")}</p> : null}</div> : null}<div className="mt-5 flex items-center justify-between gap-3"><span className="text-xs text-[var(--blab-text-tertiary)]">{selectedSource.pageNumber ? `p.${selectedSource.pageNumber} · ` : ""}{dateLabel(selectedSource.createdAt, locale)}</span><button type="button" data-testid="recall-source-copy" onClick={() => void copy(selectedSource.content)} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[var(--blab-glass-border)] px-3 text-sm hover:bg-[var(--blab-glass-fill)]"><Clipboard aria-hidden="true" size={15} />{copyState === "copied" ? t("recall.copied") : t("recall.copy")}</button></div><p className="mt-4 whitespace-pre-wrap text-sm leading-7" data-testid="recall-source-text">{selectedSource.content}</p>{selectedSource.bookId ? <Link href={`/${locale}/books/${selectedSource.bookId}`} data-testid="recall-source-go-to-book" onClick={() => setSelectedSource(null)} className="mt-6 inline-flex min-h-11 items-center gap-2 rounded-xl bg-[var(--blab-color-primary)] px-4 py-2 text-sm font-semibold text-white"><ChevronRight aria-hidden="true" size={17} />{t("recall.goToBook")}</Link> : null}</div></div></div> : null}
+      {selectedSource ? <div className="fixed inset-0 z-50 grid place-items-center bg-black/50 p-4" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setSelectedSource(null); }}><div ref={sourceDialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="recall-source-detail-title" data-testid="recall-source-detail" data-surface="record-detail" className="w-full max-w-lg rounded-3xl border border-[var(--blab-glass-border)] bg-[var(--blab-surface-elevated)] p-6 shadow-[var(--blab-elevation-surface)]"><div className="flex items-start justify-between gap-4"><div><p className="text-sm font-medium text-[var(--blab-color-primary)]">{sourceLabel(selectedSource)}</p><h2 id="recall-source-detail-title" className="mt-1 text-xl font-semibold">{selectedSource.bookTitle ?? t("recall.recordDetail")}</h2></div><button type="button" aria-label={t("recall.closeDetail")} data-testid="recall-source-detail-close" onClick={() => setSelectedSource(null)} className="grid min-h-11 min-w-11 place-items-center rounded-full hover:bg-[var(--blab-glass-fill)]"><X aria-hidden="true" size={20} /></button></div><div data-testid="recall-source-detail-content" data-surface="source-detail">{selectedSource.type === "photo_ocr" ? <div className="mt-5" data-testid="recall-source-image-view">{sourceImageState === "loading" ? <div data-testid="recall-source-image-loading" aria-busy="true" role="status" className="min-h-36 rounded-2xl bg-[var(--blab-glass-fill)] p-4"><span className="sr-only">{t("states.loading")}</span><div aria-hidden="true" className="h-28 animate-pulse rounded-xl bg-[var(--blab-surface-card)] motion-reduce:animate-none" /></div> : null}{sourceImageState === "ready" && sourceImage ? <img src={sourceImage.url} alt={t("recall.imageAlt")} data-testid="recall-source-image" className="max-h-72 w-full rounded-2xl object-contain" /> : null}{sourceImageState === "error" ? <p data-testid="recall-source-image-error" className="rounded-xl bg-amber-400/10 px-4 py-3 text-sm">{t("recall.imageUnavailable")}</p> : null}</div> : null}<div className="mt-5 flex items-center justify-between gap-3"><span className="text-xs text-[var(--blab-text-tertiary)]">{selectedSource.pageNumber ? `p.${selectedSource.pageNumber} · ` : ""}{dateLabel(selectedSource.createdAt, locale)}</span><button type="button" data-testid="recall-source-copy" onClick={() => void copy(selectedSource.content)} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[var(--blab-glass-border)] px-3 text-sm hover:bg-[var(--blab-glass-fill)]"><Clipboard aria-hidden="true" size={15} />{copyState === "copied" ? t("recall.copied") : t("recall.copy")}</button></div><p className="mt-4 whitespace-pre-wrap text-sm leading-7" data-testid="recall-source-text">{selectedSource.content}</p>{selectedSource.bookId ? <Link href={`/${locale}/books/${selectedSource.bookId}`} data-testid="recall-source-go-to-book" onClick={() => setSelectedSource(null)} className="mt-6 inline-flex min-h-11 items-center gap-2 rounded-xl bg-[var(--blab-color-primary)] px-4 py-2 text-sm font-semibold text-white"><ChevronRight aria-hidden="true" size={17} />{t("recall.goToBook")}</Link> : null}</div></div></div> : null}
     </section>
   );
 }

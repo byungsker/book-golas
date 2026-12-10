@@ -3,6 +3,7 @@ import "server-only";
 import { cookies } from "next/headers";
 import { getConsumerRouteFixture } from "@/shared/config";
 import { getConsumerAuthContext } from "@/shared/auth/index.server";
+import { normalizeReadingDurationSeconds } from "@/shared/api/contracts";
 import { getChartsGoalsFixture } from "../model/charts-goals-fixtures";
 import {
   ReadingAnalyticsBookSchema,
@@ -133,7 +134,7 @@ export async function fetchOwnedReadingAnalyticsData(
         bookId: value.book_id,
         page: value.page,
         previousPage: value.previous_page ?? 0,
-        readingTime: typeof value.reading_time === "number" ? value.reading_time : null,
+        readingTime: normalizeReadingDurationSeconds(value.reading_time),
         occurredAt: value.created_at,
       });
       if (!parsedProgress.success) return readingAnalyticsFailure("unavailable", true);
@@ -149,7 +150,7 @@ export async function fetchOwnedReadingAnalyticsData(
         bookId: value.book_id,
         startedAt: value.started_at,
         endedAt: typeof value.ended_at === "string" ? value.ended_at : null,
-        durationSeconds: value.duration_seconds,
+        durationSeconds: normalizeReadingDurationSeconds(value.duration_seconds),
         createdAt: typeof value.created_at === "string" ? value.created_at : null,
       });
       if (!parsedSession.success) return readingAnalyticsFailure("unavailable", true);

@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
+import { useQueryClient } from "@tanstack/react-query";
 import { ProgressForm } from "./ProgressForm";
 import { ProgressHistory } from "./ProgressHistory";
 import { ReadingGoalControls } from "./ReadingGoalControls";
@@ -12,6 +13,7 @@ import {
 } from "../api/progress-ui-contracts";
 import { BookIdSchema } from "@/shared/api/contracts";
 import type { Book, ProgressEvent } from "@/shared/api/contracts";
+import { consumerQueryKeys, useConsumerMutation } from "@/shared/api";
 
 type ProgressUpdaterProps = {
   readonly locale: "ko" | "en";
@@ -60,6 +62,8 @@ export function ProgressUpdater({
 }: ProgressUpdaterProps) {
   const t = useTranslations("consumer");
   const router = useRouter();
+  const queryClient = useQueryClient();
+  const progressMutation = useConsumerMutation();
   const [book, setBook] = useState(initialBook);
   const [page, setPage] = useState(String(initialBook.currentPage));
   const [expectedPage, setExpectedPage] = useState(initialBook.currentPage);
@@ -112,17 +116,20 @@ export function ProgressUpdater({
 
     try {
       const revision = String(request.expectedCurrentPage);
-      const response = await fetch("/api/consumer/progress", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "If-Match": `"${revision}"`,
-          "X-Bookgolas-Action-Key": `${request.bookId}:progress:${revision}:${request.idempotencyKey}`,
+      const response = await progressMutation.mutateAsync({
+        url: "/api/consumer/progress",
+        init: {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "If-Match": `"${revision}"`,
+            "X-Bookgolas-Action-Key": `${request.bookId}:progress:${revision}:${request.idempotencyKey}`,
+          },
+          body: JSON.stringify(request),
+          cache: "no-store",
         },
-        body: JSON.stringify(request),
-        cache: "no-store",
       });
-      const parsed = ProgressUiResponseSchema.safeParse(await response.json());
+      const parsed = ProgressUiResponseSchema.safeParse(response.body);
       if (!parsed.success) {
         restore(rollback);
         setErrorCode(response.status === 409 ? "conflict" : "unavailable");
@@ -154,13 +161,20 @@ export function ProgressUpdater({
       }));
       setPage(String(updated.book.currentPage));
       setExpectedPage(updated.book.currentPage);
-      setHistory(updated.history);
-      setHistoryState("ready");
+      if (updated.history) setHistory(updated.history);
+      setHistoryState(updated.historyState ?? (updated.history ? "ready" : "error"));
       setSaved(true);
       setErrorCode(null);
       lastRequest.current = null;
       setCanRetry(false);
       window.dispatchEvent(new CustomEvent("bookgolas:progress-updated", { detail: updated.book }));
+      void Promise.all([
+        queryClient.invalidateQueries({ queryKey: consumerQueryKeys.home }),
+        queryClient.invalidateQueries({ queryKey: consumerQueryKeys.library }),
+        queryClient.invalidateQueries({ queryKey: consumerQueryKeys.calendar }),
+        queryClient.invalidateQueries({ queryKey: consumerQueryKeys.book }),
+        queryClient.invalidateQueries({ queryKey: consumerQueryKeys.readingAnalyticsPrefix }),
+      ]);
     } catch (error) {
       restore(rollback);
       if (error instanceof TypeError || error instanceof SyntaxError) {

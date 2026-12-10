@@ -2,6 +2,12 @@ import { z } from "zod";
 import { BookIdSchema, IsoDateSchema, RecordIdSchema } from "./common";
 
 export const CALENDAR_TIME_ZONE = "Asia/Seoul" as const;
+export const MAX_READING_SESSION_SECONDS = 28_800;
+
+export function normalizeReadingDurationSeconds(value: unknown): number | null {
+  if (typeof value !== "number" || !Number.isFinite(value)) return null;
+  return Math.min(MAX_READING_SESSION_SECONDS, Math.max(0, Math.trunc(value)));
+}
 
 export const CalendarBookStatusSchema = z.enum([
   "planned",
@@ -36,7 +42,7 @@ export const CalendarSourceProgressSchema = z
     bookId: BookIdSchema,
     page: z.number().int().min(0),
     previousPage: z.number().int().min(0),
-    readingTime: z.number().int().min(0).max(28_800).nullable(),
+    readingTime: z.number().int().min(0).max(MAX_READING_SESSION_SECONDS).nullable(),
     occurredAt: IsoDateSchema,
   })
   .strict()
@@ -57,7 +63,7 @@ export const CalendarSourceSessionSchema = z
     bookId: BookIdSchema,
     startedAt: IsoDateSchema,
     endedAt: IsoDateSchema.nullable(),
-    durationSeconds: z.number().int().min(0).max(28_800),
+    durationSeconds: z.number().int().min(0).max(MAX_READING_SESSION_SECONDS),
     createdAt: IsoDateSchema.nullable(),
   })
   .strict()

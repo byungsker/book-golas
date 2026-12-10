@@ -4,7 +4,8 @@ import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { FormEvent, ReactNode } from "react";
 import {
   AccountAvatarResponseSchema,
@@ -36,6 +37,7 @@ import {
   DialogTitle,
 } from "@/shared/ui/primitives";
 import { ConsumerDialogContent as DialogContent } from "@/shared/ui";
+import { consumerQueryKeys, requestConsumerApi, useConsumerMutation } from "@/shared/api";
 
 type AccountClientState = "loading" | "ready" | "empty" | "error" | "unauthorized" | "consent" | "quota" | "offline";
 type ThemeChoice = "system" | "light" | "dark";
@@ -60,14 +62,6 @@ function errorFromResponse(status: number, value: unknown): RequestError {
   }
   if (status === 401) error.code = "unauthorized";
   return error;
-}
-
-async function readJson(response: Response): Promise<unknown> {
-  try {
-    return await response.json();
-  } catch {
-    return null;
-  }
 }
 
 function fixtureFromCookie(): string | null {
@@ -103,6 +97,22 @@ function requestErrorState(error: RequestError): AccountClientState {
 export function AccountSettings({ locale, validateNickname, validatePassword, footerSlot }: AccountSettingsProps) {
   const t = useTranslations("consumer.accountSettings");
   const router = useRouter();
+  const queryClient = useQueryClient();
+  const accountQueryKey = consumerQueryKeys.account(locale);
+  const accountQuery = useQuery({
+    queryKey: accountQueryKey,
+    queryFn: async ({ signal }) => {
+      const response = await requestConsumerApi({
+        url: `/api/consumer/account?locale=${locale}`,
+        init: { cache: "no-store", credentials: "same-origin" },
+      }, signal);
+      if (!response.ok) throw errorFromResponse(response.status, response.body);
+      const parsed = AccountSettingsResponseSchema.safeParse(response.body);
+      if (!parsed.success) throw new Error("The account settings response is malformed.");
+      return parsed.data;
+    },
+  });
+  const { mutateAsync: runAccountMutation } = useConsumerMutation();
   const [state, setState] = useState<AccountClientState>("loading");
   const [data, setData] = useState<AccountSettingsResponse | null>(null);
   const [nickname, setNickname] = useState("");
@@ -131,35 +141,27 @@ export function AccountSettings({ locale, validateNickname, validatePassword, fo
   const [deletingAccount, setDeletingAccount] = useState(false);
   const [requiresPassword, setRequiresPassword] = useState(true);
 
-  const load = useCallback(async () => {
+  async function load() {
     setState("loading");
-    try {
-      const response = await fetch(`/api/consumer/account?locale=${locale}`, {
-        cache: "no-store",
-        credentials: "same-origin",
-      });
-      const payload = await readJson(response);
-      if (!response.ok) throw errorFromResponse(response.status, payload);
-      const parsed = AccountSettingsResponseSchema.safeParse(payload);
-      if (!parsed.success) throw new Error("The account settings response is malformed.");
-      setData(parsed.data);
-      setNickname(parsed.data.profile?.nickname ?? "");
-      setState(parsed.data.state === "empty" ? "empty" : "ready");
-    } catch (caught) {
-      const error = caught instanceof Error ? caught as RequestError : new Error("The account settings request failed.");
-      setState(requestErrorState(error));
+    const result = await accountQuery.refetch();
+    if (result.data) {
+      setData(result.data);
+      setNickname(result.data.profile?.nickname ?? "");
+      setState(result.data.state === "empty" ? "empty" : "ready");
+    } else if (result.error) {
+      setState(requestErrorState(result.error as RequestError));
     }
-  }, [locale]);
+  }
 
   useEffect(() => {
-    let active = true;
-    void Promise.resolve().then(() => {
-      if (active) void load();
-    });
-    return () => {
-      active = false;
-    };
-  }, [load]);
+    if (accountQuery.data) {
+      setData(accountQuery.data);
+      setNickname(accountQuery.data.profile?.nickname ?? "");
+      setState(accountQuery.data.state === "empty" ? "empty" : "ready");
+    } else if (accountQuery.isError) {
+      setState(requestErrorState(accountQuery.error as RequestError));
+    }
+  }, [accountQuery.data, accountQuery.error, accountQuery.isError]);
 
   useEffect(() => {
     let active = true;
@@ -231,17 +233,20 @@ export function AccountSettings({ locale, validateNickname, validatePassword, fo
     setSavingProfile(true);
     try {
       const body = AccountProfileUpdateRequestSchema.parse({ nickname });
-      const response = await fetch("/api/consumer/account", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        credentials: "same-origin",
-        body: JSON.stringify(body),
+      const response = await runAccountMutation({
+        url: "/api/consumer/account",
+        init: {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          credentials: "same-origin",
+          body: JSON.stringify(body),
+        },
       });
-      const payload = await readJson(response);
-      if (!response.ok) throw errorFromResponse(response.status, payload);
-      const parsed = AccountSettingsResponseSchema.safeParse(payload);
+      if (!response.ok) throw errorFromResponse(response.status, response.body);
+      const parsed = AccountSettingsResponseSchema.safeParse(response.body);
       if (!parsed.success) throw new Error("The account settings response is malformed.");
       setData(parsed.data);
+      queryClient.setQueryData(accountQueryKey, parsed.data);
       setNickname(parsed.data.profile?.nickname ?? nickname.trim());
       setProfileSaved(true);
     } catch (caught) {
@@ -260,16 +265,21 @@ export function AccountSettings({ locale, validateNickname, validatePassword, fo
     try {
       const form = new FormData();
       form.set("avatar", avatarFile);
-      const response = await fetch("/api/consumer/account/avatar", {
-        method: "POST",
-        credentials: "same-origin",
-        body: form,
+      const response = await runAccountMutation({
+        url: "/api/consumer/account/avatar",
+        init: {
+          method: "POST",
+          credentials: "same-origin",
+          body: form,
+        },
       });
-      const payload = await readJson(response);
-      if (!response.ok) throw errorFromResponse(response.status, payload);
-      const parsed = AccountAvatarResponseSchema.safeParse(payload);
+      if (!response.ok) throw errorFromResponse(response.status, response.body);
+      const parsed = AccountAvatarResponseSchema.safeParse(response.body);
       if (!parsed.success) throw new Error("The avatar response is malformed.");
       setData((current) => current?.profile
+        ? { ...current, profile: { ...current.profile, avatarUrl: parsed.data.avatarUrl } }
+        : current);
+      queryClient.setQueryData<AccountSettingsResponse>(accountQueryKey, (current) => current?.profile
         ? { ...current, profile: { ...current.profile, avatarUrl: parsed.data.avatarUrl } }
         : current);
       setAvatarFile(null);
@@ -344,19 +354,21 @@ export function AccountSettings({ locale, validateNickname, validatePassword, fo
     setDeletingAccount(true);
     try {
       const fixture = fixtureFromCookie();
-      const response = await fetch("/api/consumer/account/deletion", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        credentials: "same-origin",
-        body: JSON.stringify({
-          confirmation: true,
-          confirmationText: expected,
-          ...(requiresPassword ? { currentPassword: deletePassword } : {}),
-        }),
+      const response = await runAccountMutation({
+        url: "/api/consumer/account/deletion",
+        init: {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          credentials: "same-origin",
+          body: JSON.stringify({
+            confirmation: true,
+            confirmationText: expected,
+            ...(requiresPassword ? { currentPassword: deletePassword } : {}),
+          }),
+        },
       });
-      const payload = await readJson(response);
-      if (!response.ok) throw errorFromResponse(response.status, payload);
-      const parsed = DeleteAccountResultSchema.safeParse(payload);
+      if (!response.ok) throw errorFromResponse(response.status, response.body);
+      const parsed = DeleteAccountResultSchema.safeParse(response.body);
       if (!parsed.success) throw new Error("The account deletion response is malformed.");
       if (!fixture?.startsWith("account-deletion-")) {
         try {

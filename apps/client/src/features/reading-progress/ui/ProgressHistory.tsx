@@ -25,7 +25,7 @@ export function ProgressHistory({ history, state, locale, onRefetch }: ProgressH
         <p className="mt-4 text-sm text-white/60" data-testid="progress-history-loading" aria-busy="true">{t("historyLoading")}</p>
       ) : state === "error" ? (
         <div className="mt-4 rounded-xl bg-rose-300/10 px-4 py-3 text-sm text-rose-100" role="alert" data-testid="progress-history-error">
-          <p>{t("errors.history_unavailable")}</p>
+          <p>{t("errors.history_refresh_unavailable")}</p>
           <ConsumerButton className="mt-3" type="button" variant="secondary" text={t("refetch")} onClick={onRefetch} data-testid="progress-history-refetch" />
         </div>
       ) : history.length === 0 ? (

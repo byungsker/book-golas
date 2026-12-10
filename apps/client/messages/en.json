@@ -90,11 +90,15 @@
     "privacy": "We'll only email you about the launch — nothing else."
   },
   "footer": {
-    "copyright": "© 2026 Bookgolas · Made by",
-    "developerName": "byungsker",
-    "privacy": "Privacy Policy",
-    "terms": "Terms of Service",
-    "tagline": "Made with ❤️ for book lovers"
+    "home": "Byungskerlab home",
+    "services": "Our products",
+    "contact": "Contact",
+    "policies": "Legal",
+    "book": "BookGolas",
+    "baro": "Baroguni",
+    "gyeot": "Gyeot",
+    "privacy": "Privacy policy",
+    "terms": "Terms of use"
   },
   "terms": {
     "title": "Terms of Service",
@@ -405,6 +409,7 @@
       "monthPickerTitle": "Choose a month",
       "cancelMonthPicker": "Close month picker",
       "monthPickerLabel": "Month",
+      "monthPickerYearLabel": "Year",
       "cancel": "Cancel",
       "confirm": "Show month",
       "loading": "Loading your reading calendar...",
@@ -1406,7 +1411,8 @@
         "unauthenticated": "Your session expired. Sign in again.",
         "not_found": "This book is no longer available in your library.",
         "conflict": "This book changed elsewhere. Refresh and try again.",
-        "history_unavailable": "Your page was updated, but reading history could not be recorded. Refresh and try again.",
+        "history_unavailable": "Your reading progress could not be saved. Please try again.",
+        "history_refresh_unavailable": "Your progress was saved, but reading history could not be loaded. Refresh to check again.",
         "consent_required": "Progress consent is required in account settings.",
         "quota_exceeded": "Your progress quota has been reached. Try again later.",
         "offline": "You are offline. Reconnect before saving progress.",

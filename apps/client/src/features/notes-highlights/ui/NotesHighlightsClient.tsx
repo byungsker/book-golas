@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { BookOpen, Highlighter, ImagePlus, Pencil, Plus, RefreshCw, StickyNote, Trash2 } from "lucide-react";
 import {
   ConsumerButton,
@@ -20,6 +21,7 @@ import {
 } from "@/shared/ui/primitives";
 import { ConsumerDialogContent as DialogContent } from "@/shared/ui";
 import type { ConsumerLocale } from "@/shared/routing";
+import { consumerQueryKeys, requestConsumerApi, useConsumerMutation } from "@/shared/api";
 import {
   NotesHighlightsResponseSchema,
   type ConsumerRecord,
@@ -87,8 +89,28 @@ function trustedSourceHref(value: string | null, locale: ConsumerLocale, bookId:
 
 export function NotesHighlightsClient({ locale, bookId, totalPages }: NotesHighlightsClientProps) {
   const t = useTranslations("consumer.notesHighlights");
-  const [records, setRecords] = useState<ConsumerRecord[]>([]);
-  const [loadState, setLoadState] = useState<LoadState>({ phase: "loading" });
+  const queryClient = useQueryClient();
+  const queryKey = consumerQueryKeys.notesHighlights(bookId, locale);
+  const recordsQuery = useQuery({
+    queryKey,
+    queryFn: async ({ signal }) => {
+      const response = await requestConsumerApi({
+        url: `/api/consumer/notes-highlights?bookId=${encodeURIComponent(bookId)}&locale=${locale}`,
+        init: { cache: "no-store" },
+      }, signal);
+      if (!response.ok) throw Object.assign(new Error("Notes and highlights are unavailable."), { code: errorCode(response.body, response.status) });
+      const parsed = NotesHighlightsResponseSchema.safeParse(response.body);
+      if (!parsed.success || parsed.data.kind !== "list") throw Object.assign(new Error("Notes and highlights are unavailable."), { code: "unavailable" });
+      return parsed.data.records;
+    },
+  });
+  const recordMutation = useConsumerMutation();
+  const records = recordsQuery.data ?? [];
+  const loadState: LoadState = recordsQuery.isPending
+    ? { phase: "loading" }
+    : recordsQuery.isError
+      ? { phase: "error", code: (recordsQuery.error as Error & { code?: string }).code ?? "offline" }
+      : { phase: "ready" };
   const [activeTab, setActiveTab] = useState<RecordTab>("all");
   const [dialogMode, setDialogMode] = useState<DialogMode>(null);
   const [editingRecord, setEditingRecord] = useState<ConsumerRecord | null>(null);
@@ -97,39 +119,14 @@ export function NotesHighlightsClient({ locale, bookId, totalPages }: NotesHighl
   const [error, setError] = useState<string | null>(null);
   const [validationError, setValidationError] = useState<string | null>(null);
 
-  const loadRecords = useCallback(async () => {
-    setLoadState({ phase: "loading" });
+  function loadRecords() {
     setError(null);
-    try {
-      const response = await fetch(`/api/consumer/notes-highlights?bookId=${encodeURIComponent(bookId)}&locale=${locale}`, {
-        cache: "no-store",
-      });
-      const body: unknown = await response.json().catch(() => null);
-      if (!response.ok) {
-        setLoadState({ phase: "error", code: errorCode(body, response.status) });
-        return;
-      }
-      const parsed = NotesHighlightsResponseSchema.safeParse(body);
-      if (!parsed.success || parsed.data.kind !== "list") {
-        setLoadState({ phase: "error", code: "unavailable" });
-        return;
-      }
-      setRecords(parsed.data.records);
-      setLoadState({ phase: "ready" });
-    } catch {
-      setLoadState({ phase: "error", code: "offline" });
-    }
-  }, [bookId, locale]);
+    void recordsQuery.refetch();
+  }
 
-  useEffect(() => {
-    let active = true;
-    void Promise.resolve().then(() => {
-      if (active) void loadRecords();
-    });
-    return () => {
-      active = false;
-    };
-  }, [loadRecords]);
+  function updateRecords(updater: (current: ConsumerRecord[]) => ConsumerRecord[]) {
+    queryClient.setQueryData<ConsumerRecord[]>(queryKey, (current) => updater(current ?? []));
+  }
 
   const visibleRecords = useMemo(
     () => activeTab === "all" ? records : records.filter((record) => record.recordType === activeTab),
@@ -200,11 +197,13 @@ export function NotesHighlightsClient({ locale, bookId, totalPages }: NotesHighl
     setValidationError(null);
     setError(null);
     try {
-      const response = await fetch("/api/consumer/notes-highlights", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        cache: "no-store",
-        body: JSON.stringify({
+      const response = await recordMutation.mutateAsync({
+        url: "/api/consumer/notes-highlights",
+        init: {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          cache: "no-store",
+          body: JSON.stringify({
           action: dialogMode === "edit" ? "update" : "create",
           locale,
           bookId,
@@ -219,20 +218,20 @@ export function NotesHighlightsClient({ locale, bookId, totalPages }: NotesHighl
           sourceHref: editingRecord?.sourceHref ?? null,
           aiConsent: form.aiConsent,
           idempotencyKey: requestId(),
-        }),
+          }),
+        },
       });
-      const body: unknown = await response.json().catch(() => null);
       if (!response.ok) {
-        setError(errorCode(body, response.status));
+        setError(errorCode(response.body, response.status));
         return;
       }
-      const parsed = NotesHighlightsResponseSchema.safeParse(body);
+      const parsed = NotesHighlightsResponseSchema.safeParse(response.body);
       if (!parsed.success || parsed.data.kind === "list" || parsed.data.kind === "deleted") {
         setError("unavailable");
         return;
       }
       const savedRecord = parsed.data.record;
-      setRecords((previous) => dialogMode === "create"
+      updateRecords((previous) => dialogMode === "create"
         ? [savedRecord, ...previous]
         : previous.map((record) => record.id === savedRecord.id ? savedRecord : record));
       setDialogMode(null);
@@ -249,24 +248,26 @@ export function NotesHighlightsClient({ locale, bookId, totalPages }: NotesHighl
     setSaving(true);
     setError(null);
     try {
-      const response = await fetch("/api/consumer/notes-highlights", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        cache: "no-store",
-        body: JSON.stringify({
+      const response = await recordMutation.mutateAsync({
+        url: "/api/consumer/notes-highlights",
+        init: {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          cache: "no-store",
+          body: JSON.stringify({
           action: "delete",
           locale,
           bookId,
           recordId: editingRecord.id,
           idempotencyKey: requestId(),
-        }),
+          }),
+        },
       });
-      const body: unknown = await response.json().catch(() => null);
       if (!response.ok) {
-        setError(errorCode(body, response.status));
+        setError(errorCode(response.body, response.status));
         return;
       }
-      setRecords((previous) => previous.filter((record) => record.id !== editingRecord.id));
+      updateRecords((previous) => previous.filter((record) => record.id !== editingRecord.id));
       setDialogMode(null);
       setEditingRecord(null);
     } catch {
@@ -281,31 +282,33 @@ export function NotesHighlightsClient({ locale, bookId, totalPages }: NotesHighl
     setSaving(true);
     setError(null);
     try {
-      const response = await fetch("/api/consumer/notes-highlights", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        cache: "no-store",
-        body: JSON.stringify({
+      const response = await recordMutation.mutateAsync({
+        url: "/api/consumer/notes-highlights",
+        init: {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          cache: "no-store",
+          body: JSON.stringify({
           action: "retry",
           locale,
           bookId,
           recordId: record.id,
           aiConsent: true,
           idempotencyKey: requestId(),
-        }),
+          }),
+        },
       });
-      const body: unknown = await response.json().catch(() => null);
       if (!response.ok) {
-        setError(errorCode(body, response.status));
+        setError(errorCode(response.body, response.status));
         return;
       }
-      const parsed = NotesHighlightsResponseSchema.safeParse(body);
+      const parsed = NotesHighlightsResponseSchema.safeParse(response.body);
       if (!parsed.success || parsed.data.kind === "list" || parsed.data.kind === "deleted") {
         setError("unavailable");
         return;
       }
       const savedRecord = parsed.data.record;
-      setRecords((previous) => previous.map((candidate) => candidate.id === savedRecord.id ? savedRecord : candidate));
+      updateRecords((previous) => previous.map((candidate) => candidate.id === savedRecord.id ? savedRecord : candidate));
     } catch {
       setError("offline");
     } finally {

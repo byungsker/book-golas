@@ -223,7 +223,6 @@ export function buildReadingAnalytics(input: {
   const progressDays = new Set(progress.map((event) => dayFromIso(event.occurredAt)));
   const dailyByDay = new Map<string, { pagesRead: number; seconds: number }>();
   const chartByBucket = new Map<string, Map<string, number>>();
-  const secondsByBucket = new Map<string, number>();
 
   for (const event of progress) {
     const day = dayFromIso(event.occurredAt);
@@ -243,10 +242,8 @@ export function buildReadingAnalytics(input: {
     const day = dayFromIso(event.startedAt);
     if (day < range.startDay || day > range.endDay) continue;
     const daily = dailyByDay.get(day) ?? { pagesRead: 0, seconds: 0 };
-    daily.seconds += event.durationSeconds;
+    daily.seconds = Math.min(86_400, daily.seconds + event.durationSeconds);
     dailyByDay.set(day, daily);
-    const bucket = periodKey(day, request);
-    secondsByBucket.set(bucket, (secondsByBucket.get(bucket) ?? 0) + event.durationSeconds);
   }
 
   const periodKeys = request.view === "annual"
@@ -260,7 +257,7 @@ export function buildReadingAnalytics(input: {
       .filter((day) => day >= bounds.startDay && day <= bounds.endDay)
       .reduce((sum, day) => sum + (dailyByDay.get(day)?.pagesRead ?? 0), 0);
     const activeDays = days.filter((day) => day >= bounds.startDay && day <= bounds.endDay && (dailyByDay.get(day)?.pagesRead ?? 0) > 0).length;
-    const seconds = secondsByBucket.get(key) ?? days
+    const seconds = days
       .filter((day) => day >= bounds.startDay && day <= bounds.endDay)
       .reduce((sum, day) => sum + (dailyByDay.get(day)?.seconds ?? 0), 0);
     return ReadingAnalyticsPeriodPointSchema.parse({ key, ...bounds, pages, pagesRead, seconds, activeDays });

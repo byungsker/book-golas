@@ -1,5 +1,8 @@
 import Link from "next/link";
+import Image from "next/image";
+import { BookOpen } from "lucide-react";
 import type { AppLocale } from "@/shared/config";
+import { sanitizeTrustedProviderUrl, trustedBookImageHosts } from "@/shared/lib";
 import {
   formatBookDate,
   getBookProgress,
@@ -44,6 +47,7 @@ export function HomeBookCard({
   const startDateValue = formatBookDate(startDate, locale);
   const targetDateValue = formatBookDate(book.targetDate, locale);
   const daysUntilTarget = getDaysUntilTarget(book.targetDate);
+  const coverUrl = sanitizeTrustedProviderUrl(book.imageUrl, trustedBookImageHosts);
 
   return (
     <article
@@ -52,11 +56,12 @@ export function HomeBookCard({
       data-testid={`home-book-card-${book.id}`}
     >
       <div className="flex gap-4">
-        <div
-          aria-hidden="true"
-          className="flex h-24 w-16 shrink-0 items-center justify-center rounded-xl border border-[var(--blab-glass-border)] bg-[var(--blab-glass-fill)] text-2xl shadow-inner"
-        >
-          📖
+        <div className="relative flex h-24 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[var(--blab-glass-border)] bg-[var(--blab-glass-fill)] text-[var(--blab-color-primary)] shadow-inner">
+          {coverUrl ? (
+            <Image src={coverUrl} alt="" fill sizes="64px" className="object-cover" />
+          ) : (
+            <BookOpen aria-hidden="true" size={24} />
+          )}
         </div>
         <div className="min-w-0 flex-1">
           <div className="flex items-start justify-between gap-3">

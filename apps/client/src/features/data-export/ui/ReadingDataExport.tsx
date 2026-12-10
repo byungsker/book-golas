@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import type { FormEvent } from "react";
+import { useConsumerMutation } from "@/shared/api";
 import {
   ConsumerButton,
   ConsumerCard,
@@ -30,15 +31,7 @@ function yearOptions(): number[] {
   return Array.from({ length: latest - 2019 }, (_, index) => latest - index);
 }
 
-async function readJson(response: Response): Promise<unknown> {
-  try {
-    return await response.json();
-  } catch {
-    return null;
-  }
-}
-
-function responseError(response: Response, payload: unknown): RequestError {
+function responseError(status: number, payload: unknown): RequestError {
   const error = new Error("The export request failed.") as RequestError;
   if (typeof payload === "object" && payload !== null && "error" in payload) {
     const value = (payload as { error?: unknown }).error;
@@ -46,7 +39,7 @@ function responseError(response: Response, payload: unknown): RequestError {
       error.code = (value as { code: string }).code;
     }
   }
-  if (response.status === 401) error.code = "unauthorized";
+  if (status === 401) error.code = "unauthorized";
   return error;
 }
 
@@ -60,6 +53,7 @@ function stateForError(error: RequestError): ExportState {
 
 export function ReadingDataExport({ locale, initialEmail = "" }: { locale: ConsumerLocale; initialEmail?: string }) {
   const t = useTranslations("consumer.export");
+  const exportMutation = useConsumerMutation();
   const [year, setYear] = useState(String(currentYear()));
   const [email, setEmail] = useState(initialEmail);
   const [format, setFormat] = useState<"json" | "csv">("csv");
@@ -92,15 +86,17 @@ export function ReadingDataExport({ locale, initialEmail = "" }: { locale: Consu
     setResult(null);
     setMessage(null);
     try {
-      const response = await fetch("/api/consumer/export", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        credentials: "same-origin",
-        body: JSON.stringify(parsed.data),
+      const response = await exportMutation.mutateAsync({
+        url: "/api/consumer/export",
+        init: {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          credentials: "same-origin",
+          body: JSON.stringify(parsed.data),
+        },
       });
-      const payload = await readJson(response);
-      if (!response.ok) throw responseError(response, payload);
-      const next = ExportReadingDataResultSchema.safeParse(payload);
+      if (!response.ok) throw responseError(response.status, response.body);
+      const next = ExportReadingDataResultSchema.safeParse(response.body);
       if (!next.success) throw new Error("The export response is malformed.");
       setResult(next.data);
       if (next.data.recordCount === 0) {

@@ -1,7 +1,8 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowDownUp, Camera, Check, Clipboard, Eye, FileImage, ImagePlus, Maximize2, RefreshCw, Replace, RotateCcw, Trash2, Upload } from "lucide-react";
 import {
   ImagesOcrResponseSchema,
@@ -28,6 +29,7 @@ import {
 } from "@/shared/ui/primitives";
 import { ConsumerDialogContent as DialogContent } from "@/shared/ui";
 import type { ConsumerLocale } from "@/shared/routing";
+import { consumerQueryKeys, requestConsumerApi, useConsumerMutation } from "@/shared/api";
 
 type BookImageCaptureClientProps = {
   locale: ConsumerLocale;
@@ -64,8 +66,28 @@ function fileValidationMessage(reason: "oversize" | "wrong_mime" | "corrupt", t:
 
 export function BookImageCaptureClient({ locale, bookId, totalPages }: BookImageCaptureClientProps) {
   const t = useTranslations("consumer.imagesOcr");
-  const [images, setImages] = useState<BookImage[]>([]);
-  const [loadState, setLoadState] = useState<LoadState>({ phase: "loading" });
+  const queryClient = useQueryClient();
+  const queryKey = consumerQueryKeys.imagesOcr(bookId, locale);
+  const imagesQuery = useQuery({
+    queryKey,
+    queryFn: async ({ signal }) => {
+      const response = await requestConsumerApi({
+        url: `/api/consumer/images-ocr?bookId=${encodeURIComponent(bookId)}&locale=${locale}`,
+        init: { cache: "no-store" },
+      }, signal);
+      if (!response.ok) throw Object.assign(new Error("Memorable pages are unavailable."), { code: errorCode(response.body, response.status) });
+      const parsed = ImagesOcrResponseSchema.safeParse(response.body);
+      if (!parsed.success || parsed.data.kind !== "list") throw Object.assign(new Error("Memorable pages are unavailable."), { code: "unavailable" });
+      return parsed.data.images;
+    },
+  });
+  const { mutateAsync: runImageMutation } = useConsumerMutation();
+  const images = imagesQuery.data ?? [];
+  const loadState: LoadState = imagesQuery.isPending
+    ? { phase: "loading" }
+    : imagesQuery.isError
+      ? { phase: "error", code: (imagesQuery.error as Error & { code?: string }).code ?? "offline" }
+      : { phase: "ready" };
   const [captureState, setCaptureState] = useState<ImageCaptureState>("idle");
   const [selectedFile, setSelectedFile] = useState<SelectedFile | null>(null);
   const [pageNumber, setPageNumber] = useState("");
@@ -99,37 +121,14 @@ export function BookImageCaptureClient({ locale, bookId, totalPages }: BookImage
     return sort === "date_asc" ? comparison : -comparison;
   }), [images, sort]);
 
-  const loadImages = useCallback(async () => {
-    setLoadState({ phase: "loading" });
+  function loadImages() {
     setError(null);
-    try {
-      const response = await fetch(`/api/consumer/images-ocr?bookId=${encodeURIComponent(bookId)}&locale=${locale}`, { cache: "no-store" });
-      const body: unknown = await response.json().catch(() => null);
-      if (!response.ok) {
-        setLoadState({ phase: "error", code: errorCode(body, response.status) });
-        return;
-      }
-      const parsed = ImagesOcrResponseSchema.safeParse(body);
-      if (!parsed.success || parsed.data.kind !== "list") {
-        setLoadState({ phase: "error", code: "unavailable" });
-        return;
-      }
-      setImages(parsed.data.images);
-      setLoadState({ phase: "ready" });
-    } catch {
-      setLoadState({ phase: "error", code: "offline" });
-    }
-  }, [bookId, locale]);
+    void imagesQuery.refetch();
+  }
 
-  useEffect(() => {
-    let active = true;
-    void Promise.resolve().then(() => {
-      if (active) void loadImages();
-    });
-    return () => {
-      active = false;
-    };
-  }, [loadImages]);
+  function updateImages(updater: (current: BookImage[]) => BookImage[]) {
+    queryClient.setQueryData<BookImage[]>(queryKey, (current) => updater(current ?? []));
+  }
 
   useEffect(() => () => {
     streamRef.current?.getTracks().forEach((track) => track.stop());
@@ -254,8 +253,11 @@ export function BookImageCaptureClient({ locale, bookId, totalPages }: BookImage
       body.set("manualText", "");
       body.set("idempotencyKey", requestId());
       body.set("file", selectedFile.file);
-      const response = await fetch("/api/consumer/images-ocr", { method: "POST", body, cache: "no-store" });
-      const payload: unknown = await response.json().catch(() => null);
+      const response = await runImageMutation({
+        url: "/api/consumer/images-ocr",
+        init: { method: "POST", body, cache: "no-store" },
+      });
+      const payload: unknown = response.body;
       if (!response.ok) {
         setError(errorCode(payload, response.status));
         return;
@@ -266,16 +268,19 @@ export function BookImageCaptureClient({ locale, bookId, totalPages }: BookImage
         return;
       }
       const saved = parsed.data;
-      setImages((previous) => saved.duplicate ? previous.map((image) => image.id === saved.image.id ? saved.image : image) : [saved.image, ...previous]);
+      updateImages((previous) => saved.duplicate ? previous.map((image) => image.id === saved.image.id ? saved.image : image) : [saved.image, ...previous]);
       if (replacingImageId && replacingImageId !== saved.image.id) {
         const replacedId = replacingImageId;
-        const deleteResponse = await fetch("/api/consumer/images-ocr", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ action: "delete", locale, bookId, imageId: replacedId, idempotencyKey: requestId() }),
-          cache: "no-store",
+        const deleteResponse = await runImageMutation({
+          url: "/api/consumer/images-ocr",
+          init: {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ action: "delete", locale, bookId, imageId: replacedId, idempotencyKey: requestId() }),
+            cache: "no-store",
+          },
         });
-        if (deleteResponse.ok) setImages((previous) => previous.filter((image) => image.id !== replacedId));
+        if (deleteResponse.ok) updateImages((previous) => previous.filter((image) => image.id !== replacedId));
       }
       setReplacingImageId(null);
       clearSelectedFile();
@@ -294,13 +299,16 @@ export function BookImageCaptureClient({ locale, bookId, totalPages }: BookImage
     setSaving(true);
     setError(null);
     try {
-      const response = await fetch("/api/consumer/images-ocr", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(input),
-        cache: "no-store",
+      const response = await runImageMutation({
+        url: "/api/consumer/images-ocr",
+        init: {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(input),
+          cache: "no-store",
+        },
       });
-      const payload: unknown = await response.json().catch(() => null);
+      const payload: unknown = response.body;
       if (!response.ok) {
         setError(errorCode(payload, response.status));
         return;
@@ -312,9 +320,9 @@ export function BookImageCaptureClient({ locale, bookId, totalPages }: BookImage
       }
       const parsedResponse = parsed.data;
       if (parsedResponse.kind === "deleted") {
-        setImages((previous) => previous.filter((image) => image.id !== parsedResponse.imageId));
+        updateImages((previous) => previous.filter((image) => image.id !== parsedResponse.imageId));
       } else if (parsedResponse.kind === "saved") {
-        setImages((previous) => previous.map((image) => image.id === parsedResponse.image.id ? parsedResponse.image : image));
+        updateImages((previous) => previous.map((image) => image.id === parsedResponse.image.id ? parsedResponse.image : image));
       }
     } catch {
       setError("offline");

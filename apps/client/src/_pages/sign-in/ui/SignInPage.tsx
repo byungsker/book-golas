@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { AuthForm, getOAuthCallbackErrorKey } from "@/features/auth";
+import { getCurrentConsumerUser } from "@/shared/auth/index.server";
 import { getSafeNextPath } from "@/shared/routing";
 
 export type SignInPageProps = {
@@ -22,12 +23,16 @@ export default async function SignInPage({
   const candidate = Array.isArray(rawCandidate) ? undefined : rawCandidate;
   const rawError = query.error;
   const error = Array.isArray(rawError) ? undefined : rawError;
+  const nextPath = getSafeNextPath(locale, candidate);
+
+  const { user } = await getCurrentConsumerUser();
+  if (user) redirect(nextPath);
 
   return (
     <AuthForm
       mode="sign-in"
       locale={locale}
-      nextPath={getSafeNextPath(locale, candidate)}
+      nextPath={nextPath}
       initialErrorKey={getOAuthCallbackErrorKey(error)}
     />
   );

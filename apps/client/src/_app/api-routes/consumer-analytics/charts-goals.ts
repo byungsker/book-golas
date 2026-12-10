@@ -4,9 +4,11 @@ import {
   generateChartsGoalsFixtureInsight,
   setChartsGoalsFixtureGoal,
   ChartsGoalsMutationRequestSchema,
+  ReadingAnalyticsRequestSchema,
   MAX_READING_ANALYTICS_INSIGHTS,
   ReadingAnalyticsInsightSuccessSchema,
   ReadingAnalyticsInsightsSchema,
+  fetchOwnedReadingAnalyticsData,
 } from "@/_pages/stats/index.server";
 import { getConsumerRouteFixture } from "@/shared/config";
 import { createServerSupabaseClient } from "@/shared/api/supabase/index.server";
@@ -56,6 +58,42 @@ function fixtureError(fixture: string): ProductError | null {
   if (fixture === "charts-goals-consent") return consentRequiredError("Reading statistics consent is required.");
   if (fixture === "charts-goals-network" || fixture === "charts-goals-error") return unavailableError("Reading statistics are temporarily unavailable.");
   return null;
+}
+
+function positiveInteger(value: string | null): number | null {
+  if (!value || !/^\d+$/.test(value)) return null;
+  const parsed = Number(value);
+  return Number.isSafeInteger(parsed) ? parsed : null;
+}
+
+export async function getConsumerChartsGoals(request: NextRequest) {
+  const params = request.nextUrl.searchParams;
+  const view = params.get("view") ?? "annual";
+  const parsed = ReadingAnalyticsRequestSchema.safeParse({
+    view,
+    year: positiveInteger(params.get("year")),
+    status: params.get("status") ?? "all",
+    ...(view === "monthly" ? { month: positiveInteger(params.get("month")) } : {}),
+    ...(view === "weekly" ? { weekStart: params.get("weekStart") } : {}),
+    ...(view === "custom"
+      ? { customStart: params.get("customStart"), customEnd: params.get("customEnd") }
+      : {}),
+  });
+  if (!parsed.success) return privateError(validationError());
+
+  const result = await fetchOwnedReadingAnalyticsData(parsed.data);
+  if (!result.data || result.code !== "ok") {
+    if (result.errorCode === "unauthorized") return privateError(unauthorizedError());
+    if (result.errorCode === "validation_error") return privateError(validationError());
+    if (result.errorCode === "offline") return privateError(offlineError("Reading statistics are offline."));
+    if (result.errorCode === "consent_required") return privateError(consentRequiredError("Reading statistics consent is required."));
+    if (result.errorCode === "quota_exceeded") return privateError(quotaExceededError("Reading statistics quota is unavailable."));
+    return privateError(unavailableError());
+  }
+
+  const response = NextResponse.json({ data: result.data });
+  response.headers.set("Cache-Control", "private, no-store");
+  return response;
 }
 
 export async function postConsumerChartsGoals(request: NextRequest) {

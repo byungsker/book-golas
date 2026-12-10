@@ -259,6 +259,7 @@ export function getConsumerRouteFixture(
   environment: RouteFixtureEnvironment = process.env,
 ): ConsumerRouteFixture {
   if (environment.BOOKGOLAS_ROUTE_TEST_MODE !== "enabled") return null;
+  if (environment.VERCEL === "1" || environment.VERCEL_ENV) return null;
 
   try {
     const hostname = new URL(environment.NEXT_PUBLIC_SUPABASE_URL ?? "").hostname;

@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   BookOpen,
   CalendarClock,
@@ -14,21 +14,38 @@ import {
   PauseCircle,
   X,
 } from "lucide-react";
-import { useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   CALENDAR_TIME_ZONE,
   calendarDateFromDayKey,
   calendarDayKeyFromDate,
 } from "@/shared/api/contracts";
-import type {
-  CalendarData,
-  CalendarDay,
-  CalendarFilter,
-  CalendarBookDay,
+import {
+  CalendarDataSchema,
+  CalendarFilterSchema,
+  type CalendarData,
+  type CalendarDay,
+  type CalendarFilter,
+  type CalendarBookDay,
 } from "../api/calendar-contracts";
 import { getCalendarGridDays } from "../model/calendar-data";
 import type { ConsumerLocale } from "@/shared/routing";
 import { useAccessibleModal } from "@/shared/ui";
+import { CONSUMER_QUERY_STALE_TIME, queryConsumerApi, consumerQueryKeys } from "@/shared/api";
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/shared/ui/primitives";
+import { ConsumerCard, ConsumerErrorState } from "@/shared/ui";
+import CalendarLoading from "./CalendarLoading";
 
 function monthValue(year: number, month: number): string {
   return `${String(year).padStart(4, "0")}-${String(month).padStart(2, "0")}`;
@@ -242,48 +259,163 @@ function DayDetail({
   );
 }
 
+export type CalendarSelection = {
+  year: number;
+  month: number;
+  filter: CalendarFilter;
+};
+
+function calendarQueryKey(selection: CalendarSelection) {
+  return consumerQueryKeys.calendarMonth(selection.year, selection.month, selection.filter);
+}
+
+async function loadCalendarData(
+  selection: CalendarSelection,
+  signal?: AbortSignal,
+): Promise<CalendarData> {
+  const params = new URLSearchParams({
+    year: String(selection.year),
+    month: String(selection.month),
+    filter: selection.filter,
+  });
+  const response = await queryConsumerApi<{ data: unknown }>(
+    { url: "/api/consumer/calendar?" + params.toString(), init: { cache: "no-store" } },
+    signal,
+  );
+  return CalendarDataSchema.parse(response.data);
+}
+
+function locationSelection(defaults: CalendarSelection): CalendarSelection {
+  const params = new URLSearchParams(window.location.search);
+  const requestedYear = Number(params.get("year"));
+  const requestedMonth = Number(params.get("month"));
+  const filter = CalendarFilterSchema.safeParse(params.get("filter") ?? "all");
+  return {
+    year: Number.isInteger(requestedYear) && requestedYear >= 2000 && requestedYear <= 2100
+      ? requestedYear
+      : defaults.year,
+    month: Number.isInteger(requestedMonth) && requestedMonth >= 1 && requestedMonth <= 12
+      ? requestedMonth
+      : defaults.month,
+    filter: filter.success ? filter.data : defaults.filter,
+  };
+}
+
 export function CalendarView({
   locale,
-  initialData,
+  initialSelection,
 }: {
   locale: ConsumerLocale;
-  initialData: CalendarData;
+  initialSelection: CalendarSelection;
 }) {
   const t = useTranslations("consumer");
-  const router = useRouter();
-  const pathname = usePathname();
-  const [isPending, startTransition] = useTransition();
+  const queryClient = useQueryClient();
+  const [selection, setSelection] = useState<CalendarSelection>(initialSelection);
   const [selectedDay, setSelectedDay] = useState<CalendarDay | null>(null);
   const [monthPickerOpen, setMonthPickerOpen] = useState(false);
-  const monthPickerDialogRef = useAccessibleModal(monthPickerOpen, () => setMonthPickerOpen(false));
-  const [monthPickerValue, setMonthPickerValue] = useState(monthValue(initialData.year, initialData.month));
-  const currentMonth = monthValue(initialData.year, initialData.month);
+  const [monthPickerValue, setMonthPickerValue] = useState(monthValue(initialSelection.year, initialSelection.month));
+  const selectionQuery = useQuery({
+    queryKey: calendarQueryKey(selection),
+    queryFn: ({ signal }) => loadCalendarData(selection, signal),
+    staleTime: CONSUMER_QUERY_STALE_TIME,
+  });
+  const data = selectionQuery.data;
+  const currentMonth = monthValue(selection.year, selection.month);
   const today = calendarDayKeyFromDate(new Date());
-  const gridDays = useMemo(() => getCalendarGridDays(initialData.year, initialData.month), [initialData.month, initialData.year]);
-  const daysByKey = useMemo(() => new Map(initialData.days.map((day) => [day.day, day])), [initialData.days]);
+  const gridDays = useMemo(() => getCalendarGridDays(selection.year, selection.month), [selection.month, selection.year]);
+  const daysByKey = useMemo(() => new Map((data?.days ?? []).map((day) => [day.day, day])), [data?.days]);
   const filters: CalendarFilter[] = ["all", "reading", "completed"];
-  const monthLabel = new Intl.DateTimeFormat(locale, { timeZone: CALENDAR_TIME_ZONE, year: "numeric", month: "long" }).format(new Date(Date.UTC(initialData.year, initialData.month - 1, 15, 12)));
-  const canGoPrevious = initialData.year > 2000 || initialData.month > 1;
-  const canGoNext = initialData.year < 2100 || initialData.month < 12;
+  const monthLabel = new Intl.DateTimeFormat(locale, {
+    timeZone: CALENDAR_TIME_ZONE,
+    year: "numeric",
+    month: "long",
+  }).format(new Date(Date.UTC(selection.year, selection.month - 1, 15, 12)));
+  const canGoPrevious = selection.year > 2000 || selection.month > 1;
+  const canGoNext = selection.year < 2100 || selection.month < 12;
 
-  function navigate(next: { year: number; month: number; filter?: CalendarFilter }) {
-    const params = new URLSearchParams();
-    params.set("year", String(next.year));
-    params.set("month", String(next.month));
-    params.set("filter", next.filter ?? initialData.filter);
-    startTransition(() => router.push(`${pathname}?${params.toString()}`));
+  useEffect(() => {
+    const onPopState = () => setSelection(locationSelection({
+      year: initialSelection.year,
+      month: initialSelection.month,
+      filter: initialSelection.filter,
+    }));
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
+  }, [initialSelection.filter, initialSelection.month, initialSelection.year]);
+
+  function prefetchMonth(amount: number) {
+    const next = moveMonth(selection.year, selection.month, amount);
+    if (next.year < 2000 || next.year > 2100) return;
+    void queryClient.prefetchQuery({
+      queryKey: calendarQueryKey({ ...next, filter: selection.filter }),
+      queryFn: ({ signal }) => loadCalendarData({ ...next, filter: selection.filter }, signal),
+      staleTime: CONSUMER_QUERY_STALE_TIME,
+    });
+  }
+
+  function navigate(next: CalendarSelection, push = true) {
+    const params = new URLSearchParams({
+      year: String(next.year),
+      month: String(next.month),
+      filter: next.filter,
+    });
+    const url = window.location.pathname + "?" + params.toString();
+    if (push) window.history.pushState(null, "", url);
+    else window.history.replaceState(null, "", url);
+    setSelection(next);
     setSelectedDay(null);
   }
 
   function chooseMonth() {
-    const next = monthFromValue(monthPickerValue);
-    if (!next) return;
+    const nextMonth = monthFromValue(monthPickerValue);
+    if (!nextMonth) return;
     setMonthPickerOpen(false);
-    navigate({ ...next });
+    navigate({ ...nextMonth, filter: selection.filter });
+  }
+
+  function updatePickerYear(year: string) {
+    const selected = monthFromValue(monthPickerValue) ?? selection;
+    setMonthPickerValue(monthValue(Number(year), selected.month));
+  }
+
+  function updatePickerMonth(month: string) {
+    const selected = monthFromValue(monthPickerValue) ?? selection;
+    setMonthPickerValue(monthValue(selected.year, Number(month)));
+  }
+
+  const queryError = selectionQuery.error as { code?: string } | null;
+  if (!data && selectionQuery.isPending) return <CalendarLoading />;
+  if (!data) {
+    const errorMessage = queryError?.code === "offline"
+      ? t("calendar.errors.offline")
+      : queryError?.code === "consent_required"
+        ? t("calendar.errors.consent_required")
+        : queryError?.code === "quota_exceeded"
+          ? t("calendar.errors.quota_exceeded")
+          : t("calendar.errors.unavailable");
+    return (
+      <main className="bookgolas-consumer-page min-h-[70dvh] bg-[var(--blab-surface-scaffold)] px-4 py-12 text-[var(--blab-text-primary)] sm:px-6 lg:px-8" data-route-state="error" data-testid="calendar-error" data-calendar-error-code={queryError?.code ?? "unavailable"}>
+        <div className="mx-auto max-w-3xl">
+          <ConsumerCard className="text-center">
+            <ConsumerErrorState title={t("calendar.errorTitle")} message={errorMessage} />
+            <button type="button" onClick={() => void selectionQuery.refetch()} disabled={selectionQuery.isFetching} className="mt-6 inline-flex min-h-11 items-center justify-center rounded-xl bg-[var(--blab-color-primary)] px-5 py-2 text-sm font-semibold text-white hover:brightness-110 disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--blab-color-primary)]" data-testid="calendar-retry">
+              {t("calendar.retry")}
+            </button>
+          </ConsumerCard>
+        </div>
+      </main>
+    );
   }
 
   return (
-    <main className="bookgolas-consumer-page min-h-[70dvh] bg-[var(--blab-surface-scaffold)] px-4 py-8 text-[var(--blab-text-primary)] sm:px-6 lg:px-8 lg:py-12" data-testid="calendar-page" data-route-state="ready" data-calendar-filter={initialData.filter} data-calendar-timezone={initialData.timeZone} aria-busy={isPending}>
+    <main
+      className="bookgolas-consumer-page min-h-[70dvh] bg-[var(--blab-surface-scaffold)] px-4 py-8 text-[var(--blab-text-primary)] sm:px-6 lg:px-8 lg:py-12"
+      data-testid="calendar-page"
+      data-route-state={selectionQuery.isError && !data ? "error" : "ready"}
+      data-calendar-filter={selection.filter}
+      data-calendar-timezone={data.timeZone}
+      aria-busy={selectionQuery.isPending}
+    >
       <div className="mx-auto max-w-6xl">
         <header className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between" data-testid="calendar-header">
           <div>
@@ -293,36 +425,97 @@ export function CalendarView({
           </div>
           <div className="rounded-2xl border border-[var(--blab-glass-border)] bg-[var(--blab-surface-card)] px-4 py-3 text-sm text-[var(--blab-text-secondary)]" data-testid="calendar-timezone">
             <span className="block text-xs uppercase tracking-[0.16em] text-[var(--blab-text-tertiary)]">{t("calendar.timezoneLabel")}</span>
-            <strong className="mt-1 block text-[var(--blab-text-primary)]">{CALENDAR_TIME_ZONE}</strong>
+            <strong className="mt-1 block text-[var(--blab-text-primary)]">{data.timeZone ?? CALENDAR_TIME_ZONE}</strong>
           </div>
         </header>
 
         <section className="mt-8 rounded-[var(--blab-radius-card)] border border-[var(--blab-glass-border)] bg-[var(--blab-surface-card)] p-4 shadow-[var(--blab-elevation-surface)] sm:p-6" data-testid="calendar-panel">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div className="flex items-center gap-2">
-              <button type="button" disabled={!canGoPrevious || isPending} onClick={() => navigate(moveMonth(initialData.year, initialData.month, -1))} className="grid min-h-11 min-w-11 place-items-center rounded-xl border border-[var(--blab-glass-border)] text-[var(--blab-text-secondary)] hover:bg-[var(--blab-glass-fill)] disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--blab-color-primary)]" aria-label={t("calendar.previousMonth")} data-testid="calendar-previous-month">
+              <button
+                type="button"
+                disabled={!canGoPrevious}
+                onMouseEnter={() => prefetchMonth(-1)}
+                onFocus={() => prefetchMonth(-1)}
+                onClick={() => navigate({ ...moveMonth(selection.year, selection.month, -1), filter: selection.filter })}
+                className="grid min-h-11 min-w-11 place-items-center rounded-xl border border-[var(--blab-glass-border)] text-[var(--blab-text-secondary)] hover:bg-[var(--blab-glass-fill)] disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--blab-color-primary)]"
+                aria-label={t("calendar.previousMonth")}
+                data-testid="calendar-previous-month"
+              >
                 <ChevronLeft aria-hidden="true" size={20} />
               </button>
-              <button type="button" onClick={() => { setMonthPickerValue(currentMonth); setMonthPickerOpen(true); }} className="min-h-11 rounded-xl px-4 text-lg font-semibold hover:bg-[var(--blab-glass-fill)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--blab-color-primary)]" data-testid="calendar-month-button" aria-haspopup="dialog">
+              <button
+                type="button"
+                onClick={() => {
+                  setMonthPickerValue(currentMonth);
+                  setMonthPickerOpen(true);
+                }}
+                className="min-h-11 rounded-xl px-4 text-lg font-semibold hover:bg-[var(--blab-glass-fill)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--blab-color-primary)]"
+                data-testid="calendar-month-button"
+                aria-haspopup="dialog"
+              >
                 {monthLabel}
               </button>
-              <button type="button" disabled={!canGoNext || isPending} onClick={() => navigate(moveMonth(initialData.year, initialData.month, 1))} className="grid min-h-11 min-w-11 place-items-center rounded-xl border border-[var(--blab-glass-border)] text-[var(--blab-text-secondary)] hover:bg-[var(--blab-glass-fill)] disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--blab-color-primary)]" aria-label={t("calendar.nextMonth")} data-testid="calendar-next-month">
+              <button
+                type="button"
+                disabled={!canGoNext}
+                onMouseEnter={() => prefetchMonth(1)}
+                onFocus={() => prefetchMonth(1)}
+                onClick={() => navigate({ ...moveMonth(selection.year, selection.month, 1), filter: selection.filter })}
+                className="grid min-h-11 min-w-11 place-items-center rounded-xl border border-[var(--blab-glass-border)] text-[var(--blab-text-secondary)] hover:bg-[var(--blab-glass-fill)] disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--blab-color-primary)]"
+                aria-label={t("calendar.nextMonth")}
+                data-testid="calendar-next-month"
+              >
                 <ChevronRight aria-hidden="true" size={20} />
               </button>
             </div>
-            <div className="text-right">
-              <p className="text-3xl font-bold text-[var(--blab-text-primary)]" data-testid="calendar-monthly-book-count">{t("calendar.bookCount", { count: initialData.monthlyBookCount })}</p>
-              <p className="mt-1 text-xs text-[var(--blab-text-tertiary)]">{t("calendar.activeDayCount", { count: initialData.activeDayCount })}</p>
+            <div className="text-right" aria-live="polite">
+              {data ? (
+                <>
+                  <p className="text-3xl font-bold text-[var(--blab-text-primary)]" data-testid="calendar-monthly-book-count">{t("calendar.bookCount", { count: data.monthlyBookCount })}</p>
+                  <p className="mt-1 text-xs text-[var(--blab-text-tertiary)]">{t("calendar.activeDayCount", { count: data.activeDayCount })}</p>
+                </>
+              ) : (
+                <div className="grid justify-items-end gap-2" aria-hidden="true">
+                  <span className="h-8 w-20 animate-pulse rounded-lg bg-[var(--blab-glass-fill)]" />
+                  <span className="h-3 w-24 animate-pulse rounded bg-[var(--blab-glass-fill)]" />
+                </div>
+              )}
             </div>
           </div>
 
           <div className="mt-5 flex flex-wrap items-center gap-2" role="group" aria-label={t("calendar.filterLabel")} data-testid="calendar-filters">
             {filters.map((filter) => (
-              <button key={filter} type="button" onClick={() => navigate({ year: initialData.year, month: initialData.month, filter })} aria-pressed={filter === initialData.filter} data-testid={`calendar-filter-${filter}`} className={`min-h-11 rounded-full border px-4 py-2 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--blab-color-primary)] ${filter === initialData.filter ? "border-[var(--blab-color-primary)] bg-[var(--blab-color-primary)] text-white" : "border-[var(--blab-glass-border)] text-[var(--blab-text-secondary)] hover:bg-[var(--blab-glass-fill)]"}`}>
-                {t(`calendar.filters.${filter}` as never)}
+              <button
+                key={filter}
+                type="button"
+                onClick={() => navigate({ ...selection, filter }, false)}
+                aria-pressed={filter === selection.filter}
+                data-testid={"calendar-filter-" + filter}
+                className={"min-h-11 rounded-full border px-4 py-2 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--blab-color-primary)] " + (filter === selection.filter
+                  ? "border-[var(--blab-color-primary)] bg-[var(--blab-color-primary)] text-white"
+                  : "border-[var(--blab-glass-border)] text-[var(--blab-text-secondary)] hover:bg-[var(--blab-glass-fill)]")}
+              >
+                {t(("calendar.filters." + filter) as never)}
               </button>
             ))}
           </div>
+
+          {selectionQuery.isError ? (
+            <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-rose-300/20 bg-rose-300/10 px-4 py-3" role="alert" data-testid="calendar-query-error">
+              <p className="text-sm text-[var(--blab-text-secondary)]">
+                {queryError?.code === "offline" ? t("calendar.errors.offline") : t("calendar.errors.unavailable")}
+              </p>
+              <button
+                type="button"
+                onClick={() => void selectionQuery.refetch()}
+                className="min-h-10 rounded-xl bg-[var(--blab-color-primary)] px-4 text-sm font-semibold text-white"
+                data-testid="calendar-query-retry"
+              >
+                {t("calendar.retry")}
+              </button>
+            </div>
+          ) : null}
 
           <div className="mt-6 min-w-0" data-testid="calendar-grid-wrap">
             <div className="w-full min-w-0" role="grid" aria-label={t("calendar.gridLabel")} data-testid="calendar-grid">
@@ -333,14 +526,28 @@ export function CalendarView({
                 })}
               </div>
               <div className="grid min-w-0 grid-cols-7 gap-1 sm:gap-2" role="rowgroup">
-                {gridDays.map((day) => (
-                  <CalendarDayCell key={day} day={day} currentMonth={currentMonth} today={today} data={daysByKey.get(day)} onSelect={setSelectedDay} locale={locale} t={t} />
+                {gridDays.map((day) => data ? (
+                  <CalendarDayCell
+                    key={day}
+                    day={day}
+                    currentMonth={currentMonth}
+                    today={today}
+                    data={daysByKey.get(day)}
+                    onSelect={setSelectedDay}
+                    locale={locale}
+                    t={t}
+                  />
+                ) : (
+                  <div key={day} className="min-h-16 animate-pulse rounded-xl border border-[var(--blab-glass-border)] bg-[var(--blab-surface-card)] p-2 sm:min-h-28 sm:rounded-2xl" aria-hidden="true">
+                    <span className="block h-4 w-5 rounded bg-[var(--blab-glass-fill)]" />
+                    <span className="mt-4 hidden h-8 rounded-lg bg-[var(--blab-glass-fill)] sm:block" />
+                  </div>
                 ))}
               </div>
             </div>
           </div>
 
-          {initialData.days.length === 0 ? (
+          {data?.days.length === 0 ? (
             <div className="mt-6 rounded-2xl border border-dashed border-[var(--blab-glass-border)] px-5 py-8 text-center" data-testid="calendar-empty">
               <CalendarDays aria-hidden="true" className="mx-auto text-[var(--blab-color-primary)]" size={28} />
               <h2 className="mt-3 text-lg font-semibold">{t("calendar.emptyTitle")}</h2>
@@ -350,32 +557,57 @@ export function CalendarView({
         </section>
       </div>
 
-      {isPending ? (
-        <div className="fixed inset-0 z-40 grid place-items-center bg-black/20" aria-busy="true" data-testid="calendar-navigation-loading">
-          <div className="rounded-2xl border border-[var(--blab-glass-border)] bg-[var(--blab-surface-elevated)] px-5 py-4 text-sm font-medium shadow-[var(--blab-elevation-overlay)]">{t("calendar.loading")}</div>
-        </div>
-      ) : null}
-
-      {monthPickerOpen ? (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 p-0 sm:items-center sm:p-6" role="presentation" onMouseDown={(event) => event.target === event.currentTarget && setMonthPickerOpen(false)}>
-          <section ref={monthPickerDialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="calendar-month-picker-title" className="w-full rounded-t-[var(--blab-radius-card)] border border-[var(--blab-glass-border)] bg-[var(--blab-surface-elevated)] p-5 shadow-[var(--blab-elevation-overlay)] sm:max-w-md sm:rounded-[var(--blab-radius-card)]" data-testid="calendar-month-picker">
-            <div className="flex items-center justify-between gap-4">
-              <h2 id="calendar-month-picker-title" className="text-lg font-semibold">{t("calendar.monthPickerTitle")}</h2>
-              <button type="button" onClick={() => setMonthPickerOpen(false)} className="grid min-h-11 min-w-11 place-items-center rounded-full text-[var(--blab-text-tertiary)] hover:bg-[var(--blab-glass-fill)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--blab-color-primary)]" aria-label={t("calendar.cancelMonthPicker")}>
-                <X aria-hidden="true" size={20} />
-              </button>
-            </div>
-            <label className="mt-5 grid gap-2 text-sm font-medium" htmlFor="calendar-month-input">
-              {t("calendar.monthPickerLabel")}
-              <input id="calendar-month-input" type="month" value={monthPickerValue} onChange={(event) => setMonthPickerValue(event.target.value)} className="min-h-12 rounded-xl border border-[var(--blab-glass-border)] bg-[var(--blab-surface-card)] px-3 text-base text-[var(--blab-text-primary)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--blab-color-primary)]" data-testid="calendar-month-input" />
+      <Dialog open={monthPickerOpen} onOpenChange={setMonthPickerOpen}>
+        <DialogContent
+          className="max-w-md rounded-[var(--blab-radius-card)] border-[var(--blab-glass-border)] bg-[var(--blab-surface-elevated)] text-[var(--blab-text-primary)]"
+          showCloseButton={false}
+          data-testid="calendar-month-picker"
+        >
+          <DialogHeader className="pr-8 text-left">
+            <DialogTitle>{t("calendar.monthPickerTitle")}</DialogTitle>
+          </DialogHeader>
+          <div className="grid grid-cols-2 gap-3">
+            <label className="grid gap-2 text-sm font-medium">
+              {t("calendar.monthPickerYearLabel")}
+              <Select
+                value={String(monthFromValue(monthPickerValue)?.year ?? selection.year)}
+                onValueChange={updatePickerYear}
+              >
+                <SelectTrigger className="h-12 w-full rounded-xl border-[var(--blab-glass-border)] bg-[var(--blab-surface-card)] text-[var(--blab-text-primary)]" aria-label={t("calendar.monthPickerYearLabel")} data-testid="calendar-year-select">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent className="border-[var(--blab-glass-border)] bg-[var(--blab-surface-elevated)] text-[var(--blab-text-primary)]">
+                  {Array.from({ length: 101 }, (_, index) => 2000 + index).map((year) => (
+                    <SelectItem key={year} value={String(year)}>{year}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </label>
-            <div className="mt-6 flex justify-end gap-3">
-              <button type="button" onClick={() => setMonthPickerOpen(false)} className="min-h-11 rounded-xl px-4 py-2 text-sm font-medium text-[var(--blab-text-secondary)] hover:bg-[var(--blab-glass-fill)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--blab-color-primary)]" data-testid="calendar-month-cancel">{t("calendar.cancel")}</button>
-              <button type="button" onClick={chooseMonth} className="min-h-11 rounded-xl bg-[var(--blab-color-primary)] px-4 py-2 text-sm font-semibold text-white hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--blab-color-primary)]" data-testid="calendar-month-confirm">{t("calendar.confirm")}</button>
-            </div>
-          </section>
-        </div>
-      ) : null}
+            <label className="grid gap-2 text-sm font-medium">
+              {t("calendar.monthPickerLabel")}
+              <Select
+                value={String(monthFromValue(monthPickerValue)?.month ?? selection.month).padStart(2, "0")}
+                onValueChange={updatePickerMonth}
+              >
+                <SelectTrigger className="h-12 w-full rounded-xl border-[var(--blab-glass-border)] bg-[var(--blab-surface-card)] text-[var(--blab-text-primary)]" aria-label={t("calendar.monthPickerLabel")} data-testid="calendar-month-input">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent className="border-[var(--blab-glass-border)] bg-[var(--blab-surface-elevated)] text-[var(--blab-text-primary)]">
+                  {Array.from({ length: 12 }, (_, index) => index + 1).map((month) => (
+                    <SelectItem key={month} value={String(month).padStart(2, "0")}>
+                      {new Intl.DateTimeFormat(locale, { timeZone: CALENDAR_TIME_ZONE, month: "long" }).format(new Date(Date.UTC(2026, month - 1, 15, 12)))}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </label>
+          </div>
+          <DialogFooter className="mt-2">
+            <button type="button" onClick={() => setMonthPickerOpen(false)} className="min-h-11 rounded-xl px-4 py-2 text-sm font-medium text-[var(--blab-text-secondary)] hover:bg-[var(--blab-glass-fill)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--blab-color-primary)]" data-testid="calendar-month-cancel">{t("calendar.cancel")}</button>
+            <button type="button" onClick={chooseMonth} className="min-h-11 rounded-xl bg-[var(--blab-color-primary)] px-4 py-2 text-sm font-semibold text-white hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--blab-color-primary)]" data-testid="calendar-month-confirm">{t("calendar.confirm")}</button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {selectedDay ? <DayDetail locale={locale} day={selectedDay} onClose={() => setSelectedDay(null)} t={t} /> : null}
     </main>

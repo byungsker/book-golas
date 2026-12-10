@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { CircleAlert, RefreshCw } from "lucide-react";
 import { useTranslations } from "next-intl";
 import {
@@ -21,6 +22,7 @@ import {
   ConsumerErrorState,
   ConsumerLoadingState,
 } from "@/shared/ui";
+import { consumerQueryKeys, requestConsumerApi, useConsumerMutation } from "@/shared/api";
 
 const providers: readonly AiProvider[] = ["google_cloud_vision", "open_ai"];
 
@@ -33,28 +35,20 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
 }
 
-async function readJson(response: Response): Promise<unknown> {
+async function requestSnapshot(signal: AbortSignal): Promise<AiConsentSnapshot> {
+  let response: Awaited<ReturnType<typeof requestConsumerApi>>;
   try {
-    return await response.json();
-  } catch {
-    return null;
-  }
-}
-
-async function requestSnapshot(): Promise<AiConsentSnapshot> {
-  let response: Response;
-  try {
-    response = await fetch("/api/consumer/ai-consent", {
-      headers: { Accept: "application/json" },
-      cache: "no-store",
-    });
+    response = await requestConsumerApi({
+      url: "/api/consumer/ai-consent",
+      init: { headers: { Accept: "application/json" }, cache: "no-store" },
+    }, signal);
   } catch (error) {
     const failure = new Error(error instanceof Error ? error.message : "offline") as ApiFailure;
     Object.assign(failure, { operationalState: "offline", code: "offline" });
     throw failure;
   }
 
-  const body = await readJson(response);
+  const body = response.body;
   if (!response.ok) {
     const errorBody = isRecord(body) && isRecord(body.error) ? body.error : body;
     const code = isRecord(errorBody) && typeof errorBody.code === "string" ? errorBody.code : undefined;
@@ -75,12 +69,12 @@ async function requestSnapshot(): Promise<AiConsentSnapshot> {
   return parsed.data;
 }
 
-function makeMutationFailure(response: Response, body: unknown): ApiFailure {
+function makeMutationFailure(status: number, body: unknown): ApiFailure {
   const errorBody = isRecord(body) && isRecord(body.error) ? body.error : body;
   const code = isRecord(errorBody) && typeof errorBody.code === "string" ? errorBody.code : undefined;
   const failure = new Error("AI consent change was not saved") as ApiFailure;
   Object.assign(failure, {
-    operationalState: mapAiOperationalError({ code, status: response.status }),
+    operationalState: mapAiOperationalError({ code, status }),
     code: code ?? "unavailable",
   });
   return failure;
@@ -132,35 +126,25 @@ export function AiConsentOperationalNotice({
 
 export function AiConsentSettings({ locale }: { locale: "ko" | "en" }) {
   const t = useTranslations("consumer.aiConsent");
-  const [snapshot, setSnapshot] = useState<AiConsentSnapshot | null>(null);
-  const [loading, setLoading] = useState(true);
+  const queryClient = useQueryClient();
+  const queryKey = consumerQueryKeys.aiConsent(locale);
+  const consentQuery = useQuery({
+    queryKey,
+    queryFn: ({ signal }) => requestSnapshot(signal),
+  });
+  const consentMutation = useConsumerMutation();
+  const snapshot = consentQuery.data ?? null;
+  const loading = consentQuery.isPending;
   const [pendingProvider, setPendingProvider] = useState<AiProvider | null>(null);
-  const [loadError, setLoadError] = useState<AiOperationalState | null>(null);
   const [mutationError, setMutationError] = useState<AiOperationalState | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
+  const loadError = consentQuery.isError
+    ? ((consentQuery.error as Partial<ApiFailure>).operationalState ?? "configuration_error")
+    : null;
 
   async function load() {
-    setLoading(true);
-    setLoadError(null);
-    try {
-      setSnapshot(await requestSnapshot());
-    } catch (error) {
-      const failure = error as Partial<ApiFailure>;
-      setLoadError(failure.operationalState ?? "configuration_error");
-    } finally {
-      setLoading(false);
-    }
+    await consentQuery.refetch();
   }
-
-  useEffect(() => {
-    let active = true;
-    void Promise.resolve().then(() => {
-      if (active) void load();
-    });
-    return () => {
-      active = false;
-    };
-  }, []);
 
   async function mutate(provider: AiProvider) {
     const record = snapshot?.consents.find((item) => item.provider === provider);
@@ -175,27 +159,30 @@ export function AiConsentSettings({ locale }: { locale: "ko" | "en" }) {
     setMutationError(null);
     setSuccessMessage(null);
     try {
-      const response = await fetch("/api/consumer/ai-consent", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Accept: "application/json" },
-        body: JSON.stringify({
-          action,
-          locale,
-          policyVersion: AI_CONSENT_POLICY_VERSION,
-          provider,
-        }),
+      const response = await consentMutation.mutateAsync({
+        url: "/api/consumer/ai-consent",
+        init: {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Accept: "application/json" },
+          body: JSON.stringify({
+            action,
+            locale,
+            policyVersion: AI_CONSENT_POLICY_VERSION,
+            provider,
+          }),
+        },
       });
-      const body = await readJson(response);
-      if (!response.ok) throw makeMutationFailure(response, body);
+      const body = response.body;
+      if (!response.ok) throw makeMutationFailure(response.status, body);
       const parsed = AiConsentMutationSuccessSchema.safeParse(body);
       if (!parsed.success) throw Object.assign(new Error("AI consent response is malformed"), { operationalState: "configuration_error" });
-      setSnapshot((current) => current ? replaceRecord(current, provider, recordWithUpdate(record, parsed.data)) : current);
+      queryClient.setQueryData<AiConsentSnapshot>(queryKey, (current) => current ? replaceRecord(current, provider, recordWithUpdate(record, parsed.data)) : current);
       setSuccessMessage(action === "grant" ? t("success.grant") : t("success.withdraw"));
     } catch (error) {
       const failure = error as Partial<ApiFailure>;
       setMutationError(failure.operationalState ?? "configuration_error");
       if (failure.code === "consent_status_unknown") {
-        setSnapshot((current) => current ? replaceRecord(current, provider, {
+        queryClient.setQueryData<AiConsentSnapshot>(queryKey, (current) => current ? replaceRecord(current, provider, {
           ...record,
           state: "unknown",
           canSend: false,

@@ -3,6 +3,7 @@ import Script from "next/script";
 import { Space_Grotesk, Plus_Jakarta_Sans } from "next/font/google";
 import { getLocale } from "next-intl/server";
 import "@byungsker/blab-design-system/styles.css";
+import { ConsumerQueryProvider } from "@/_app/layouts/locale/ui/ConsumerQueryProvider";
 
 const spaceGrotesk = Space_Grotesk({
   subsets: ["latin"],
@@ -79,7 +80,7 @@ export default async function RootLayout({
           WebkitFontSmoothing: "antialiased",
         }}
       >
-        {children}
+        <ConsumerQueryProvider>{children}</ConsumerQueryProvider>
       </body>
     </html>
   );

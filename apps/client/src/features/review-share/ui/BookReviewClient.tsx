@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
+import { useConsumerMutation } from "@/shared/api";
 import { useEffect, useMemo, useState, type MouseEvent } from "react";
 import { Check, Clipboard, Download, Link2, Sparkles } from "lucide-react";
 import {
@@ -122,6 +123,7 @@ function copyWithLegacyFallback(value: string): boolean {
 
 export function BookReviewClient({ locale, initialBook }: BookReviewClientProps) {
   const t = useTranslations("consumer.reviewEditor");
+  const apiMutation = useConsumerMutation();
   const router = useRouter();
   const [book, setBook] = useState(initialBook);
   const [rating, setRating] = useState<number | null>(initialBook.rating);
@@ -233,22 +235,25 @@ export function BookReviewClient({ locale, initialBook }: BookReviewClientProps)
     setSaveState("saving");
     setSaveError(null);
     try {
-      const response = await fetch("/api/consumer/review-share", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        cache: "no-store",
-        body: JSON.stringify({
-          action: "save",
-          locale,
-          bookId: book.id,
-          rating,
-          review: review.trim() || null,
-          longReview: longReview.trim() || null,
-          reviewLink: reviewLink.trim() || null,
-          idempotencyKey: requestId(),
-        }),
+      const response = await apiMutation.mutateAsync({
+        url: "/api/consumer/review-share",
+        init: {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          cache: "no-store",
+          body: JSON.stringify({
+            action: "save",
+            locale,
+            bookId: book.id,
+            rating,
+            review: review.trim() || null,
+            longReview: longReview.trim() || null,
+            reviewLink: reviewLink.trim() || null,
+            idempotencyKey: requestId(),
+          }),
+        },
       });
-      const body: unknown = await response.json().catch(() => null);
+      const body: unknown = response.body;
       if (!response.ok) throw readError(body, response.status);
       const parsed = ReviewResponseSchema.safeParse(body);
       if (!parsed.success || parsed.data.kind !== "saved") {
@@ -289,19 +294,22 @@ export function BookReviewClient({ locale, initialBook }: BookReviewClientProps)
     }
     setAiState("generating");
     try {
-      const response = await fetch("/api/consumer/review-share", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        cache: "no-store",
-        body: JSON.stringify({
-          action: "generate",
-          locale,
-          bookId: book.id,
-          aiConsent,
-          idempotencyKey: requestId(),
-        }),
+      const response = await apiMutation.mutateAsync({
+        url: "/api/consumer/review-share",
+        init: {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          cache: "no-store",
+          body: JSON.stringify({
+            action: "generate",
+            locale,
+            bookId: book.id,
+            aiConsent,
+            idempotencyKey: requestId(),
+          }),
+        },
       });
-      const body: unknown = await response.json().catch(() => null);
+      const body: unknown = response.body;
       if (!response.ok) throw readError(body, response.status);
       const parsed = ReviewResponseSchema.safeParse(body);
       if (!parsed.success || parsed.data.kind !== "draft") {

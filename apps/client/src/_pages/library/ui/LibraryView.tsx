@@ -1,13 +1,14 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { useTranslations } from "next-intl";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useInfiniteQuery } from "@tanstack/react-query";
 import {
   BookOpen,
   ChevronDown,
   ChevronRight,
-  LoaderCircle,
   RefreshCw,
   Search,
   Sparkles,
@@ -19,13 +20,14 @@ import { useAccessibleModal } from "@/shared/ui";
 import {
   getLibraryTab,
   groupRecordsByBook,
-  isAbortError,
   mergeById,
   type LibraryViewTab,
 } from "../model/library";
 import { buildLibraryApiUrl } from "../api/library";
 import { parseLibraryPayload, type LibraryPayload } from "@/features/library";
+import { consumerQueryKeys, queryConsumerApi } from "@/shared/api";
 import { ConsumerNotice } from "@/shared/ui";
+import { sanitizeTrustedProviderUrl, trustedBookImageHosts } from "@/shared/lib";
 import type { Book } from "@/shared/api/contracts";
 import type { ReadingRecord } from "@/features/library";
 
@@ -53,16 +55,6 @@ function dateLabel(value: string, locale: ConsumerLocale): string {
   }).format(new Date(value));
 }
 
-function errorFromResponse(body: unknown, status: number): { code: string; message: string } {
-  if (typeof body === "object" && body !== null && "error" in body) {
-    const error = (body as { error?: { code?: unknown; message?: unknown } }).error;
-    if (error && typeof error.code === "string" && typeof error.message === "string") {
-      return { code: error.code, message: error.message };
-    }
-  }
-  return { code: status === 401 ? "unauthorized" : "unavailable", message: "Request failed." };
-}
-
 function statusLabel(book: Book, t: (key: string) => string): string {
   if (book.status === "planned") return t("book.status.planned");
   if (book.status === "completed") return t("book.status.completed");
@@ -84,19 +76,64 @@ export function LibraryView({
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [recordType, setRecordType] = useState<"highlight" | "note" | "photo_ocr" | null>(null);
-  const [payload, setPayload] = useState<LibraryPayload>(() => emptyPayload(initialRecall ? "recall" : getLibraryTab(initialTab)));
-  const [loadState, setLoadState] = useState<LoadState>({ phase: "loading" });
-  const [retryKey, setRetryKey] = useState(0);
   const [selectedRecord, setSelectedRecord] = useState<ReadingRecord | null>(null);
   const recordDialogRef = useAccessibleModal<HTMLDivElement>(selectedRecord !== null, () => setSelectedRecord(null));
-  const requestSequence = useRef(0);
-  const activeRequest = useRef<AbortController | null>(null);
 
   useEffect(() => {
     if (activeTab === "recall") return;
     const timer = window.setTimeout(() => setDebouncedSearch(search.trim()), 300);
     return () => window.clearTimeout(timer);
   }, [activeTab, search]);
+
+  const libraryQuery = useInfiniteQuery({
+    queryKey: [...consumerQueryKeys.library, locale, activeTab, debouncedSearch, recordType, 25],
+    initialPageParam: null as string | null,
+    queryFn: async ({ pageParam, signal }) => {
+      const body = await queryConsumerApi<unknown>({
+        url: buildLibraryApiUrl({
+          locale,
+          tab: activeTab,
+          query: debouncedSearch,
+          cursor: pageParam,
+          limit: 25,
+          recordType,
+        }),
+        init: { cache: "no-store" },
+      }, signal);
+      const payload = parseLibraryPayload(body);
+      if (!payload) throw Object.assign(new Error("Invalid library response."), { code: "unavailable" });
+      return payload;
+    },
+    getNextPageParam: (lastPage) => lastPage.pageInfo.hasMore
+      ? lastPage.pageInfo.nextCursor ?? undefined
+      : undefined,
+    enabled: activeTab !== "recall",
+  });
+
+  const pages = libraryQuery.data?.pages ?? [];
+  const payload = useMemo(() => {
+    const lastPage = pages[pages.length - 1] ?? emptyPayload(activeTab);
+    return {
+      ...lastPage,
+      books: mergeById([], pages.flatMap((page) => page.books)),
+      records: mergeById([], pages.flatMap((page) => page.records)),
+    };
+  }, [activeTab, pages]);
+
+  const requestError = libraryQuery.error as (Error & { code?: string }) | null;
+  const loadState: LoadState = activeTab === "recall"
+    ? { phase: "ready" }
+    : libraryQuery.isPending
+      ? { phase: "loading" }
+      : libraryQuery.isFetchingNextPage
+        ? { phase: "loading-more" }
+        : libraryQuery.isError && pages.length === 0
+          ? {
+              phase: "error",
+              code: requestError?.code ?? (requestError instanceof TypeError ? "offline" : "unavailable"),
+              message: requestError?.message ?? "",
+            }
+          : { phase: "ready" };
 
   const replaceUrl = useCallback((tab: LibraryPayload["tab"]) => {
     const params = new URLSearchParams();
@@ -107,75 +144,26 @@ export function LibraryView({
       params.set("tab", tab);
     }
     const suffix = params.toString();
-    window.history.replaceState(window.history.state, "", `/${locale}/library${suffix ? `?${suffix}` : ""}`);
+    window.history.replaceState(null, "", "/" + locale + "/library" + (suffix ? "?" + suffix : ""));
   }, [locale]);
 
-  const loadPage = useCallback(async (cursor: string | null, append: boolean) => {
-    activeRequest.current?.abort();
-    const controller = new AbortController();
-    activeRequest.current = controller;
-    const sequence = ++requestSequence.current;
-    if (append) setLoadState({ phase: "loading-more" });
-    else setLoadState({ phase: "loading" });
-
-    try {
-      const requestQuery = debouncedSearch;
-      const result = await fetch(buildLibraryApiUrl({
-        locale,
-        tab: activeTab,
-        query: requestQuery,
-        cursor,
-        limit: 2,
-        recordType,
-      }), { signal: controller.signal, cache: "no-store" });
-      const body: unknown = await result.json().catch(() => null);
-      if (!result.ok) {
-        const error = errorFromResponse(body, result.status);
-        throw Object.assign(new Error(error.message), { code: error.code });
-      }
-      const next = parseLibraryPayload(body);
-      if (!next) throw Object.assign(new Error("Invalid library response."), { code: "unavailable" });
-      if (controller.signal.aborted || sequence !== requestSequence.current) return;
-      setPayload((current) => append
-        ? { ...next, books: mergeById(current.books, next.books), records: mergeById(current.records, next.records) }
-        : next);
-      setLoadState({ phase: "ready" });
-    } catch (error) {
-      if (controller.signal.aborted || isAbortError(error) || sequence !== requestSequence.current) return;
-      const typed = error as Error & { code?: string };
-      setLoadState({ phase: "error", code: typed.code ?? "offline", message: typed.message });
-    }
-  }, [activeTab, debouncedSearch, locale, recordType]);
-
-  useEffect(() => {
-    if (activeTab === "recall") return;
-    let active = true;
-    void Promise.resolve().then(() => {
-      if (active) void loadPage(null, false);
-    });
-    return () => {
-      active = false;
-      activeRequest.current?.abort();
-    };
-  }, [activeTab, loadPage, retryKey]);
-
   function selectTab(tab: LibraryViewTab) {
-    activeRequest.current?.abort();
     setActiveTab(tab);
     setSearch("");
     setDebouncedSearch("");
     setRecordType(null);
-    setPayload(emptyPayload(tab));
-    setLoadState({ phase: "loading" });
     replaceUrl(tab);
   }
 
   function openRecall() {
-    activeRequest.current?.abort();
     setActiveTab("recall");
-    setPayload(emptyPayload("recall"));
-    setLoadState({ phase: "loading" });
     replaceUrl("recall");
+  }
+
+  function loadMore() {
+    if (libraryQuery.hasNextPage && !libraryQuery.isFetchingNextPage) {
+      void libraryQuery.fetchNextPage();
+    }
   }
 
   const recordGroups = useMemo(() => groupRecordsByBook(payload.records), [payload.records]);
@@ -188,6 +176,7 @@ export function LibraryView({
 
   function renderBook(book: Book) {
     const review = book.longReview?.trim() || book.review?.trim();
+    const coverUrl = sanitizeTrustedProviderUrl(book.imageUrl, trustedBookImageHosts);
     return (
       <Link
         key={book.id}
@@ -195,20 +184,25 @@ export function LibraryView({
         data-testid="library-book"
         data-book-id={book.id}
         data-book-title={book.title}
-        className="group rounded-[var(--blab-radius-card)] border border-[var(--blab-glass-border)] bg-[var(--blab-surface-card)] p-5 transition hover:-translate-y-0.5 hover:border-[var(--blab-color-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--blab-color-primary)]"
+        className="group flex gap-4 rounded-[var(--blab-radius-card)] border border-[var(--blab-glass-border)] bg-[var(--blab-surface-card)] p-5 transition hover:-translate-y-0.5 hover:border-[var(--blab-color-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--blab-color-primary)]"
       >
-        <div className="flex items-start justify-between gap-4">
-          <div className="min-w-0">
-            <h3 className="truncate text-base font-semibold">{book.title}</h3>
-            <p className="mt-1 truncate text-sm text-[var(--blab-text-tertiary)]">{book.author || t("library.authorUnknown")}</p>
+        <div className="relative flex h-28 w-[4.5rem] shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[var(--blab-glass-border)] bg-[var(--blab-glass-fill)] text-[var(--blab-color-primary)]">
+          {coverUrl ? <Image src={coverUrl} alt="" fill sizes="72px" className="object-cover" /> : <BookOpen aria-hidden="true" size={24} />}
+        </div>
+        <div className="min-w-0 flex-1">
+          <div className="flex items-start justify-between gap-4">
+            <div className="min-w-0">
+              <h3 className="truncate text-base font-semibold">{book.title}</h3>
+              <p className="mt-1 truncate text-sm text-[var(--blab-text-tertiary)]">{book.author || t("library.authorUnknown")}</p>
+            </div>
+            <ChevronRight aria-hidden="true" size={18} className="shrink-0 text-[var(--blab-text-tertiary)] transition group-hover:text-[var(--blab-color-primary)]" />
           </div>
-          <ChevronRight aria-hidden="true" size={18} className="shrink-0 text-[var(--blab-text-tertiary)] transition group-hover:text-[var(--blab-color-primary)]" />
+          <div className="mt-5 flex flex-wrap items-center justify-between gap-3 text-xs text-[var(--blab-text-tertiary)]">
+            <span className="rounded-full bg-[var(--blab-glass-fill)] px-3 py-1">{statusLabel(book, t)}</span>
+            <span>{book.totalPages > 0 ? `${book.currentPage}/${book.totalPages} ${t("book.pages")}` : t("library.openBook")}</span>
+          </div>
+          {review ? <p className="mt-4 line-clamp-2 text-sm leading-6 text-[var(--blab-text-secondary)]">{review}</p> : null}
         </div>
-        <div className="mt-5 flex items-center justify-between gap-3 text-xs text-[var(--blab-text-tertiary)]">
-          <span className="rounded-full bg-[var(--blab-glass-fill)] px-3 py-1">{statusLabel(book, t)}</span>
-          <span>{book.totalPages > 0 ? `${book.currentPage}/${book.totalPages} ${t("book.pages")}` : t("library.openBook")}</span>
-        </div>
-        {review ? <p className="mt-4 line-clamp-2 text-sm leading-6 text-[var(--blab-text-secondary)]">{review}</p> : null}
       </Link>
     );
   }
@@ -263,23 +257,23 @@ export function LibraryView({
     if (error.code === "quota_exceeded") {
       return <div data-testid="library-quota"><ConsumerNotice tone="error" title={t("library.quota.title")} description={t("library.quota.description")} action={<Link href={`/${locale}/account`} className="inline-flex min-h-11 items-center rounded-xl bg-[var(--blab-color-primary)] px-4 py-2 text-sm font-semibold text-white">{t("library.quota.action")}</Link>} /></div>;
     }
-    return <div data-testid="library-error"><ConsumerNotice tone="error" title={t("library.error.title")} description={error.code === "offline" ? t("library.states.offline") : t("library.error.description")} action={<button type="button" data-testid="library-retry" onClick={() => setRetryKey((key) => key + 1)} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[var(--blab-color-primary)] px-4 py-2 text-sm font-semibold text-white"><RefreshCw aria-hidden="true" size={16} />{t("library.error.retry")}</button>} /></div>;
+    return <div data-testid="library-error"><ConsumerNotice tone="error" title={t("library.error.title")} description={error.code === "offline" ? t("library.states.offline") : t("library.error.description")} action={<button type="button" data-testid="library-retry" onClick={() => void libraryQuery.refetch()} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[var(--blab-color-primary)] px-4 py-2 text-sm font-semibold text-white"><RefreshCw aria-hidden="true" size={16} />{t("library.error.retry")}</button>} /></div>;
   }
 
   function renderMainContent() {
     if (activeTab === "recall") return renderRecall();
     if (loadState.phase === "error") return renderError(loadState);
     if (loadState.phase === "loading" && payload.books.length === 0 && payload.records.length === 0 && !payload.recall) {
-      return <div data-testid="library-loading" className="grid min-h-64 place-items-center rounded-2xl border border-[var(--blab-glass-border)] bg-[var(--blab-surface-card)]"><span className="inline-flex items-center gap-2 text-sm text-[var(--blab-text-tertiary)]"><LoaderCircle aria-hidden="true" className="animate-spin" size={18} />{t("library.loading")}</span></div>;
+      return <div data-testid="library-loading" className="grid gap-4 md:grid-cols-2" aria-label={t("library.loading")}>{Array.from({ length: 4 }, (_, index) => <div key={index} className="h-36 animate-pulse rounded-[var(--blab-radius-card)] border border-[var(--blab-glass-border)] bg-[var(--blab-surface-card)]" />)}</div>;
     }
     if (activeTab === "records") {
       if (payload.records.length === 0 && loadState.phase === "ready") return <div data-testid="library-empty"><ConsumerNotice title={t("library.empty.recordsTitle")} description={t("library.empty.recordsDescription")} /></div>;
-      return <>{renderRecords()}{payload.pageInfo.hasMore ? <button type="button" data-testid="library-load-more" onClick={() => void loadPage(payload.pageInfo.nextCursor, true)} disabled={loadState.phase === "loading-more"} className="mx-auto mt-5 inline-flex min-h-11 items-center gap-2 rounded-xl border border-[var(--blab-glass-border)] px-4 text-sm font-semibold hover:bg-[var(--blab-glass-fill)] disabled:opacity-50">{loadState.phase === "loading-more" ? <LoaderCircle aria-hidden="true" className="animate-spin" size={16} /> : null}{loadState.phase === "loading-more" ? t("library.loadingMore") : t("library.loadMore")}</button> : null}</>;
+      return <>{renderRecords()}{payload.pageInfo.hasMore ? <button type="button" data-testid="library-load-more" onClick={() => loadMore()} disabled={loadState.phase === "loading-more"} className="mx-auto mt-5 inline-flex min-h-11 items-center gap-2 rounded-xl border border-[var(--blab-glass-border)] px-4 text-sm font-semibold hover:bg-[var(--blab-glass-fill)] disabled:opacity-50">{loadState.phase === "loading-more" ? t("library.loadingMore") : t("library.loadMore")}</button> : null}</>;
     }
     if (payload.books.length === 0 && loadState.phase === "ready") {
       return <div data-testid="library-empty"><ConsumerNotice title={t(`library.empty.${visibleBookEmpty}Title`)} description={t(`library.empty.${visibleBookEmpty}Description`)} action={<Link href={`/${locale}/books/new`} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[var(--blab-color-primary)] px-4 py-2 text-sm font-semibold text-white"><BookOpen aria-hidden="true" size={17} />{t("library.addBook")}</Link>} /></div>;
     }
-    return <>{<div data-testid="library-books" className="grid gap-4 md:grid-cols-2">{payload.books.map(renderBook)}</div>}{payload.pageInfo.hasMore ? <button type="button" data-testid="library-load-more" onClick={() => void loadPage(payload.pageInfo.nextCursor, true)} disabled={loadState.phase === "loading-more"} className="mx-auto mt-5 inline-flex min-h-11 items-center gap-2 rounded-xl border border-[var(--blab-glass-border)] px-4 text-sm font-semibold hover:bg-[var(--blab-glass-fill)] disabled:opacity-50">{loadState.phase === "loading-more" ? <LoaderCircle aria-hidden="true" className="animate-spin" size={16} /> : null}{loadState.phase === "loading-more" ? t("library.loadingMore") : t("library.loadMore")}</button> : null}</>;
+    return <>{<div data-testid="library-books" className="grid gap-4 md:grid-cols-2">{payload.books.map(renderBook)}</div>}{payload.pageInfo.hasMore ? <button type="button" data-testid="library-load-more" onClick={() => loadMore()} disabled={loadState.phase === "loading-more"} className="mx-auto mt-5 inline-flex min-h-11 items-center gap-2 rounded-xl border border-[var(--blab-glass-border)] px-4 text-sm font-semibold hover:bg-[var(--blab-glass-fill)] disabled:opacity-50">{loadState.phase === "loading-more" ? t("library.loadingMore") : t("library.loadMore")}</button> : null}</>;
   }
 
   return (

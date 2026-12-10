@@ -1,5 +1,7 @@
+"use client";
+
 import Link from "next/link";
-import { getTranslations } from "next-intl/server";
+import { useTranslations } from "next-intl";
 import { getDaysUntilTarget, getEffectiveBookStatus, type ConsumerBook } from "@/entities/book";
 import { getHomeBookListStatus, selectHomeBookListBooks, type HomeBookListView } from "../model/home-book-filter";
 import { getConsumerPath } from "@/shared/routing";
@@ -13,10 +15,11 @@ type HomeBookListProps = {
   books: readonly ConsumerBook[];
   unavailable: boolean;
   view: HomeBookListView;
+  onRetry?: () => void;
 };
 
-export async function HomeBookList({ locale, books, unavailable, view }: HomeBookListProps) {
-  const t = await getTranslations("consumer");
+export function HomeBookList({ locale, books, unavailable, view, onRetry }: HomeBookListProps) {
+  const t = useTranslations("consumer");
   const visibleBooks = selectHomeBookListBooks(books, view);
   const currentReadingBooks = selectHomeBookListBooks(books, "reading");
   const selectedStatus = getHomeBookListStatus(view);
@@ -61,9 +64,7 @@ export async function HomeBookList({ locale, books, unavailable, view }: HomeBoo
         <h2 id="consumer-books-heading" className="text-lg font-semibold text-[var(--blab-text-primary)]">
           {view === "reading" ? t("home.currentReading") : t("home.booksHeading")}
         </h2>
-        <span className="text-sm text-[var(--blab-text-tertiary)]">
-          {t("home.bookCount", { count: books.length })}
-        </span>
+        {!unavailable ? <span className="text-sm text-[var(--blab-text-tertiary)]">{t("home.bookCount", { count: books.length })}</span> : null}
       </div>
 
       <HomeBookFilter
@@ -78,7 +79,7 @@ export async function HomeBookList({ locale, books, unavailable, view }: HomeBoo
           title={t("states.errorTitle")}
           description={t("states.errorDescription")}
           tone="error"
-          action={<RefreshButton />}
+          action={<RefreshButton onRefresh={onRetry} />}
         />
       ) : visibleBooks.length === 0 ? (
         <div data-testid={`home-book-list-empty-${view}`}>

@@ -1,0 +1,178 @@
+.studio-footer {
+  color: var(--studio-footer-text);
+  background: var(--studio-footer-surface);
+  border-block-start: 1px solid var(--studio-footer-line);
+  padding-block-end: var(--studio-footer-offset, 0px);
+  line-height: 1.5;
+}
+
+.studio-footer__inner {
+  width: min(calc(100% - 2 * clamp(18px, 4vw, 48px)), 1200px);
+  margin-inline: auto;
+}
+
+.studio-footer__main {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr) minmax(max-content, .65fr);
+  align-items: start;
+  gap: 28px clamp(22px, 4vw, 56px);
+  padding-block: clamp(32px, 4.2vw, 56px) 30px;
+}
+
+.studio-footer a {
+  color: var(--studio-footer-muted);
+  text-decoration: none;
+  transition: color 160ms ease, background-color 160ms ease;
+}
+
+.studio-footer a:hover {
+  color: var(--studio-footer-text);
+}
+
+.studio-footer a:focus-visible {
+  outline: 2px solid var(--studio-footer-focus);
+  outline-offset: 3px;
+}
+
+.studio-footer__brand {
+  display: inline-flex;
+  width: fit-content;
+  max-width: 100%;
+  min-height: 44px;
+  align-items: center;
+}
+
+.studio-footer__logo {
+  display: block;
+  width: 116px;
+  height: 44px;
+  background: var(--studio-footer-logo) center / 100% auto no-repeat;
+  mix-blend-mode: screen;
+}
+
+@supports (mask-mode: luminance) {
+  .studio-footer__logo {
+    background: var(--studio-footer-text);
+    mask: var(--studio-footer-logo) center / 100% auto no-repeat;
+    mask-mode: luminance;
+    mix-blend-mode: normal;
+  }
+}
+
+.studio-footer__heading {
+  margin: 0 0 6px;
+  color: var(--studio-footer-text);
+  font-size: .95rem;
+  font-weight: 600;
+  line-height: 1.5;
+  letter-spacing: -.015em;
+  word-break: keep-all;
+}
+
+.studio-footer__service-list,
+.studio-footer__social-list {
+  display: grid;
+  justify-items: start;
+}
+
+.studio-footer__service-list a,
+.studio-footer__email,
+.studio-footer__policies a {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  font-size: .875rem;
+}
+
+.studio-footer__email {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.studio-footer__social-list {
+  grid-auto-flow: column;
+  grid-auto-columns: 44px;
+  margin-block-start: 8px;
+  margin-inline-start: -11px;
+}
+
+.studio-footer__social-list a {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  border-radius: 8px;
+}
+
+.studio-footer__social-list a:hover {
+  background: var(--studio-footer-hover);
+}
+
+.studio-footer__social-list svg {
+  width: 21px;
+  height: 21px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6px;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.studio-footer__bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 24px;
+  flex-wrap: wrap;
+  border-block-start: 1px solid var(--studio-footer-line);
+  padding-block: 10px 14px;
+}
+
+.studio-footer__policies {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 18px;
+}
+
+.studio-footer__copyright {
+  color: var(--studio-footer-muted);
+  font-size: .8125rem;
+}
+
+@media (max-width: 600px) {
+  .studio-footer__main {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 20px;
+    padding-block-end: 22px;
+  }
+
+  .studio-footer__brand {
+    grid-column: 1 / -1;
+  }
+
+  .studio-footer__bottom {
+    flex-direction: column;
+    align-items: flex-start;
+    padding-block-end: 16px;
+  }
+}
+
+@media (max-width: 520px) {
+  .studio-footer__contact {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .studio-footer a { transition: none; }
+}
+
+.studio-footer {
+  --studio-footer-surface: #0e111e;
+  --studio-footer-text: #f7f8fd;
+  --studio-footer-muted: rgb(255 255 255 / 65%);
+  --studio-footer-line: rgb(91 127 255 / 20%);
+  --studio-footer-hover: rgb(91 127 255 / 12%);
+  --studio-footer-focus: #8fa4ff;
+  --studio-footer-logo: url("/brand/byungskerlab.png");
+}

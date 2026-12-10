@@ -62,7 +62,8 @@ export const ProgressUiSuccessSchema = z
   .object({
     kind: z.literal("updated"),
     book: z.union([BookSchema, ConsumerProgressBookSchema]),
-    history: z.array(ProgressEventSchema),
+    history: z.array(ProgressEventSchema).optional(),
+    historyState: z.enum(["ready", "error"]).optional(),
     historyRecorded: z.boolean(),
     duplicate: z.boolean(),
     invalidatedPaths: z.array(z.string().startsWith("/")),
