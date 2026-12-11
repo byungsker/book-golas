@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ChevronDown,
@@ -28,7 +28,6 @@ import {
   RecallSearchResponseSchema,
   RecallSourceImageResponseSchema,
   type RecallHistoryPage,
-  type RecallSearchHistory,
   type RecallSearchResult,
   type RecallSource,
 } from "@/shared/api/contracts";
@@ -121,9 +120,13 @@ export function RecallSearch({ locale, bookId, onClose }: RecallSearchProps) {
   const { mutateAsync: runRecallMutation } = useConsumerMutation();
   const [query, setQuery] = useState("");
   const [result, setResult] = useState<RecallSearchResult | null>(null);
-  const [history, setHistory] = useState<RecallSearchHistory[]>([]);
-  const [suggestions, setSuggestions] = useState<string[]>([]);
-  const [state, setState] = useState<RequestState>({ phase: "loading" });
+  const { history = [], suggestions = [] } = historyQuery.data ?? {};
+  const [actionState, setActionState] = useState<RequestState | null>(null);
+  const state: RequestState = actionState ?? (historyQuery.data
+    ? { phase: "ready" }
+    : historyQuery.isError
+      ? { phase: "error", error: errorFromCaught(historyQuery.error) }
+      : { phase: "loading" });
   const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>({});
   const [selectedSource, setSelectedSource] = useState<RecallSource | null>(null);
   const sourceDialogRef = useAccessibleModal<HTMLDivElement>(selectedSource !== null, () => setSelectedSource(null));
@@ -158,22 +161,12 @@ export function RecallSearch({ locale, bookId, onClose }: RecallSearchProps) {
   const panelTestId = bookId ? "book-recall-panel" : "library-recall-panel";
   const testPrefix = bookId ? "book-recall" : "library-recall";
 
-  useEffect(() => {
-    if (historyQuery.data) {
-      setHistory(historyQuery.data.history);
-      setSuggestions(historyQuery.data.suggestions);
-      setState((current) => current.phase === "loading" ? { phase: "ready" } : current);
-    } else if (historyQuery.isError) {
-      setState({ phase: "error", error: errorFromCaught(historyQuery.error) });
-    }
-  }, [historyQuery.data, historyQuery.error, historyQuery.isError]);
-
   async function searchRecall(nextQuery: string) {
     const trimmed = nextQuery.trim();
     if (!trimmed || state.phase === "loading") return;
     const sequence = ++requestSequence.current;
     setQuery(trimmed);
-    setState({ phase: "loading" });
+    setActionState({ phase: "loading" });
     setResult(null);
     try {
       const response = await runRecallMutation({
@@ -196,10 +189,10 @@ export function RecallSearch({ locale, bookId, onClose }: RecallSearchProps) {
       if (!parsed.success) throw { code: "error", message: "Recall search is malformed." };
       if (sequence !== requestSequence.current) return;
       setResult(parsed.data.result);
-      setState({ phase: "ready" });
+      setActionState({ phase: "ready" });
     } catch (error) {
       if (sequence !== requestSequence.current) return;
-      setState({ phase: "error", error: errorFromCaught(error) });
+      setActionState({ phase: "error", error: errorFromCaught(error) });
     }
   }
 
@@ -224,15 +217,13 @@ export function RecallSearch({ locale, bookId, onClose }: RecallSearchProps) {
       const parsed = RecallDeleteHistoryResponseSchema.safeParse(response.body);
       if (!parsed.success) throw { code: "error", message: "History deletion is malformed." };
       const deletedQuery = history.find((entry) => entry.id === historyId)?.query;
-      setHistory((current) => current.filter((item) => item.id !== parsed.data.historyId));
-      setSuggestions((current) => current.filter((item) => deletedQuery !== item));
       queryClient.setQueryData<RecallHistoryPage>(historyQueryKey, (current) => current ? {
         ...current,
         history: current.history.filter((item) => item.id !== parsed.data.historyId),
         suggestions: current.suggestions.filter((item) => deletedQuery !== item),
       } : current);
     } catch (error) {
-      setState({ phase: "error", error: errorFromCaught(error) });
+      setActionState({ phase: "error", error: errorFromCaught(error) });
     } finally {
       setDeletingId(null);
     }

@@ -9,18 +9,18 @@
   "targetBranch": "version/client/1.1.0",
   "featureBranch": null,
   "nextVersion": "16.3.0-preview.8",
-  "nodeVersion": "22",
+  "nodeVersion": "24",
   "runtime": {
     "buildCommand": "npm run build",
-    "buildGate": "npm run test:release-config",
-    "releaseGate": "npm run test:release-gate",
+    "buildGate": "pnpm run test:fsd",
+    "releaseGate": "pnpm run test:release-gate",
     "lintCommand": "npm run lint",
     "typecheckCommand": "npm run typecheck",
     "allBrowserCommand": "npm run test:e2e:all",
     "browserCommands": [
-      "pnpm --filter @bookgolas/client run test:e2e -- --project=chromium",
-      "pnpm --filter @bookgolas/client run test:e2e -- --project=webkit",
-      "pnpm --filter @bookgolas/client run test:e2e -- --project=firefox"
+      "pnpm --filter @bookgolas/client run test:e2e --project=chromium",
+      "pnpm --filter @bookgolas/client run test:e2e --project=webkit",
+      "pnpm --filter @bookgolas/client run test:e2e --project=firefox"
     ],
     "fixtureServer": "loopback-only"
   },
@@ -72,9 +72,8 @@
     "migrationOrder": [
       "npx --yes supabase@2.108.0 db reset --local",
       "npx --yes supabase@2.108.0 db lint --local --level error",
-      "npx --yes supabase@2.108.0 db push --include-all",
       "npx --yes supabase@2.108.0 migration list",
-      "npm run reset:fixtures"
+      "pnpm --filter @bookgolas/client run reset:fixtures"
     ],
     "safeEnvironment": "Run hosted Edge URL, CORS, JWT and RLS checks only against an isolated Preview project with disposable data. Do not deploy Production as part of this issue."
   },

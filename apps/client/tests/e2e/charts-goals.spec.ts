@@ -136,8 +136,9 @@ test("statistics empty state", async ({ context, page }) => {
 test("statistics invalid-range", async ({ context, page }) => {
   await setFixture(context, "charts-goals-invalid-range");
   await page.goto("/en/stats?view=annual&year=2026&status=all", { waitUntil: "networkidle" });
-  await expect(page.getByTestId("stats-invalid-range")).toBeVisible();
-  await expect(page.getByTestId("stats-invalid-range")).toContainText("up to 366 days");
+  const statsError = page.getByTestId("stats-error");
+  await expect(statsError).toHaveAttribute("data-stats-error-code", "validation_error");
+  await expect(statsError.getByRole("alert")).toContainText("up to 366 days");
   await capture(page, "stats-invalid-range.png");
 });
 

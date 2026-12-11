@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ConsumerButton,
@@ -99,32 +99,23 @@ export function WebPushSettings({ locale }: { locale: ConsumerLocale }) {
     },
   });
   const { mutateAsync: runNotificationMutation } = useConsumerMutation();
-  const [state, setState] = useState<SettingsState>("loading");
-  const [data, setData] = useState<WebPushSettingsResponse | null>(null);
+  const [actionError, setActionError] = useState<SettingsState | null>(null);
+  const data = settingsQuery.data;
+  const state = actionError ?? (data
+    ? browserState(data, getBrowserPushCapability())
+    : settingsQuery.isFetching || !settingsQuery.isError
+      ? "loading"
+      : errorState(settingsQuery.error));
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [permissionPending, setPermissionPending] = useState(false);
   const options = useMemo(() => timeOptions(), []);
 
-  const load = useCallback(async () => {
+  async function load() {
     setMessage(null);
-    const result = await settingsQuery.refetch();
-    if (result.data) {
-      setData(result.data);
-      setState(browserState(result.data, getBrowserPushCapability()));
-    } else if (result.error) {
-      setState(errorState(result.error as RequestError));
-    }
-  }, [settingsQuery.refetch]);
-
-  useEffect(() => {
-    if (settingsQuery.data) {
-      setData(settingsQuery.data);
-      setState(browserState(settingsQuery.data, getBrowserPushCapability()));
-    } else if (settingsQuery.isError) {
-      setState(errorState(settingsQuery.error as RequestError));
-    }
-  }, [settingsQuery.data, settingsQuery.error, settingsQuery.isError]);
+    setActionError(null);
+    await settingsQuery.refetch();
+  }
 
   async function updateSettings(patch: Partial<NotificationSettings>) {
     const parsed = WebPushSettingsUpdateRequestSchema.safeParse(patch);
@@ -144,13 +135,12 @@ export function WebPushSettings({ locale }: { locale: ConsumerLocale }) {
       if (!response.ok) throw responseError(response.status, response.body);
       const next = WebPushSettingsResponseSchema.safeParse(response.body);
       if (!next.success) throw new Error("The notification settings response is malformed.");
-      setData(next.data);
       queryClient.setQueryData(queryKey, next.data);
-      setState(browserState(next.data, getBrowserPushCapability()));
+      setActionError(null);
       setMessage(t("saved"));
     } catch (caught) {
       const error = caught instanceof Error ? caught as RequestError : new Error("The notification request failed.");
-      setState(errorState(error));
+      setActionError(errorState(error));
     } finally {
       setSaving(false);
     }
@@ -180,7 +170,7 @@ export function WebPushSettings({ locale }: { locale: ConsumerLocale }) {
     } catch (caught) {
       const error = caught instanceof Error ? caught : new Error("The Web Push subscription failed.");
       const code = "code" in error && typeof error.code === "string" ? error.code : undefined;
-      setState(code ? browserErrorState(error as BrowserPushError) : errorState(error as RequestError));
+      setActionError(code ? browserErrorState(error as BrowserPushError) : errorState(error as RequestError));
     } finally {
       setPermissionPending(false);
     }
@@ -200,7 +190,7 @@ export function WebPushSettings({ locale }: { locale: ConsumerLocale }) {
       setMessage(t("disabled"));
     } catch (caught) {
       const error = caught instanceof Error ? caught as RequestError : new Error("The Web Push subscription failed.");
-      setState(errorState(error));
+      setActionError(errorState(error));
     } finally {
       setPermissionPending(false);
     }

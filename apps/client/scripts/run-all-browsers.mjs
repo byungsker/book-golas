@@ -1,7 +1,7 @@
 import { spawnSync } from "node:child_process";
 import process from "node:process";
 
-const npmExecutable = process.platform === "win32" ? "npx.cmd" : "npx";
+const pnpmExecutable = process.platform === "win32" ? "pnpm.cmd" : "pnpm";
 const projects = ["chromium", "firefox", "webkit"];
 
 for (const project of projects) {
@@ -10,8 +10,8 @@ for (const project of projects) {
   for (let attempt = 1; attempt <= 2; attempt += 1) {
     console.log(`\n=== all-browser gate: ${project} attempt ${attempt}/2 ===`);
     const result = spawnSync(
-      npmExecutable,
-      ["playwright", "test", `--project=${project}`, "--workers=1", "--retries=0"],
+      pnpmExecutable,
+      ["exec", "playwright", "test", `--project=${project}`, "--workers=1", "--retries=0"],
       { env: process.env, stdio: "inherit" },
     );
 

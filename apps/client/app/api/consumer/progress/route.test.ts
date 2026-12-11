@@ -136,13 +136,17 @@ describe("/api/consumer/progress", () => {
     expect(updateReadingProgress).not.toHaveBeenCalled();
   });
 
-  it("does not present success when history cannot be read after a write", async () => {
+  it("returns the saved book and flags a separate history read failure", async () => {
     vi.mocked(updateReadingProgress).mockResolvedValue({ ok: true, book, historyRecorded: true });
     vi.mocked(fetchOwnedProgressHistory).mockResolvedValue({ history: [], code: "unavailable", authenticated: true });
 
     const response = await POST(request(payload));
-    expect(response.status).toBe(503);
-    expect((await response.json()).error.code).toBe("history_unavailable");
+    expect(response.status).toBe(200);
+    const body = await response.json();
+    expect(body).toMatchObject({ kind: "updated", book, historyRecorded: true, historyState: "error" });
+    expect(body).not.toHaveProperty("history");
+    expect(updateReadingProgress).toHaveBeenCalledTimes(1);
+    expect(fetchOwnedProgressHistory).toHaveBeenCalledWith(bookId);
   });
 
   it("keeps stale writes on the conflict path", async () => {

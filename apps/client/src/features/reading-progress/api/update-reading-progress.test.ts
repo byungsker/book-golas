@@ -60,7 +60,7 @@ function makeSupabase(
     error: null,
   },
 ) {
-  const readQuery = makeQuery({ data: makeBook(2), error: null });
+  const readQuery = makeQuery({ data: makeBook(1), error: null });
   const supabase = {
     auth: {
       getUser: vi.fn().mockResolvedValue({
@@ -80,7 +80,7 @@ describe("updateReadingProgress", () => {
     vi.clearAllMocks();
   });
 
-  it("uses the atomic RPC and reads the updated owned book", async () => {
+  it("combines the owned book read with the atomic RPC result", async () => {
     const { supabase, readQuery } = makeSupabase();
     vi.mocked(createServerSupabaseClient).mockResolvedValue(supabase as never);
 
@@ -92,7 +92,7 @@ describe("updateReadingProgress", () => {
         expectedCurrentPage: 1,
         idempotencyKey: "2b7f8d24-4f48-4bd5-b1ca-bb1d765b1d52",
       }),
-    ).resolves.toMatchObject({ ok: true, historyRecorded: true });
+    ).resolves.toMatchObject({ ok: true, book: { currentPage: 2 }, historyRecorded: true });
 
     expect(supabase.rpc).toHaveBeenCalledWith("update_reading_progress", {
       p_book_id: bookId,
@@ -106,7 +106,7 @@ describe("updateReadingProgress", () => {
   });
 
   it("maps a stale RPC response to a conflict without direct writes", async () => {
-    const { supabase } = makeSupabase({
+    const { supabase, readQuery } = makeSupabase({
       data: null,
       error: { code: "P0001", message: "progress_conflict" },
     });
@@ -121,7 +121,9 @@ describe("updateReadingProgress", () => {
         idempotencyKey: "2b7f8d24-4f48-4bd5-b1ca-bb1d765b1d52",
       }),
     ).resolves.toEqual({ ok: false, code: "conflict" });
-    expect(supabase.from).not.toHaveBeenCalled();
+    expect(supabase.from).toHaveBeenCalledExactlyOnceWith("books");
+    expect(readQuery.eq).toHaveBeenCalledWith("user_id", userId);
+    expect(supabase.rpc).toHaveBeenCalledTimes(1);
   });
 
   it("stops before database access when the session is missing", async () => {

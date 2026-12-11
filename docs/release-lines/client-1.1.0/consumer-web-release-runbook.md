@@ -1,5 +1,7 @@
 # Bookgolas Consumer Web 1.1.0 release runbook
 
+> 이 문서는 1.1.0 준비 당시 기록입니다. 현재 절차는 [Consumer Web 배포 점검 가이드](../../../apps/client/docs/consumer-web-release-runbook.md)에 있습니다.
+
 Target-Delivery-Unit: client
 Target-Version: 1.1.0
 Delivery-Profile: web-release-train
