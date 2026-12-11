@@ -2,7 +2,7 @@ import {
   createClient,
   type SupabaseClient,
   type User,
-} from "https://esm.sh/@supabase/supabase-js@2";
+} from "@supabase/supabase-js";
 import { ContractError, type JsonObject } from "./consumer-errors.ts";
 
 export { ContractError, type JsonObject } from "./consumer-errors.ts";

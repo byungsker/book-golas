@@ -21,7 +21,7 @@ export type AiUsageErrorCode =
   | "provider_timeout";
 
 export class AiUsageError extends Error {
-  readonly name = "AiUsageError";
+  override readonly name = "AiUsageError";
 
   constructor(
     readonly code: AiUsageErrorCode,

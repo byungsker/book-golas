@@ -56,7 +56,7 @@ requireCondition(runtimeScript.includes('from("books")'), "runtime fixture must 
 requireCondition(runtimeScript.includes("foreignBookVisible: false"), "runtime fixture must report foreign book isolation");
 requireCondition(runtimeScript.includes("foreignStorageVisible: false"), "runtime fixture must report foreign storage isolation");
 requireCondition(
-  resetScript.includes('"web/fixtures/supabase/seed.sql"'),
+  resetScript.includes('"apps/client/fixtures/supabase/seed.sql"'),
   "reset script must resolve the fixture seed from the repository root",
 );
 requireCondition(resetScript.includes('"--no-seed"'), "reset script must disable the unsupported CLI seed path");

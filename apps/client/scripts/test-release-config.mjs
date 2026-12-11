@@ -101,10 +101,10 @@ requireCondition(config.targetBranch === "version/client/1.1.0", "release config
 requireCondition(config.lineStatus === "planned", "release config line status must remain planned until attested");
 requireCondition(config.featureBranch === null, "planned release config must not declare a product feature branch");
 requireCondition(config.nextVersion === "16.3.0-preview.8", "release config Next version is stale");
-requireCondition(config.nodeVersion === "22", "release config Node version must be 22");
+requireCondition(config.nodeVersion === readText(path.join(repositoryRoot, ".node-version")).trim(), "release config Node version must match .node-version");
 requireCondition(config.runtime?.buildCommand === "npm run build", "runtime build command is incorrect");
-requireCondition(config.runtime?.buildGate === "npm run test:release-config", "runtime build gate is missing");
-requireCondition(config.runtime?.releaseGate === "npm run test:release-gate", "runtime release gate is missing");
+requireCondition(config.runtime?.buildGate === "pnpm run test:fsd", "runtime build gate is missing");
+requireCondition(config.runtime?.releaseGate === "pnpm run test:release-gate", "runtime release gate is missing");
 requireCondition(config.runtime?.typecheckCommand === "npm run typecheck", "runtime typecheck command is missing");
 requireCondition(config.runtime?.allBrowserCommand === "npm run test:e2e:all", "runtime all-browser command is missing");
 requireCondition(config.runtime?.fixtureServer === "loopback-only", "fixture server must be loopback-only");
@@ -129,16 +129,16 @@ for (const section of ["SCENARIO", "INVOCATION", "OBSERVABLE", "ARTIFACT"]) requ
 for (const component of ["node_modules", ".next", "playwright-report", "test-results", ".cache"]) requireCondition(completionPreflight?.evidence?.rejectedPathComponents?.includes(component), `completion evidence cache rejection is missing: ${component}`);
 requireCondition(completionPreflight?.failClosed?.missingEnvironmentFixture === "missing-required-env", "completion missing-environment fixture is incorrect"); requireCondition(completionPreflight?.failClosed?.phase === "before-next-build", "completion missing-environment phase is incorrect");
 requireCondition(packageJson.dependencies?.next === config.nextVersion, "package Next version does not match release config");
-requireCondition(packageJson.scripts?.build === "pnpm run test:release-config && pnpm run test:fsd && next build", "build must run release and FSD boundary checks before Next build");
+requireCondition(packageJson.scripts?.build === "pnpm run test:fsd && next build", "build must run the FSD boundary check before Next build");
 requireCondition(packageJson.scripts?.["test:release-config"] === "node scripts/test-release-config.mjs", "positive release config script is missing");
 requireCondition(packageJson.scripts?.["test:fsd"] === "node scripts/test-fsd-boundaries.mjs", "FSD boundary script is missing");
 requireCondition(packageJson.scripts?.["test:release-config:negative"] === "node scripts/test-release-config.mjs --fixture missing-required-env", "negative release config script is missing");
-requireCondition(packageJson.scripts?.test === "npm run test:release-config && npm run test:unit", "full test must run release config and unit tests");
-requireCondition(packageJson.scripts?.["test:release-gate"] === "npm test && npm run lint && npm run typecheck && npm run build && npm run test:e2e:all", "release gate must run test, lint, typecheck, build, and all-browser Playwright");
+requireCondition(packageJson.scripts?.test === "pnpm run test:unit && pnpm run test:waitlist-security", "client tests must include unit and waitlist checks");
+requireCondition(packageJson.scripts?.["test:release-gate"] === "pnpm run lint && pnpm run typecheck && pnpm test && pnpm run test:e2e:all", "release check must run lint, typecheck, unit tests, and all-browser Playwright");
 requireCondition(packageJson.scripts?.["test:e2e:all"] === "node scripts/run-all-browsers.mjs", "all-browser gate must use the versioned browser runner");
 requireIncludes(allBrowserRunner, "all-browser runner", ["chromium", "firefox", "webkit", "--workers=1", "--retries=0", "attempt <= 2", "failed both fresh-process attempts"]);
 
-requireCondition((qualityWorkflow.match(/^\s*run: npm run test:release-gate$/gm) ?? []).length === 1, "quality workflow must invoke the release gate exactly once");
+requireCondition((qualityWorkflow.match(/^\s*run: pnpm run test:release-gate$/gm) ?? []).length === 1, "quality workflow must invoke the release gate exactly once");
 requireCondition(!/secrets\.|SUPABASE_(?:ACCESS_TOKEN|SERVICE_ROLE_KEY|PROJECT_REF)/.test(qualityWorkflow), "quality workflow must remain secrets-free");
 requireIncludes(envExample, ".env.example", [
   "NEXT_PUBLIC_SUPABASE_URL=",

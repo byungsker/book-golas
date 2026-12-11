@@ -17,7 +17,7 @@ import {
   requireUser,
   responseForError,
 } from "../_shared/consumer-contract.ts";
-import { executeThirdPartyAiOperation } from "../_shared/third-party-ai-consent.ts";
+import { executeThirdPartyAiOperation, type ThirdPartyAiConsentClient } from "../_shared/third-party-ai-consent.ts";
 import { AiUsageError, withAiBudget } from "../_shared/ai-usage.ts";
 
 serve(async (req: Request) => {
@@ -45,7 +45,7 @@ serve(async (req: Request) => {
     const insightService = new InsightService(serviceClient);
     const patterns = await patternCollector.collect(user.id);
     const providerOperation = await executeThirdPartyAiOperation(
-      authClient,
+      authClient as unknown as ThirdPartyAiConsentClient,
       user.id,
       "open_ai",
       () => withAiBudget(

@@ -17,6 +17,12 @@ import {
 export { AiUsageError };
 export type { AiBudgetClient, AiBudgetContext, AiProviderResult, AiUsageErrorCode };
 
+export type AiProviderRunner = <T>(
+  input: string,
+  context: AiBudgetContext,
+  operation: () => Promise<AiProviderResult<T>>,
+) => Promise<T>;
+
 export const AI_MAX_INPUT_CHARS = 20_000;
 export const AI_MAX_OUTPUT_TOKENS = 1_000;
 export const AI_PROVIDER_TIMEOUT_MS = 15_000;
@@ -209,7 +215,7 @@ export function createAiProviderRunner(
   logClient: AiUsageLogClient,
   userId: string,
   requestId: string | null = null,
-): <T>(input: string, context: AiBudgetContext, operation: () => Promise<AiProviderResult<T>>) => Promise<T> {
+): AiProviderRunner {
   return <T>(input: string, context: AiBudgetContext, operation: () => Promise<AiProviderResult<T>>) =>
     withTrackedAiBudget(
       budgetClient,

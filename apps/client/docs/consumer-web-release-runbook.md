@@ -1,10 +1,10 @@
-# Bookgolas Consumer Web 1.1.0 배포 점검 가이드
+# Bookgolas Consumer Web 배포 점검 가이드
 
 이 문서는 Consumer Web 배포 경계와 Preview 환경 검증에 필요한 설정·증거를 정리합니다. Production 배포, Admin 허용 목록 변경, Web 결제 활성화는 다루지 않습니다.
 
 ## Release contract
 
-기계 판독용 설정은 `apps/client/docs/consumer-web-release-config.json`입니다. 배포 라인은 `version/web/1.1.0`이며 Node 22와 Next 16.3.0-preview.8을 사용합니다.
+Preview 점검 항목은 `apps/client/docs/consumer-web-release-config.json`에 있습니다. 웹 빌드는 루트 `.node-version`의 Node 24를 사용합니다. 현재 배포 경로는 [모노레포 운영 가이드](../../../docs/guides/monorepo-ci-and-deploy.md)를 참고합니다.
 
 저장소 루트에서 아래 명령으로 Client 앱을 확인합니다.
 
@@ -13,11 +13,11 @@
     pnpm --filter @bookgolas/client run lint
     pnpm --filter @bookgolas/client run build
 
-Client 빌드는 Next.js 빌드 전에 `test:release-config`와 FSD 경계 검사를 실행합니다. 필수 환경변수가 없으면 아래 점검은 실패해야 합니다.
+Client 빌드는 Next.js 빌드 전에 FSD 경계를 검사합니다. 전체 점검은 `Quality Checks`의 `client-release`로 따로 실행할 수 있습니다. 다음 fixture는 Preview에 필요한 환경변수가 비어 있을 때 점검이 실패하는지 확인합니다.
 
-    pnpm --filter @bookgolas/client run test:release-config -- --fixture missing-required-env
+    pnpm --filter @bookgolas/client run test:release-config:negative
 
-이 명령은 종료 코드 1을 반환해야 합니다. fixture는 가상의 Preview 환경에서 `NEXT_PUBLIC_SUPABASE_ANON_KEY`를 제거하며 호스팅 서비스에 연결하지 않습니다.
+fixture는 가상의 Preview 환경에서 `NEXT_PUBLIC_SUPABASE_ANON_KEY`를 제거합니다. 빌드 전 환경 검사가 이를 거부하면 테스트가 통과합니다. 호스팅 서비스에 연결하지 않습니다.
 
 ## Vercel environment
 
@@ -36,34 +36,20 @@ secrets must not be placed in client-visible variables.
 
 ## Supabase order
 
-Use the local CLI and local Docker-backed Supabase instance for schema checks:
+저장소 루트에서 로컬 Docker Supabase에 대해 검사합니다.
 
-    cd apps/client
     npx --yes supabase@2.108.0 start
     npx --yes supabase@2.108.0 db reset --local
-    npm run reset:fixtures
+    pnpm --filter @bookgolas/client run reset:fixtures
     npx --yes supabase@2.108.0 db lint --local --level error
     npx --yes supabase@2.108.0 stop
 
-The migration order for an isolated environment is:
+Dev Supabase는 `dev`의 백엔드 변경으로 배포됩니다. 재배포할 때는 `Supabase Deploy`를 `dev`에서 수동 실행합니다. 아래 명령으로 Dev migration 이력을 확인할 수 있습니다.
 
-    cd apps/client
-    npx --yes supabase@2.108.0 db reset --local
-    npx --yes supabase@2.108.0 db lint --local --level error
-    npx --yes supabase@2.108.0 db push --include-all
-    npx --yes supabase@2.108.0 migration list
-    npm run reset:fixtures
-
-Development project ref is reoiqefoymdsqzpbouxi. Production project ref is
-enyxrgxixrnoazzgqyyd. Link or push commands must name the intended project:
-
-    cd apps/client
     npx --yes supabase@2.108.0 link --project-ref "$SUPABASE_PROJECT_REF_DEV"
-    npx --yes supabase@2.108.0 db push --include-all
     npx --yes supabase@2.108.0 migration list
 
-The deploy workflow is manual and requires the matching GitHub environment secrets.
-Do not run its Production target for this issue.
+Preview 검증 중에는 Production을 배포하지 않습니다.
 
 ## Edge Function Preview check
 
@@ -94,9 +80,9 @@ Client의 루트 `/privacy`, `/terms`, `/support`는 각각 `/ko/privacy`, `/ko/
 
 저장소 루트에서 Client 브라우저 프로젝트를 각각 실행합니다.
 
-    pnpm --filter @bookgolas/client run test:e2e -- --project=chromium
-    pnpm --filter @bookgolas/client run test:e2e -- --project=webkit
-    pnpm --filter @bookgolas/client run test:e2e -- --project=firefox
+    pnpm --filter @bookgolas/client run test:e2e --project=chromium
+    pnpm --filter @bookgolas/client run test:e2e --project=webkit
+    pnpm --filter @bookgolas/client run test:e2e --project=firefox
 
 Playwright fixture 서버는 loopback에서만 실행합니다. 마케팅·다국어 메타데이터·법률 페이지와 Client 라우트를 확인합니다.
 

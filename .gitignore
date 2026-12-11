@@ -6,6 +6,8 @@ firebase-service-account*.json
 # Environment Variables
 .env
 supabase/.env
+supabase/.temp/
+supabase/.branches/
 
 # OS
 .DS_Store

@@ -4,7 +4,7 @@ import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ConsumerApiQueryError, consumerQueryKeys, queryConsumerApi, useConsumerMutation } from "@/shared/api";
-import { type FormEvent, useEffect, useMemo, useRef, useState } from "react";
+import { type FormEvent, startTransition, useMemo, useOptimistic, useState } from "react";
 import {
   BarChart3,
   CalendarDays,
@@ -158,7 +158,7 @@ export function ReadingAnalyticsView({
   });
   const queryData = statsQuery.data;
   const currentDay = useMemo(() => calendarDayKeyFromDate(new Date()), []);
-  const [tab, setTab] = useState<ReadingAnalyticsTab>(initialTab);
+  const [tab, setTab] = useOptimistic(initialTab);
   const [goalOpen, setGoalOpen] = useState(false);
   const [goalInput, setGoalInput] = useState("");
   const [goalSaving, setGoalSaving] = useState(false);
@@ -176,20 +176,6 @@ export function ReadingAnalyticsView({
   const [insights, setInsights] = useState<Insight[]>([]);
   const [insightState, setInsightState] = useState<"idle" | "generating" | "success" | "error">("idle");
   const [insightErrorCode, setInsightErrorCode] = useState<string | null>(null);
-
-  const hydratedQueryKey = useRef<string | null>(null);
-  const requestIdentity = JSON.stringify(request);
-
-  useEffect(() => {
-    if (!queryData || hydratedQueryKey.current === requestIdentity) return;
-    hydratedQueryKey.current = requestIdentity;
-    setGoalInput(String(queryData.goal.targetBooks || 24));
-    setCustomStart(queryData.period.customStart ?? queryData.period.range.startDay);
-    setCustomEnd(queryData.period.customEnd ?? queryData.period.range.endDay);
-    setTab(initialTab);
-  }, [queryData, initialTab, requestIdentity]);
-
-  useEffect(() => setTab(initialTab), [initialTab]);
 
   if (!queryData && statsQuery.isPending) return <StatsLoading locale={locale} request={request} initialTab={initialTab} />;
 
@@ -240,6 +226,8 @@ export function ReadingAnalyticsView({
 
   function selectView(view: ReadingAnalyticsView) {
     if (view === "custom") {
+      setCustomStart(data.period.customStart ?? data.period.range.startDay);
+      setCustomEnd(data.period.customEnd ?? data.period.range.endDay);
       setCustomError(false);
       setCustomOpen(true);
       return;
@@ -480,7 +468,7 @@ export function ReadingAnalyticsView({
 
         <div className="mt-6 flex flex-wrap gap-2 border-b border-[var(--blab-glass-border)]" role="tablist" aria-label={t("stats.tabs.label")} data-testid="stats-tabs">
           {(["overview", "analysis", "activity"] as const).map((item) => (
-            <button key={item} type="button" role="tab" aria-selected={tab === item} onClick={() => { setTab(item); pushParams({ section: item }); }} className={`min-h-12 border-b-2 px-4 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--blab-color-primary)] ${tab === item ? "border-[var(--blab-color-primary)] text-[var(--blab-color-primary)]" : "border-transparent text-[var(--blab-text-tertiary)] hover:text-[var(--blab-text-primary)]"}`} data-testid={`stats-tab-${item}`}>
+            <button key={item} type="button" role="tab" aria-selected={tab === item} onClick={() => startTransition(() => { setTab(item); pushParams({ section: item }); })} className={`min-h-12 border-b-2 px-4 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--blab-color-primary)] ${tab === item ? "border-[var(--blab-color-primary)] text-[var(--blab-color-primary)]" : "border-transparent text-[var(--blab-text-tertiary)] hover:text-[var(--blab-text-primary)]"}`} data-testid={`stats-tab-${item}`}>
               {t(`stats.tabs.${item}`)}
             </button>
           ))}

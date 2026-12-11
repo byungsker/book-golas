@@ -1,3 +1,5 @@
+import type { AiProviderRunner } from "../../_shared/ai-usage.ts";
+import { boundedOpenAiFetch } from "../../_shared/openai-fetch.ts";
 import { SupabaseClient } from "@supabase/supabase-js";
 import { SupabaseVectorStore } from "@langchain/community/vectorstores/supabase";
 import { OpenAIEmbeddings } from "@langchain/openai";
@@ -6,8 +8,6 @@ import { config } from "../config.ts";
 import { extractKeywords } from "../utils/keyword-extractor.ts";
 import {
   ContractError,
-  fetchProvider,
-  MAX_PROVIDER_RESPONSE_BYTES,
   PROVIDER_TIMEOUT_MS,
 } from "../../_shared/consumer-contract.ts";
 
@@ -24,24 +24,14 @@ interface UserInterests {
 export async function extractUserInterests(
   supabase: SupabaseClient,
   userId: string,
-  runProviderCall: <T>(
-    input: string,
-    context: AiBudgetContext,
-    operation: AiProviderOperation<T>,
-  ) => Promise<T>,
+  runProviderCall: AiProviderRunner,
 ): Promise<UserInterests> {
   const embeddings = new OpenAIEmbeddings({
     openAIApiKey: config.openai.apiKey,
+    modelName: "text-embedding-3-small",
     timeout: PROVIDER_TIMEOUT_MS,
     maxRetries: 0,
-    configuration: {
-      fetch: (input, init) => fetchProvider(
-        input,
-        init ?? {},
-        PROVIDER_TIMEOUT_MS,
-        MAX_PROVIDER_RESPONSE_BYTES,
-      ),
-    },
+    configuration: { fetch: boundedOpenAiFetch },
   });
 
   const vectorStore = new SupabaseVectorStore(embeddings, {
@@ -60,7 +50,6 @@ export async function extractUserInterests(
       model: "text-embedding-3-small",
       promptVersion: "interest-embedding-v1",
       maxOutputTokens: 0,
-      requireOutputTokens: false,
     },
     async () => {
       const value = await vectorStore.similaritySearch(

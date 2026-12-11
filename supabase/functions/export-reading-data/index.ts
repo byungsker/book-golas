@@ -9,6 +9,7 @@ import {
   optionsResponse,
   parseJsonBody,
   providerFailure,
+  requireInteger,
   requireProviderSecret,
   requireString,
   requireUser,
@@ -423,7 +424,7 @@ async function sendEmail(
   if (!response.ok) throw new Error(`provider_status:${response.status}`);
 }
 
-serve(async (req: Request) => {
+Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return optionsResponse(req);
 
   try {
@@ -444,7 +445,7 @@ serve(async (req: Request) => {
     const currentYear = new Date().getUTCFullYear();
     const targetYear = requireInteger(body, "year", MIN_EXPORT_YEAR, currentYear);
     const requestedEmail = requireString(body, "email", 320);
-    if (!EMAIL_PATTERN.test(requestedEmail)) {
+    if (!requestedEmail || !EMAIL_PATTERN.test(requestedEmail)) {
       throw new ContractError(400, "invalid_request", "email must be a valid email address");
     }
     if (requestedEmail.toLowerCase() !== user.email.toLowerCase()) {
@@ -619,7 +620,7 @@ serve(async (req: Request) => {
     const recallHistory = (recallResult.data ?? [])
       .filter((row) => {
         const bookId = (row as { book_id?: string | null }).book_id;
-        return bookId === null || selectedBookIds.has(bookId);
+        return bookId === null || (typeof bookId === "string" && selectedBookIds.has(bookId));
       }) as RecallHistoryData[];
     const noteStructures = (structuresResult.data ?? []) as NoteStructureData[];
     const insights = (insightsResult.data ?? []) as InsightMemoryData[];

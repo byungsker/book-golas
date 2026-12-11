@@ -1,7 +1,7 @@
 import {
   type SupabaseClient,
   type User,
-} from "https://esm.sh/@supabase/supabase-js@2";
+} from "@supabase/supabase-js";
 import { ContractError } from "./consumer-errors.ts";
 
 export async function requireOwnedBook(

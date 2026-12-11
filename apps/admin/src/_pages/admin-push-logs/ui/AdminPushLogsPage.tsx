@@ -19,7 +19,6 @@ import {
   TableHeader,
   TableRow,
 } from "@/shared/ui/primitives";
-import { supabase } from "@/shared/api/supabase";
 import type { PushLog } from "@/entities/push";
 import type { PushOpsSummary } from "@/entities/push/api/push-ops";
 
@@ -86,26 +85,28 @@ export default function AdminPushLogsPage() {
     return () => window.clearTimeout(timer);
   }, [loadEmails]);
 
-  const fetchSummary = useCallback(async () => {
-    try {
-      setSummaryLoading(true);
-      setSummaryError(null);
-      const params = new URLSearchParams({ summary: "1", type: typeFilter });
-      const response = await fetch(`/api/admin/push-logs?${params}`);
-      const data = (await response.json()) as PushSummaryResponse & { error?: string };
-      if (!response.ok) throw new Error(data.error || "Failed to fetch push summary");
-      setSummary(data);
-    } catch (error) {
-      setSummary(null);
-      setSummaryError(error instanceof Error ? error.message : "Failed to fetch push summary");
-    } finally {
-      setSummaryLoading(false);
-    }
-  }, [typeFilter]);
-
   useEffect(() => {
+    const controller = new AbortController();
+    const { signal } = controller;
+    async function fetchSummary() {
+      try {
+        const params = new URLSearchParams({ summary: "1", type: typeFilter });
+        const response = await fetch(`/api/admin/push-logs?${params}`, { signal });
+        const data = (await response.json()) as PushSummaryResponse & { error?: string };
+        if (!response.ok) throw new Error(data.error || "Failed to fetch push summary");
+        if (!signal.aborted) setSummary(data);
+      } catch (error) {
+        if (signal.aborted) return;
+        setSummary(null);
+        setSummaryError(error instanceof Error ? error.message : "Failed to fetch push summary");
+      } finally {
+        if (!signal.aborted) setSummaryLoading(false);
+      }
+    }
+
     void fetchSummary();
-  }, [fetchSummary]);
+    return () => controller.abort();
+  }, [typeFilter]);
 
   const fetchLogs = useCallback(async () => {
     try {
@@ -145,7 +146,16 @@ export default function AdminPushLogsPage() {
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-bold text-foreground">발송 로그</h1>
         <div className="flex items-center gap-4">
-          <Select value={typeFilter} onValueChange={(v) => { setTypeFilter(v); setPage(0); }}>
+          <Select
+            value={typeFilter}
+            onValueChange={(value) => {
+              if (value === typeFilter) return;
+              setSummaryLoading(true);
+              setSummaryError(null);
+              setTypeFilter(value);
+              setPage(0);
+            }}
+          >
             <SelectTrigger className="w-40">
               <SelectValue placeholder="타입 필터" />
             </SelectTrigger>

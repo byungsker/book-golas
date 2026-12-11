@@ -87,7 +87,7 @@ if (result.status !== 0) {
   process.exit(result.status ?? 1);
 }
 
-const seedPath = path.join(repositoryRoot, "web/fixtures/supabase/seed.sql");
+const seedPath = path.join(repositoryRoot, "apps/client/fixtures/supabase/seed.sql");
 const seed = spawnSync(
   "docker",
   [

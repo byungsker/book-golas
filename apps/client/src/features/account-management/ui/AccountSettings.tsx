@@ -113,9 +113,15 @@ export function AccountSettings({ locale, validateNickname, validatePassword, fo
     },
   });
   const { mutateAsync: runAccountMutation } = useConsumerMutation();
-  const [state, setState] = useState<AccountClientState>("loading");
-  const [data, setData] = useState<AccountSettingsResponse | null>(null);
-  const [nickname, setNickname] = useState("");
+  const [saveError, setSaveError] = useState<AccountClientState | null>(null);
+  const [nicknameDraft, setNicknameDraft] = useState<string | null>(null);
+  const data = accountQuery.data;
+  const state = saveError ?? (data
+    ? data.state === "empty" ? "empty" : "ready"
+    : accountQuery.isFetching || !accountQuery.isError
+      ? "loading"
+      : requestErrorState(accountQuery.error));
+  const nickname = nicknameDraft ?? data?.profile?.nickname ?? "";
   const [nicknameError, setNicknameError] = useState(false);
   const [savingProfile, setSavingProfile] = useState(false);
   const [profileSaved, setProfileSaved] = useState(false);
@@ -142,26 +148,9 @@ export function AccountSettings({ locale, validateNickname, validatePassword, fo
   const [requiresPassword, setRequiresPassword] = useState(true);
 
   async function load() {
-    setState("loading");
-    const result = await accountQuery.refetch();
-    if (result.data) {
-      setData(result.data);
-      setNickname(result.data.profile?.nickname ?? "");
-      setState(result.data.state === "empty" ? "empty" : "ready");
-    } else if (result.error) {
-      setState(requestErrorState(result.error as RequestError));
-    }
+    setSaveError(null);
+    await accountQuery.refetch();
   }
-
-  useEffect(() => {
-    if (accountQuery.data) {
-      setData(accountQuery.data);
-      setNickname(accountQuery.data.profile?.nickname ?? "");
-      setState(accountQuery.data.state === "empty" ? "empty" : "ready");
-    } else if (accountQuery.isError) {
-      setState(requestErrorState(accountQuery.error as RequestError));
-    }
-  }, [accountQuery.data, accountQuery.error, accountQuery.isError]);
 
   useEffect(() => {
     let active = true;
@@ -182,10 +171,7 @@ export function AccountSettings({ locale, validateNickname, validatePassword, fo
   useEffect(() => {
     let active = true;
     async function loadAuthMethod() {
-      if (fixtureFromCookie()?.startsWith("account-deletion-")) {
-        setRequiresPassword(true);
-        return;
-      }
+      if (fixtureFromCookie()?.startsWith("account-deletion-")) return;
       try {
         const { data: { user } } = await supabase.auth.getUser();
         if (!active) return;
@@ -245,13 +231,12 @@ export function AccountSettings({ locale, validateNickname, validatePassword, fo
       if (!response.ok) throw errorFromResponse(response.status, response.body);
       const parsed = AccountSettingsResponseSchema.safeParse(response.body);
       if (!parsed.success) throw new Error("The account settings response is malformed.");
-      setData(parsed.data);
       queryClient.setQueryData(accountQueryKey, parsed.data);
-      setNickname(parsed.data.profile?.nickname ?? nickname.trim());
+      setNicknameDraft(null);
       setProfileSaved(true);
     } catch (caught) {
       const error = caught instanceof Error ? caught as RequestError : new Error("The account settings request failed.");
-      setState(requestErrorState(error));
+      setSaveError(requestErrorState(error));
     } finally {
       setSavingProfile(false);
     }
@@ -276,9 +261,6 @@ export function AccountSettings({ locale, validateNickname, validatePassword, fo
       if (!response.ok) throw errorFromResponse(response.status, response.body);
       const parsed = AccountAvatarResponseSchema.safeParse(response.body);
       if (!parsed.success) throw new Error("The avatar response is malformed.");
-      setData((current) => current?.profile
-        ? { ...current, profile: { ...current.profile, avatarUrl: parsed.data.avatarUrl } }
-        : current);
       queryClient.setQueryData<AccountSettingsResponse>(accountQueryKey, (current) => current?.profile
         ? { ...current, profile: { ...current.profile, avatarUrl: parsed.data.avatarUrl } }
         : current);
@@ -447,11 +429,11 @@ export function AccountSettings({ locale, validateNickname, validatePassword, fo
             <h2 className="text-xl font-semibold">{t("profileTitle")}</h2>
             <p className="mt-2 text-sm leading-6 text-[var(--blab-text-tertiary)]">{t("profileDescription")}</p>
             <form onSubmit={(event) => void saveProfile(event)} className="mt-5 grid gap-4" data-testid="account-profile-form">
-              <ConsumerTextField id="account-profile-nickname" data-testid="account-profile-nickname" label={t("nickname")} hintText={t("nicknamePlaceholder")} autoComplete="nickname" value={nickname} onChange={(event) => { setNickname(event.target.value); setNicknameError(false); }} error={nicknameError ? t("required") : undefined} required />
+              <ConsumerTextField id="account-profile-nickname" data-testid="account-profile-nickname" label={t("nickname")} hintText={t("nicknamePlaceholder")} autoComplete="nickname" value={nickname} onChange={(event) => { setNicknameDraft(event.target.value); setNicknameError(false); }} error={nicknameError ? t("required") : undefined} required />
               <ConsumerTextField id="account-profile-email" label={t("email")} value={profile.email ?? ""} onChange={() => undefined} readOnly aria-readonly="true" />
               <div className="flex flex-wrap gap-3">
                 <ConsumerButton type="submit" variant="primary" text={savingProfile ? t("saving") : t("save")} loading={savingProfile} loadingLabel={t("saving")} data-testid="account-profile-save" />
-                <ConsumerButton type="button" variant="secondary" text={t("cancel")} onClick={() => { setNickname(profile.nickname ?? ""); setNicknameError(false); }} data-testid="account-profile-cancel" />
+                <ConsumerButton type="button" variant="secondary" text={t("cancel")} onClick={() => { setNicknameDraft(null); setNicknameError(false); }} data-testid="account-profile-cancel" />
               </div>
               {profileSaved ? <p role="status" className="text-sm text-[var(--blab-color-success)]" data-testid="account-settings-saved">{t("saved")}</p> : null}
             </form>
