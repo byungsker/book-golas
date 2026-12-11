@@ -500,8 +500,9 @@ export function BookDetailClient({
         ))}
       </div>
 
-      {activeTab === "detail" ? <div role="tabpanel" data-testid="book-detail-detail-panel">
-      <ConsumerCard className="mt-6" data-testid="book-detail-actions" data-status={status}>
+      {activeTab === "detail" ? <div className="mt-6 grid items-start gap-6 xl:grid-cols-[minmax(0,1.5fr)_minmax(20rem,0.85fr)]" role="tabpanel" data-testid="book-detail-detail-panel">
+      <div className="min-w-0">
+      <ConsumerCard className="mt-0" data-testid="book-detail-actions" data-status={status}>
         <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--blab-color-primary)]">{t("eyebrow")}</p>
@@ -580,8 +581,9 @@ export function BookDetailClient({
       <div className="mt-6">
         <RecallClient locale={locale} bookId={book.id} />
       </div>
+      </div>
 
-      <ConsumerCard className="mt-6" data-testid="book-detail-metadata">
+      <ConsumerCard className="mt-0 self-start" data-testid="book-detail-metadata">
         <div className="flex items-center justify-between gap-3">
           <h2 className="text-xl font-semibold text-[var(--blab-text-primary)]">{t("metadata.title")}</h2>
           <span className="text-sm text-[var(--blab-text-tertiary)]" data-testid="book-detail-attempt">
