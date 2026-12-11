@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useQueryClient } from "@tanstack/react-query";
+import { ConsumerCard } from "@/shared/ui";
 import { ProgressForm } from "./ProgressForm";
 import { ProgressHistory } from "./ProgressHistory";
 import { ReadingGoalControls } from "./ReadingGoalControls";
@@ -25,6 +26,8 @@ type ProgressUpdaterProps = {
   readonly initialBook: Book;
   readonly initialHistory?: readonly ProgressEvent[];
   readonly initialHistoryState?: "loading" | "ready" | "error";
+  readonly showHistory?: boolean;
+  readonly compact?: boolean;
 };
 
 type ProgressErrorCode =
@@ -59,6 +62,8 @@ export function ProgressUpdater({
   initialBook,
   initialHistory = emptyHistory,
   initialHistoryState = "ready",
+  showHistory = true,
+  compact = false,
 }: ProgressUpdaterProps) {
   const t = useTranslations("consumer");
   const router = useRouter();
@@ -218,9 +223,8 @@ export function ProgressUpdater({
 
   const errorMessage = errorCode ? t(`reading.errors.${errorCode}`) : null;
   const statusLabel = t(`book.status.${book.status}`);
-
-  return (
-    <div data-testid="progress-live" data-progress-status={book.status} data-progress-history-state={historyState}>
+  const content = (
+    <>
       <ProgressForm
         bookId={bookId}
         currentPage={book.currentPage}
@@ -247,9 +251,16 @@ export function ProgressUpdater({
         onSubmit={submit}
         onRetry={retry}
         onRefetch={refetch}
+        compact={compact}
       />
-      <ReadingGoalControls locale={locale} book={book} onBookUpdated={setBook} />
-      <ProgressHistory history={history} state={historyState} locale={locale} onRefetch={refetch} />
+      <ReadingGoalControls locale={locale} book={book} onBookUpdated={setBook} compact={compact} />
+      {showHistory ? <ProgressHistory history={history} state={historyState} locale={locale} onRefetch={refetch} /> : null}
+    </>
+  );
+
+  return (
+    <div data-testid="progress-live" data-progress-status={book.status} data-progress-history-state={historyState}>
+      {compact ? <ConsumerCard className="mt-0">{content}</ConsumerCard> : content}
     </div>
   );
 }

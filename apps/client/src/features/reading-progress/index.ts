@@ -1,4 +1,5 @@
 export { ProgressUpdater } from "./ui/ProgressUpdater";
+export { ProgressHistory } from "./ui/ProgressHistory";
 export {
   ProgressScheduleRequestSchema,
   ProgressScheduleSuccessSchema,

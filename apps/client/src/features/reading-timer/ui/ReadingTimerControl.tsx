@@ -17,6 +17,7 @@ import { useConsumerTimer } from "./ConsumerTimerProvider";
 
 type ReadingTimerControlProps = {
   book: Pick<Book, "id" | "title" | "imageUrl">;
+  compact?: boolean;
 };
 
 function errorMessageKey(code: string): "unauthorized" | "notFound" | "conflict" | "offline" | "generic" | "activeOther" {
@@ -28,7 +29,7 @@ function errorMessageKey(code: string): "unauthorized" | "notFound" | "conflict"
   return "generic";
 }
 
-export function ReadingTimerControl({ book }: ReadingTimerControlProps) {
+export function ReadingTimerControl({ book, compact = false }: ReadingTimerControlProps) {
   const t = useTranslations("consumer.timer");
   const [open, setOpen] = useState(false);
   const {
@@ -55,8 +56,8 @@ export function ReadingTimerControl({ book }: ReadingTimerControlProps) {
     await stopTimer();
   }
 
-  return (
-    <ConsumerCard className="mt-6" data-testid="reading-timer-control">
+  const content = (
+    <>
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex min-w-0 items-start gap-3">
           <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-[var(--blab-color-primary)]/10 text-[var(--blab-color-primary)]">
@@ -164,6 +165,16 @@ export function ReadingTimerControl({ book }: ReadingTimerControlProps) {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+    </>
+  );
+
+  return compact ? (
+    <section className="mt-5 border-t border-[var(--blab-glass-border)] pt-5" data-testid="reading-timer-control">
+      {content}
+    </section>
+  ) : (
+    <ConsumerCard className="mt-6" data-testid="reading-timer-control">
+      {content}
     </ConsumerCard>
   );
 }

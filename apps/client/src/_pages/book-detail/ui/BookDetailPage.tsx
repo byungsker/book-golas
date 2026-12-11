@@ -1,14 +1,12 @@
-import Image from "next/image";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
-import { BookOpen } from "lucide-react";
 import { ConsumerNotice } from "@/shared/ui";
 import { BookDetailClient } from "./BookDetailClient";
+import { BookDetailHeader } from "./BookDetailHeader";
 import { getConsumerPath, getConsumerSignInRedirectPath, isConsumerLocale } from "@/shared/routing";
 import { fetchPageBook } from "../api/fetch-page-book";
 import { fetchPageProgressHistory } from "../api/fetch-page-progress-history";
-import { formatBookDate } from "@/entities/book";
 import { ProgressUpdater } from "@/features/reading-progress";
 import { sanitizeTrustedProviderUrl, trustedBookImageHosts } from "@/shared/lib";
 
@@ -39,7 +37,7 @@ export default async function BookDetailPage({
   if (result.code !== "ok" || !result.book) {
     return (
       <main
-        className="bookgolas-consumer-page min-h-dvh bg-[var(--blab-surface-scaffold)] px-4 py-8 text-[var(--blab-text-primary)] sm:px-6 lg:px-8 lg:py-12"
+        className="bookgolas-consumer-page bookgolas-book-detail min-h-dvh bg-[var(--blab-surface-scaffold)] px-4 py-8 text-[var(--blab-text-primary)] sm:px-6 lg:px-8 lg:py-12"
         data-blab-theme="dark"
         data-route-state={result.code === "unavailable" ? "unavailable" : "not-found-or-forbidden"}
       >
@@ -87,7 +85,7 @@ export default async function BookDetailPage({
   const coverUrl = sanitizeTrustedProviderUrl(book.imageUrl, trustedBookImageHosts);
 
   return (
-    <main className="bookgolas-consumer-page min-h-dvh bg-[var(--blab-surface-scaffold)] px-4 py-6 text-[var(--blab-text-primary)] sm:px-6 lg:px-8 lg:py-10 xl:px-10" data-blab-theme="dark">
+    <main className="bookgolas-consumer-page bookgolas-book-detail min-h-dvh bg-[var(--blab-surface-scaffold)] px-4 py-6 text-[var(--blab-text-primary)] sm:px-6 lg:px-8 lg:py-10 xl:px-10" data-blab-theme="dark">
       <div className="mx-auto w-full max-w-6xl">
         <Link
           href={getConsumerPath(locale, "/library")}
@@ -101,37 +99,10 @@ export default async function BookDetailPage({
           data-testid="book-detail"
           data-book-status={book.status}
         >
-          <header className="grid grid-cols-[5rem_minmax(0,1fr)] items-start gap-4 rounded-[var(--blab-radius-card)] border border-[var(--blab-glass-border)] bg-[var(--blab-surface-card)] p-4 shadow-[var(--blab-elevation-subtle)] sm:grid-cols-[7rem_minmax(0,1fr)] sm:gap-6 sm:p-6">
-            <div
-              className="relative flex h-[7.5rem] w-20 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-[var(--blab-glass-border)] bg-[var(--blab-glass-fill)] text-[var(--blab-color-primary)] shadow-[var(--blab-elevation-subtle)] sm:h-40 sm:w-28"
-            >
-              {coverUrl ? <Image src={coverUrl} alt="" fill sizes="(min-width: 640px) 112px, 80px" className="object-cover" preload /> : <BookOpen aria-hidden="true" size={32} strokeWidth={1.5} />}
-            </div>
-            <div className="min-w-0">
-              <span className="inline-flex min-h-8 items-center rounded-full bg-[var(--blab-color-primary)]/15 px-3 py-1 text-sm font-semibold text-[var(--blab-color-primary)]">
-                {statusLabel}
-              </span>
-              <h1 className="mt-3 min-h-[2.4em] max-w-4xl break-words text-xl font-semibold leading-tight tracking-tight text-[var(--blab-text-primary)] line-clamp-2 sm:text-2xl lg:text-3xl">
-                {book.title}
-              </h1>
-              <p className="mt-2 min-h-6 text-base leading-6 text-[var(--blab-text-secondary)] sm:text-lg sm:leading-7">
-                {book.author || t("book.authorUnknown")}
-              </p>
-              <dl className="mt-5 grid max-w-2xl gap-x-8 gap-y-3 border-t border-[var(--blab-glass-border)] pt-4 sm:grid-cols-2">
-                <div>
-                  <dt className="text-sm text-[var(--blab-text-tertiary)]">{t("book.startDate")}</dt>
-                  <dd className="mt-1 text-base font-medium text-[var(--blab-text-primary)]">{formatBookDate(book.startDate, locale)}</dd>
-                </div>
-                <div>
-                  <dt className="text-sm text-[var(--blab-text-tertiary)]">{t("book.targetDate")}</dt>
-                  <dd className="mt-1 text-base font-medium text-[var(--blab-text-primary)]">{formatBookDate(book.targetDate, locale)}</dd>
-                </div>
-              </dl>
-            </div>
-          </header>
+          <BookDetailHeader book={book} locale={locale} coverUrl={coverUrl} statusLabel={statusLabel} />
 
           <section className="mt-7" aria-label={t("book.progressLabel")}>
-            <ProgressUpdater locale={locale} bookId={book.id} currentPage={book.currentPage} totalPages={book.totalPages} initialBook={book} initialHistory={historyResult.history} initialHistoryState={historyResult.code === "ok" ? "ready" : "error"} />
+            <ProgressUpdater locale={locale} bookId={book.id} currentPage={book.currentPage} totalPages={book.totalPages} initialBook={book} initialHistory={historyResult.history} initialHistoryState={historyResult.code === "ok" ? "ready" : "error"} showHistory={false} compact />
           </section>
 
           <section className="mt-8" aria-label={book.title}>

@@ -412,7 +412,7 @@ export function NotesHighlightsClient({ locale, bookId, totalPages }: NotesHighl
       )}
 
       <Dialog open={dialogMode !== null} onOpenChange={(open) => { if (!open && !saving) { setDialogMode(null); setEditingRecord(null); } }}>
-        <DialogContent data-testid="notes-highlights-dialog">
+        <DialogContent className="book-detail-modal book-detail-note-dialog" data-testid="notes-highlights-dialog">
           {dialogMode === "delete" ? (
             <>
               <DialogHeader><DialogTitle>{t("deleteTitle")}</DialogTitle><DialogDescription>{t("deleteDescription")}</DialogDescription></DialogHeader>
