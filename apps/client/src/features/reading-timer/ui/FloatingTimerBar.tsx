@@ -32,6 +32,8 @@ export function FloatingTimerBar({ locale }: { locale: "ko" | "en" }) {
       ? t("saved")
       : null;
 
+  if (!isHydrated || (!timer && !resultMessage && !errorCode)) return null;
+
   return (
     <div
       id="bookgolas-floating-timer-root"
@@ -40,15 +42,10 @@ export function FloatingTimerBar({ locale }: { locale: "ko" | "en" }) {
       data-timer-book-id={timer?.bookId ?? ""}
       className="fixed bottom-28 right-4 z-30 flex min-h-11 max-w-[calc(100vw-2rem)] flex-wrap items-center gap-3 rounded-2xl border border-[var(--blab-glass-border)] bg-[var(--blab-surface-elevated)] px-4 py-3 text-sm text-[var(--blab-text-secondary)] shadow-[var(--blab-elevation-surface)] lg:bottom-8 lg:right-8"
     >
-      {!isHydrated ? (
+      {!timer ? (
         <>
           <Clock3 aria-hidden="true" size={18} />
-          <span>{t("mount")}</span>
-        </>
-      ) : !timer ? (
-        <>
-          <Clock3 aria-hidden="true" size={18} />
-          <span data-testid="timer-idle">{resultMessage ?? t("mount")}</span>
+          <span data-testid="timer-idle">{resultMessage}</span>
         </>
       ) : (
         <>

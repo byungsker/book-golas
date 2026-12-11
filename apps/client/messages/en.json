@@ -1136,7 +1136,6 @@
       }
     },
     "timer": {
-      "mount": "Preparing your reading timer",
       "title": "Reading timer",
       "description": "Record reading time and add it to this book's total.",
       "idle": "Ready",
