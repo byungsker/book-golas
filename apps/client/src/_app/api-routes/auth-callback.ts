@@ -19,6 +19,11 @@ function callbackErrorResponse(
   return response;
 }
 
+function getSafeOAuthErrorCode(value: string | null): string {
+  const normalized = value?.toLowerCase();
+  return normalized && /^[a-z0-9_-]{1,80}$/.test(normalized) ? normalized : "unrecognized";
+}
+
 export async function getAuthCallback(
   request: NextRequest,
   context: { params: Promise<{ locale: string }> },
@@ -32,6 +37,12 @@ export async function getAuthCallback(
   );
   const providerError = request.nextUrl.searchParams.get("error");
   if (providerError) {
+    const provider = request.nextUrl.searchParams.get("provider");
+    console.warn("OAuth provider callback failed", {
+      provider: provider === "google" || provider === "apple" ? provider : "unknown",
+      error: getSafeOAuthErrorCode(providerError),
+      errorCode: getSafeOAuthErrorCode(request.nextUrl.searchParams.get("error_code")),
+    });
     return callbackErrorResponse(
       request,
       locale,

@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import type { ChangeEvent, FormEvent } from "react";
 import {
   BookOpen,
@@ -47,6 +48,7 @@ import {
 } from "../model/book-discovery";
 import { isValidIsbn13, normalizeIsbn13 } from "../model/isbn";
 import type { ConsumerLocale } from "@/shared/routing";
+import { consumerQueryKeys, requestConsumerApi, useConsumerMutation } from "@/shared/api";
 
 type SearchState = "idle" | "loading" | "ready" | "empty" | "error";
 type RecommendationState = "loading" | "ready" | "empty" | "error";
@@ -98,9 +100,6 @@ export function BookDiscoveryClient({
   const [selectedBook, setSelectedBook] = useState<BookSearchResult | null>(null);
   const [searchState, setSearchState] = useState<SearchState>(initialQuery ? "loading" : "idle");
   const [searchError, setSearchError] = useState<ProductError | null>(null);
-  const [recommendations, setRecommendations] = useState<BookRecommendation[]>([]);
-  const [recommendationState, setRecommendationState] = useState<RecommendationState>("loading");
-  const [recommendationError, setRecommendationError] = useState<ProductError | null>(null);
   const [selectedRecommendation, setSelectedRecommendation] = useState<BookRecommendation | null>(null);
   const [cameraOpen, setCameraOpen] = useState(autoOpenScanner);
   const [bookstoreBook, setBookstoreBook] = useState<BookSearchResult | null>(null);
@@ -110,7 +109,32 @@ export function BookDiscoveryClient({
   const [isbnErrorMessage, setIsbnErrorMessage] = useState("");
   const searchRequest = useRef<AbortController | null>(null);
   const searchSequence = useRef(0);
-  const recommendationRequest = useRef<AbortController | null>(null);
+  const { mutateAsync: runDiscovery } = useConsumerMutation();
+  const recommendationsQuery = useQuery({
+    queryKey: consumerQueryKeys.bookDiscoveryRecommendations(locale),
+    queryFn: async ({ signal }) => {
+      const response = await requestConsumerApi({
+        url: "/api/consumer/book-discovery",
+        init: {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "recommendations", locale }),
+          cache: "no-store",
+        },
+      }, signal);
+      if (!response.ok) throw readBookDiscoveryError(response.body, response.status);
+      const parsed = parseBookDiscoveryResponse(response.body);
+      if (!parsed || parsed.kind !== "recommendations") throw new Error("Invalid recommendations response.");
+      return parsed.result.success ? parsed.result.recommendations : [];
+    },
+  });
+  const recommendations = recommendationsQuery.data ?? [];
+  const recommendationState: RecommendationState = recommendationsQuery.isPending
+    ? "loading"
+    : recommendationsQuery.isError
+      ? "error"
+      : recommendations.length > 0 ? "ready" : "empty";
+  const recommendationError = recommendationsQuery.error as ProductError | null;
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const scanFrame = useRef<number | null>(null);
@@ -157,16 +181,18 @@ export function BookDiscoveryClient({
     setSelectedBook(null);
 
     try {
-      const response = await fetch("/api/consumer/book-discovery", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "search", locale, mode, query }),
-        signal: controller.signal,
-        cache: "no-store",
+      const response = await runDiscovery({
+        url: "/api/consumer/book-discovery",
+        init: {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "search", locale, mode, query }),
+          signal: controller.signal,
+          cache: "no-store",
+        },
       });
-      const body: unknown = await response.json().catch(() => null);
-      if (!response.ok) throw readBookDiscoveryError(body, response.status);
-      const parsed = parseBookDiscoveryResponse(body);
+      if (!response.ok) throw readBookDiscoveryError(response.body, response.status);
+      const parsed = parseBookDiscoveryResponse(response.body);
       if (!parsed || parsed.kind !== "search") {
         throw { code: "unavailable", status: 503, message: "Book discovery is temporarily unavailable.", retryable: true } satisfies ProductError;
       }
@@ -181,7 +207,7 @@ export function BookDiscoveryClient({
       setSearchError(typed?.code ? typed : { code: "offline", status: 503, message: "Book discovery is offline.", retryable: true });
       setSearchState("error");
     }
-  }, [locale]);
+  }, [locale, runDiscovery]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -196,40 +222,6 @@ export function BookDiscoveryClient({
     }, 400);
     return () => window.clearTimeout(timer);
   }, [executeSearch, searchQuery]);
-
-  useEffect(() => {
-    const controller = new AbortController();
-    recommendationRequest.current = controller;
-    void (async () => {
-      try {
-        const response = await fetch("/api/consumer/book-discovery", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ action: "recommendations", locale }),
-          signal: controller.signal,
-          cache: "no-store",
-        });
-        const body: unknown = await response.json().catch(() => null);
-        if (!response.ok) throw readBookDiscoveryError(body, response.status);
-        const parsed = parseBookDiscoveryResponse(body);
-        if (!parsed || parsed.kind !== "recommendations") throw new Error("Invalid recommendations response.");
-        if (controller.signal.aborted) return;
-        if (!parsed.result.success || parsed.result.recommendations.length === 0) {
-          setRecommendations([]);
-          setRecommendationState("empty");
-          return;
-        }
-        setRecommendations(parsed.result.recommendations);
-        setRecommendationState("ready");
-      } catch (error) {
-        if (controller.signal.aborted || isAbortError(error)) return;
-        const typed = (error && typeof error === "object" ? error : null) as ProductError | null;
-        setRecommendationError(typed?.code ? typed : { code: "unavailable", status: 503, message: "Recommendations are unavailable.", retryable: true });
-        setRecommendationState("error");
-      }
-    })();
-    return () => controller.abort();
-  }, [locale]);
 
   useEffect(() => {
     if (!autoOpenScanner) return;
@@ -408,38 +400,7 @@ export function BookDiscoveryClient({
   }
 
   function retryRecommendations() {
-    recommendationRequest.current?.abort();
-    setRecommendationState("loading");
-    setRecommendationError(null);
-    const controller = new AbortController();
-    recommendationRequest.current = controller;
-    void (async () => {
-      try {
-        const response = await fetch("/api/consumer/book-discovery", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ action: "recommendations", locale }),
-          signal: controller.signal,
-          cache: "no-store",
-        });
-        const body: unknown = await response.json().catch(() => null);
-        if (!response.ok) throw readBookDiscoveryError(body, response.status);
-        const parsed = parseBookDiscoveryResponse(body);
-        if (!parsed || parsed.kind !== "recommendations") throw new Error("Invalid recommendations response.");
-        if (!parsed.result.success || parsed.result.recommendations.length === 0) {
-          setRecommendations([]);
-          setRecommendationState("empty");
-          return;
-        }
-        setRecommendations(parsed.result.recommendations);
-        setRecommendationState("ready");
-      } catch (error) {
-        if (controller.signal.aborted || isAbortError(error)) return;
-        const typed = (error && typeof error === "object" ? error : null) as ProductError | null;
-        setRecommendationError(typed?.code ? typed : { code: "unavailable", status: 503, message: "Recommendations are unavailable.", retryable: true });
-        setRecommendationState("error");
-      }
-    })();
+    void recommendationsQuery.refetch();
   }
 
   function renderPolicyNotice(error: ProductError, scope: "search" | "recommendation") {

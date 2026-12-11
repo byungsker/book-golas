@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useTransition, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
+import { useMutation } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import {
   Dialog,
@@ -15,7 +16,6 @@ import { joinWaitlist } from "../api/joinWaitlist";
 
 type Status =
   | "idle"
-  | "submitting"
   | "success"
   | "invalid"
   | "error";
@@ -33,14 +33,12 @@ export function WaitlistModal({
 }) {
   const t = useTranslations("waitlist");
   const [status, setStatus] = useState<Status>("idle");
-  const [, startTransition] = useTransition();
+  const waitlistMutation = useMutation({ mutationFn: joinWaitlist });
 
   const handleSubmit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const formData = new FormData(e.currentTarget);
-    setStatus("submitting");
-    startTransition(async () => {
-      const result = await joinWaitlist(formData);
+    void waitlistMutation.mutateAsync(formData).then((result) => {
       if (result.ok) {
         setStatus("success");
       } else if (result.code === "invalid") {
@@ -48,12 +46,15 @@ export function WaitlistModal({
       } else {
         setStatus("error");
       }
-    });
+    }).catch(() => setStatus("error"));
   };
 
   const handleOpenChange = (next: boolean) => {
     if (!next) {
-      setTimeout(() => setStatus("idle"), 200);
+      setTimeout(() => {
+        setStatus("idle");
+        waitlistMutation.reset();
+      }, 200);
     }
     onOpenChange(next);
   };
@@ -111,7 +112,7 @@ export function WaitlistModal({
                 placeholder={t("emailPlaceholder")}
                 autoComplete="email"
                 required
-                disabled={status === "submitting"}
+                disabled={waitlistMutation.isPending}
                 className="border-white/15 bg-white/5 text-white placeholder:text-white/30 focus-visible:border-[#5B7FFF] focus-visible:ring-[#5B7FFF]/30"
               />
             </div>
@@ -139,7 +140,7 @@ export function WaitlistModal({
 
             <button
               type="submit"
-              disabled={status === "submitting"}
+              disabled={waitlistMutation.isPending}
               className="w-full rounded-xl py-2.5 font-semibold text-white transition disabled:opacity-60"
               style={{
                 fontFamily: "var(--font-display)",
@@ -147,7 +148,7 @@ export function WaitlistModal({
                 boxShadow: "0 8px 24px rgba(91,127,255,0.35)",
               }}
             >
-              {status === "submitting" ? t("submitting") : t("submit")}
+              {waitlistMutation.isPending ? t("submitting") : t("submit")}
             </button>
             <p
               className="text-center text-xs"

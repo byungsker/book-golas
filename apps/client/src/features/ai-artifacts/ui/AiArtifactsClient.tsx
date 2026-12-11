@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { RefreshCw, Sparkles } from "lucide-react";
 import { AiArtifactContent } from "./AiArtifactContent";
 import {
@@ -42,6 +43,7 @@ import {
 import { ApiErrorResponseSchema, ApiErrorSchema } from "@/shared/api/contracts";
 import type { BookRecommendation } from "@/shared/api/contracts";
 import type { ProductError } from "@/shared/api/product/errors";
+import { consumerQueryKeys, requestConsumerApi, useConsumerMutation } from "@/shared/api";
 
 type AiArtifactsClientProps =
   | { locale: ConsumerLocale; kind: "mindmap"; bookId: string; bookTitle: string }
@@ -76,37 +78,52 @@ function emptyArtifact(kind: AiArtifactKind, artifact: Artifact | null): boolean
 export function AiArtifactsClient(props: AiArtifactsClientProps) {
   const t = useTranslations("consumer");
   const { locale, kind } = props;
+  const bookId = kind === "mindmap" ? props.bookId : undefined;
+  const queryKey = consumerQueryKeys.aiArtifact(kind, locale, bookId);
+  const artifactQuery = useQuery({
+    queryKey,
+    queryFn: async ({ signal }) => {
+      const params = new URLSearchParams({ kind, locale });
+      if (bookId) params.set("bookId", bookId);
+      const response = await requestConsumerApi({
+        url: `/api/consumer/ai-artifacts?${params.toString()}`,
+        init: { cache: "no-store" },
+      }, signal);
+      if (!response.ok) throw readError(response.body, response.status);
+      const parsed = AiArtifactReadResponseSchema.safeParse(response.body);
+      if (!parsed.success || parsed.data.kind !== kind) throw readError(null, 503);
+      return parsed.data;
+    },
+  });
+  const { mutateAsync: runArtifactMutation } = useConsumerMutation();
+  const autoGenerateStarted = useRef(false);
   const [artifact, setArtifact] = useState<Artifact | null>(null);
   const [uiState, setUiState] = useState<AiArtifactUiState>("loading");
   const [cacheState, setCacheState] = useState<"fresh" | "missing" | "expired" | null>(null);
   const [error, setError] = useState<ProductError | null>(null);
   const [selectedRecommendation, setSelectedRecommendation] = useState<BookRecommendation | null>(null);
 
-  const query = useCallback(() => {
-    const params = new URLSearchParams({ kind, locale });
-    if (kind === "mindmap") params.set("bookId", props.bookId);
-    return `/api/consumer/ai-artifacts?${params.toString()}`;
-  }, [kind, locale, props]);
-
   const generate = useCallback(async (knownCacheState: "missing" | "expired" = "missing") => {
     setUiState("generating");
     setError(null);
     setCacheState(knownCacheState);
     try {
-      const response = await fetch("/api/consumer/ai-artifacts", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          kind,
-          locale,
-          requestKey: requestKey(),
-          ...(kind === "mindmap" ? { bookId: props.bookId } : {}),
-        }),
-        cache: "no-store",
+      const response = await runArtifactMutation({
+        url: "/api/consumer/ai-artifacts",
+        init: {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            kind,
+            locale,
+            requestKey: requestKey(),
+            ...(bookId ? { bookId } : {}),
+          }),
+          cache: "no-store",
+        },
       });
-      const body: unknown = await response.json().catch(() => null);
-      if (!response.ok) throw readError(body, response.status);
-      const parsed = AiArtifactGeneratedResponseSchema.safeParse(body);
+      if (!response.ok) throw readError(response.body, response.status);
+      const parsed = AiArtifactGeneratedResponseSchema.safeParse(response.body);
       if (!parsed.success || parsed.data.kind !== kind) throw readError(null, 503);
       setArtifact(parsed.data.artifact);
       setCacheState(parsed.data.cacheState);
@@ -119,44 +136,44 @@ export function AiArtifactsClient(props: AiArtifactsClientProps) {
       setError(nextError);
       setUiState(aiArtifactStateForError(nextError));
     }
-  }, [kind, locale, props]);
+  }, [bookId, kind, locale, runArtifactMutation]);
 
-  const load = useCallback(async () => {
+  function load() {
+    autoGenerateStarted.current = false;
     setUiState("loading");
     setError(null);
-    try {
-      const response = await fetch(query(), { cache: "no-store" });
-      const body: unknown = await response.json().catch(() => null);
-      if (!response.ok) throw readError(body, response.status);
-      const parsed = AiArtifactReadResponseSchema.safeParse(body);
-      if (!parsed.success || parsed.data.kind !== kind) throw readError(null, 503);
-      setCacheState(parsed.data.cacheState);
-      if (parsed.data.artifact !== null) {
-        setArtifact(parsed.data.artifact);
-        setUiState(emptyArtifact(kind, parsed.data.artifact) ? "empty" : "fresh");
-        return;
-      }
-      setArtifact(null);
-      await generate(parsed.data.cacheState === "expired" ? "expired" : "missing");
-    } catch (caught) {
-      const parsedError = ApiErrorSchema.safeParse(caught);
+    void artifactQuery.refetch();
+  }
+
+  useEffect(() => {
+    if (artifactQuery.isPending) {
+      setUiState((current) => current === "generating" ? current : "loading");
+      return;
+    }
+    if (artifactQuery.isError) {
+      const parsedError = ApiErrorSchema.safeParse(artifactQuery.error);
       const nextError = parsedError.success
         ? parsedError.data
         : { code: "offline", status: 503, message: "AI artifacts are offline.", retryable: true } satisfies ProductError;
       setError(nextError);
       setUiState(aiArtifactStateForError(nextError));
+      return;
     }
-  }, [generate, kind, query]);
-
-  useEffect(() => {
-    let active = true;
-    void Promise.resolve().then(() => {
-      if (active) void load();
-    });
-    return () => {
-      active = false;
-    };
-  }, [load]);
+    const data = artifactQuery.data;
+    if (!data) return;
+    setCacheState(data.cacheState);
+    if (data.artifact !== null) {
+      setArtifact(data.artifact);
+      setError(null);
+      setUiState(emptyArtifact(kind, data.artifact) ? "empty" : "fresh");
+      return;
+    }
+    setArtifact(null);
+    if (!autoGenerateStarted.current) {
+      autoGenerateStarted.current = true;
+      void generate(data.cacheState === "expired" ? "expired" : "missing");
+    }
+  }, [artifactQuery.data, artifactQuery.error, artifactQuery.isError, artifactQuery.isPending, generate, kind]);
 
   function errorMessage(nextError: ProductError): string {
     return t(`aiArtifacts.errors.${aiArtifactErrorMessageKey(nextError)}`);

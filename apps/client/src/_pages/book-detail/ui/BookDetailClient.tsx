@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import {
   BookOpen,
   CheckCircle2,
@@ -47,6 +48,7 @@ import {
 import { ReviewResponseSchema } from "@/features/review-share";
 import type { Book, ProgressEvent } from "@/shared/api/contracts";
 import type { ProductError } from "@/shared/api/product/errors";
+import { consumerQueryKeys, useConsumerMutation } from "@/shared/api";
 
 type BookDetailClientProps = {
   locale: ConsumerLocale;
@@ -149,6 +151,8 @@ export function BookDetailClient({
 }: BookDetailClientProps) {
   const t = useTranslations("consumer.bookDetail");
   const router = useRouter();
+  const queryClient = useQueryClient();
+  const apiMutation = useConsumerMutation();
   const [book, setBook] = useState(initialBook);
   const [pendingAction, setPendingAction] = useState<BookDetailAction | null>(null);
   const [lastAction, setLastAction] = useState<BookDetailAction | null>(null);
@@ -257,17 +261,20 @@ export function BookDetailClient({
     setSuccessAction(null);
 
     try {
-      const response = await fetch("/api/consumer/book-detail", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          ...(book.updatedAt ? { "If-Match": `"${book.updatedAt}"` } : {}),
-          "X-Bookgolas-Action-Key": `${book.id}:${action}:${book.updatedAt ?? "initial"}`,
+      const response = await apiMutation.mutateAsync({
+        url: "/api/consumer/book-detail",
+        init: {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            ...(book.updatedAt ? { "If-Match": `"${book.updatedAt}"` } : {}),
+            "X-Bookgolas-Action-Key": `${book.id}:${action}:${book.updatedAt ?? "initial"}`,
+          },
+          body: JSON.stringify({ action, locale, bookId: book.id }),
+          cache: "no-store",
         },
-        body: JSON.stringify({ action, locale, bookId: book.id }),
-        cache: "no-store",
       });
-      const body: unknown = await response.json().catch(() => null);
+      const body: unknown = response.body;
       if (!response.ok) throw readError(body, response.status);
       const parsed = BookDetailResponseSchema.safeParse(body);
       if (!parsed.success) {
@@ -288,6 +295,13 @@ export function BookDetailClient({
         if (action === "complete") setOverlay("book-completion");
         else setOverlay(null);
         router.refresh();
+        void Promise.all([
+          queryClient.invalidateQueries({ queryKey: consumerQueryKeys.home }),
+          queryClient.invalidateQueries({ queryKey: consumerQueryKeys.library }),
+          queryClient.invalidateQueries({ queryKey: consumerQueryKeys.calendar }),
+          queryClient.invalidateQueries({ queryKey: consumerQueryKeys.book }),
+          queryClient.invalidateQueries({ queryKey: consumerQueryKeys.readingAnalyticsPrefix }),
+        ]);
       }
     } catch (caught) {
       const nextError = isRecord(caught) && typeof caught.code === "string"
@@ -344,25 +358,28 @@ export function BookDetailClient({
     setPlannedEditPending(true);
     setPlannedEditError(null);
     try {
-      const response = await fetch("/api/consumer/book-lifecycle", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          ...(book.updatedAt ? { "If-Match": `"${book.updatedAt}"` } : {}),
-          "X-Bookgolas-Action-Key": `${book.id}:update:${book.updatedAt ?? "initial"}`,
-        },
-        body: JSON.stringify({
-          action: "update",
-          locale,
-          book: {
-            bookId: book.id,
-            plannedStartDate: new Date(plannedTimestamp).toISOString(),
-            priority: priorityValue,
+      const response = await apiMutation.mutateAsync({
+        url: "/api/consumer/book-lifecycle",
+        init: {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            ...(book.updatedAt ? { "If-Match": `"${book.updatedAt}"` } : {}),
+            "X-Bookgolas-Action-Key": `${book.id}:update:${book.updatedAt ?? "initial"}`,
           },
-        }),
-        cache: "no-store",
+          body: JSON.stringify({
+            action: "update",
+            locale,
+            book: {
+              bookId: book.id,
+              plannedStartDate: new Date(plannedTimestamp).toISOString(),
+              priority: priorityValue,
+            },
+          }),
+          cache: "no-store",
+        },
       });
-      const body: unknown = await response.json().catch(() => null);
+      const body: unknown = response.body;
       if (!response.ok) throw readError(body, response.status);
       const parsed = BookLifecycleResponseSchema.safeParse(body);
       if (!parsed.success) throw readError(null, 503);
@@ -370,6 +387,13 @@ export function BookDetailClient({
       setOverlay(null);
       setSuccessAction(null);
       router.refresh();
+      void Promise.all([
+        queryClient.invalidateQueries({ queryKey: consumerQueryKeys.home }),
+        queryClient.invalidateQueries({ queryKey: consumerQueryKeys.library }),
+        queryClient.invalidateQueries({ queryKey: consumerQueryKeys.calendar }),
+        queryClient.invalidateQueries({ queryKey: consumerQueryKeys.book }),
+        queryClient.invalidateQueries({ queryKey: consumerQueryKeys.readingAnalyticsPrefix }),
+      ]);
     } catch (caught) {
       setPlannedEditError(isRecord(caught) && typeof caught.code === "string"
         ? caught as ProductError
@@ -384,22 +408,25 @@ export function BookDetailClient({
     setReviewLinkPending(true);
     setReviewLinkError(null);
     try {
-      const response = await fetch("/api/consumer/review-share", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          action: "save",
-          locale,
-          bookId: book.id,
-          rating: book.rating,
-          review: book.review,
-          longReview: book.longReview,
-          reviewLink: nextReviewLink,
-          idempotencyKey: typeof crypto !== "undefined" && typeof crypto.randomUUID === "function" ? crypto.randomUUID() : "00000000-0000-4000-8000-000000004433",
-        }),
-        cache: "no-store",
+      const response = await apiMutation.mutateAsync({
+        url: "/api/consumer/review-share",
+        init: {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            action: "save",
+            locale,
+            bookId: book.id,
+            rating: book.rating,
+            review: book.review,
+            longReview: book.longReview,
+            reviewLink: nextReviewLink,
+            idempotencyKey: typeof crypto !== "undefined" && typeof crypto.randomUUID === "function" ? crypto.randomUUID() : "00000000-0000-4000-8000-000000004433",
+          }),
+          cache: "no-store",
+        },
       });
-      const body: unknown = await response.json().catch(() => null);
+      const body: unknown = response.body;
       if (!response.ok) throw readError(body, response.status);
       const parsed = ReviewResponseSchema.safeParse(body);
       if (!parsed.success || parsed.data.kind !== "saved") throw readError(null, 503);
@@ -407,6 +434,13 @@ export function BookDetailClient({
       setReviewLinkDraft(parsed.data.book.reviewLink ?? "");
       setOverlay(null);
       router.refresh();
+      void Promise.all([
+        queryClient.invalidateQueries({ queryKey: consumerQueryKeys.home }),
+        queryClient.invalidateQueries({ queryKey: consumerQueryKeys.library }),
+        queryClient.invalidateQueries({ queryKey: consumerQueryKeys.calendar }),
+        queryClient.invalidateQueries({ queryKey: consumerQueryKeys.book }),
+        queryClient.invalidateQueries({ queryKey: consumerQueryKeys.readingAnalyticsPrefix }),
+      ]);
     } catch (caught) {
       setReviewLinkError(isRecord(caught) && typeof caught.code === "string" ? caught as ProductError : readError(null, 503));
     } finally {

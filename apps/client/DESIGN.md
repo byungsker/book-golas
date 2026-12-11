@@ -118,12 +118,12 @@ All consumer spacing derives from BLDS 4px increments.
 
 ### ConsumerStateFeedback
 
-- **Structure**: public `BLabLoadingState`, `BLabEmptyState`, `BLabErrorState` and `BLabRetryButton`.
+- **Structure**: `ConsumerLoadingState` renders an accessible skeleton; public `BLabEmptyState`, `BLabErrorState` and `BLabRetryButton` cover resolved states.
 - **Variants**: loading, empty, error, retryable error; product-owned unauthorized, consent, quota and offline copy composes these states.
 - **Spacing**: BLDS state message max width and section rhythm.
-- **States**: loading, empty, error, retry pending, unavailable boundary.
-- **Accessibility**: loading/empty use status semantics; errors use alert semantics; retry is a native button; copy is localized and actionable.
-- **Motion**: spinner and state transitions obey `prefers-reduced-motion`.
+- **States**: pending reads keep content unknown and show skeletons; empty, error, retry pending and unavailable boundaries use their own resolved state.
+- **Accessibility**: loading/empty use status semantics; skeleton shapes are hidden from assistive technology; errors use alert semantics; retry is a native button; copy is localized and actionable.
+- **Motion**: skeleton pulse and state transitions obey `prefers-reduced-motion`.
 - **Layout**: centered stack inside the owning route/card; the route owns navigation recovery.
 
 ### ConsumerNavigation
@@ -157,6 +157,17 @@ All consumer spacing derives from BLDS 4px increments.
 ### Primitive Showcase Gate
 
 `/[locale]/ui-primitives` is an unlinked, authenticated-free verification surface for the shared contract. It renders every BLDS adapter in Korean and English and exposes loading, empty, error/retry, unauthorized, consent, quota and offline examples. It is covered at 390x844 and 1440x900 with light/dark color schemes, keyboard actions, focus rings and reduced motion before later consumer screens compose new primitives.
+
+### Consumer Session & Query State
+
+| State | Behavior |
+|------|----------|
+| 세션 확인 중 | 실제 Supabase 세션을 확인하며 샘플 데이터나 가짜 로그인 상태를 렌더링하지 않는다. |
+| 유효한 기존 세션 | 로그인 화면을 거치지 않고 소비자 앱으로 이동한다. |
+| 세션 없음 | 랜딩을 표시하고 보호된 소비자 경로는 로그인으로 보낸다. |
+| 캐시된 메뉴 재방문 | QueryClient의 5분 `staleTime` 안에서는 기존 데이터를 재사용하고 재요청하지 않는다. |
+| 저장 성공 | 관련 query key를 무효화하거나 직접 갱신해 다음 화면에서 최신 값을 보여준다. |
+| 조회 실패 | 빈 목록으로 가장하지 않고 retry 가능한 오류 상태를 표시한다. |
 
 ## 6. Motion & Interaction
 

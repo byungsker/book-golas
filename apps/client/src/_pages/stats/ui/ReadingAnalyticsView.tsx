@@ -2,7 +2,9 @@
 
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
-import { type FormEvent, useEffect, useMemo, useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { ConsumerApiQueryError, consumerQueryKeys, queryConsumerApi, useConsumerMutation } from "@/shared/api";
+import { type FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import {
   BarChart3,
   CalendarDays,
@@ -25,14 +27,41 @@ import {
   calendarDayKeyFromDate,
 } from "@/shared/api/contracts";
 import {
+  ReadingAnalyticsDataSchema,
   ReadingAnalyticsInsightSuccessSchema,
   type ReadingAnalyticsData,
+  type ReadingAnalyticsRequest,
   type ReadingAnalyticsStatus,
   type ReadingAnalyticsTab,
   type ReadingAnalyticsView,
 } from "../api/reading-analytics-contracts";
 import type { ConsumerLocale } from "@/shared/routing";
-import { useAccessibleModal } from "@/shared/ui";
+import { ConsumerButton, ConsumerCard, ConsumerErrorState, useAccessibleModal } from "@/shared/ui";
+import StatsLoading from "./StatsLoading";
+
+function analyticsPeriodKey(request: ReadingAnalyticsRequest): string | null {
+  if (request.view === "monthly") return `month:${request.month}`;
+  if (request.view === "weekly") return `week:${request.weekStart}`;
+  if (request.view === "custom") return `custom:${request.customStart}:${request.customEnd}`;
+  return null;
+}
+
+async function loadReadingAnalytics(request: ReadingAnalyticsRequest, signal?: AbortSignal): Promise<ReadingAnalyticsData> {
+  const params = new URLSearchParams({
+    view: request.view,
+    year: String(request.year),
+    status: request.status,
+  });
+  if (request.month !== undefined) params.set("month", String(request.month));
+  if (request.weekStart) params.set("weekStart", request.weekStart);
+  if (request.customStart) params.set("customStart", request.customStart);
+  if (request.customEnd) params.set("customEnd", request.customEnd);
+  const response = await queryConsumerApi<{ data: unknown }>(
+    { url: `/api/consumer/charts-goals?${params.toString()}`, init: { cache: "no-store" } },
+    signal,
+  );
+  return ReadingAnalyticsDataSchema.parse(response.data);
+}
 
 function numberFormat(value: number, locale: ConsumerLocale): string {
   return new Intl.NumberFormat(locale === "ko" ? "ko-KR" : "en-US", { maximumFractionDigits: 1 }).format(value);
@@ -110,19 +139,28 @@ function MetricCard({
 
 export function ReadingAnalyticsView({
   locale,
-  initialData,
+  request,
   initialTab,
 }: {
   locale: ConsumerLocale;
-  initialData: ReadingAnalyticsData;
+  request: ReadingAnalyticsRequest;
   initialTab: ReadingAnalyticsTab;
 }) {
   const t = useTranslations("consumer");
+  const apiMutation = useConsumerMutation();
+  const queryClient = useQueryClient();
   const router = useRouter();
-  const [data, setData] = useState(initialData);
+  const periodKey = analyticsPeriodKey(request);
+  const statsQueryKey = consumerQueryKeys.readingAnalytics(request.view, request.year, request.status, periodKey);
+  const statsQuery = useQuery({
+    queryKey: statsQueryKey,
+    queryFn: ({ signal }) => loadReadingAnalytics(request, signal),
+  });
+  const queryData = statsQuery.data;
+  const currentDay = useMemo(() => calendarDayKeyFromDate(new Date()), []);
   const [tab, setTab] = useState<ReadingAnalyticsTab>(initialTab);
   const [goalOpen, setGoalOpen] = useState(false);
-  const [goalInput, setGoalInput] = useState(String(initialData.goal.targetBooks || 24));
+  const [goalInput, setGoalInput] = useState("");
   const [goalSaving, setGoalSaving] = useState(false);
   const [goalError, setGoalError] = useState(false);
   const [goalNotice, setGoalNotice] = useState<string | null>(null);
@@ -131,29 +169,57 @@ export function ReadingAnalyticsView({
   const goalDialogRef = useAccessibleModal(goalOpen, () => setGoalOpen(false));
   const customDialogRef = useAccessibleModal(customOpen, () => setCustomOpen(false));
   const clearInsightDialogRef = useAccessibleModal(clearInsightOpen, () => setClearInsightOpen(false));
-  const [customStart, setCustomStart] = useState(initialData.period.customStart ?? initialData.period.range.startDay);
-  const [customEnd, setCustomEnd] = useState(initialData.period.customEnd ?? initialData.period.range.endDay);
+  const [customStart, setCustomStart] = useState(request.customStart ?? "");
+  const [customEnd, setCustomEnd] = useState(request.customEnd ?? "");
   const [customError, setCustomError] = useState(false);
   const [shareNotice, setShareNotice] = useState<string | null>(null);
   const [insights, setInsights] = useState<Insight[]>([]);
   const [insightState, setInsightState] = useState<"idle" | "generating" | "success" | "error">("idle");
   const [insightErrorCode, setInsightErrorCode] = useState<string | null>(null);
 
-  useEffect(() => {
-    let active = true;
-    void Promise.resolve().then(() => {
-      if (!active) return;
-      setData(initialData);
-      setGoalInput(String(initialData.goal.targetBooks || 24));
-      setTab(initialTab);
-    });
-    return () => {
-      active = false;
-    };
-  }, [initialData, initialTab]);
+  const hydratedQueryKey = useRef<string | null>(null);
+  const requestIdentity = JSON.stringify(request);
 
+  useEffect(() => {
+    if (!queryData || hydratedQueryKey.current === requestIdentity) return;
+    hydratedQueryKey.current = requestIdentity;
+    setGoalInput(String(queryData.goal.targetBooks || 24));
+    setCustomStart(queryData.period.customStart ?? queryData.period.range.startDay);
+    setCustomEnd(queryData.period.customEnd ?? queryData.period.range.endDay);
+    setTab(initialTab);
+  }, [queryData, initialTab, requestIdentity]);
+
+  useEffect(() => setTab(initialTab), [initialTab]);
+
+  if (!queryData && statsQuery.isPending) return <StatsLoading locale={locale} request={request} initialTab={initialTab} />;
+
+  if (!queryData) {
+    const errorCode = statsQuery.error instanceof ConsumerApiQueryError
+      ? statsQuery.error.code
+      : "unavailable";
+    const message = errorCode === "offline"
+      ? t("stats.errors.offline")
+      : errorCode === "consent_required"
+        ? t("stats.errors.consent_required")
+        : errorCode === "quota_exceeded"
+          ? t("stats.errors.quota_exceeded")
+          : errorCode === "validation_error"
+            ? t("stats.invalidRange")
+            : t("stats.errors.unavailable");
+    return (
+      <main className="bookgolas-consumer-page min-h-[70dvh] bg-[var(--blab-surface-scaffold)] px-4 py-12 text-[var(--blab-text-primary)] sm:px-6 lg:px-8" data-route-state="error" data-testid="stats-error" data-stats-error-code={errorCode}>
+        <div className="mx-auto max-w-3xl">
+          <ConsumerCard className="text-center">
+            <ConsumerErrorState title={t("stats.errorTitle")} message={message} />
+            <ConsumerButton type="button" variant="primary" onClick={() => void statsQuery.refetch()} disabled={statsQuery.isFetching} className="mt-6" data-testid="stats-retry">{t("stats.retry")}</ConsumerButton>
+          </ConsumerCard>
+        </div>
+      </main>
+    );
+  }
+
+  const data = queryData;
   const isEmpty = data.metrics.totalPages === 0 && data.metrics.totalPagesRead === 0 && data.metrics.totalSeconds === 0 && data.metrics.completedBooks === 0;
-  const currentDay = useMemo(() => calendarDayKeyFromDate(new Date()), []);
   const activeView = data.period.view;
 
   function pushParams(next: { view?: ReadingAnalyticsView; year?: number; month?: number; weekStart?: string; customStart?: string; customEnd?: string; status?: ReadingAnalyticsStatus; section?: ReadingAnalyticsTab }) {
@@ -234,20 +300,24 @@ export function ReadingAnalyticsView({
     setGoalError(false);
     setGoalNotice(null);
     try {
-      const response = await fetch("/api/consumer/charts-goals", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ locale, year: data.period.year, targetBooks }),
+      const response = await apiMutation.mutateAsync({
+        url: "/api/consumer/charts-goals",
+        init: {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ locale, year: data.period.year, targetBooks }),
+        },
       });
-      const body = await response.json() as { targetBooks?: number };
+      const body = response.body as { targetBooks?: number };
       if (!response.ok || body.targetBooks !== targetBooks) {
         setGoalError(true);
         return;
       }
-      setData((current) => ({ ...current, goal: { ...current.goal, targetBooks } }));
+      queryClient.setQueryData<ReadingAnalyticsData>(statsQueryKey, (current) =>
+        current ? { ...current, goal: { ...current.goal, targetBooks } } : current,
+      );
       setGoalOpen(false);
       setGoalNotice(t("stats.goal.saved"));
-      router.refresh();
     } catch {
       setGoalError(true);
     } finally {
@@ -298,13 +368,16 @@ export function ReadingAnalyticsView({
       const requestKey = typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
         ? crypto.randomUUID()
         : "00000000-0000-4000-8000-000000004396";
-      const response = await fetch("/api/consumer/charts-goals", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "generate_insight", locale, requestKey }),
-        cache: "no-store",
+      const response = await apiMutation.mutateAsync({
+        url: "/api/consumer/charts-goals",
+        init: {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "generate_insight", locale, requestKey }),
+          cache: "no-store",
+        },
       });
-      const body: unknown = await response.json().catch(() => null);
+      const body: unknown = response.body;
       if (!response.ok) {
         const error = ApiErrorResponseSchema.safeParse(body);
         setInsightErrorCode(error.success ? error.data.error.code : "unavailable");
@@ -363,7 +436,7 @@ export function ReadingAnalyticsView({
           </div>
           <div className="flex flex-wrap gap-2">
             <button type="button" onClick={() => { setGoalInput(String(data.goal.targetBooks || 24)); setGoalOpen(true); }} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[var(--blab-glass-border)] px-4 py-2 text-sm font-semibold text-[var(--blab-text-secondary)] hover:bg-[var(--blab-glass-fill)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--blab-color-primary)]" data-testid="stats-goal-open">
-              <Target aria-hidden="true" size={17} />{data.goal.targetBooks > 0 ? t("stats.goal.edit") : t("stats.goal.set")}
+              <Target aria-hidden="true" size={17} />{t("stats.goal.set")}
             </button>
             <button type="button" onClick={shareStats} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[var(--blab-color-primary)] px-4 py-2 text-sm font-semibold text-white hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--blab-color-primary)]" data-testid="stats-share-button">
               <Share2 aria-hidden="true" size={17} />{t("stats.share")}
@@ -432,7 +505,7 @@ export function ReadingAnalyticsView({
           <article className="mt-4 rounded-[var(--blab-radius-card)] border border-[var(--blab-glass-border)] bg-[var(--blab-surface-card)] p-5 sm:p-6" data-testid="stats-goal-card">
             <div className="flex flex-wrap items-start justify-between gap-4">
               <div className="flex items-start gap-3"><span className="grid h-11 w-11 place-items-center rounded-2xl bg-[var(--blab-color-primary)]/10 text-[var(--blab-color-primary)]"><Flag aria-hidden="true" size={22} /></span><div><p className="text-sm font-medium text-[var(--blab-color-primary)]">{data.goal.year}</p><h2 className="mt-1 text-xl font-semibold">{t("stats.goal.title")}</h2></div></div>
-              <button type="button" onClick={() => { setGoalInput(String(data.goal.targetBooks || 24)); setGoalOpen(true); }} className="min-h-11 rounded-xl border border-[var(--blab-glass-border)] px-4 py-2 text-sm font-semibold hover:bg-[var(--blab-glass-fill)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--blab-color-primary)]" data-testid="stats-goal-edit">{data.goal.targetBooks > 0 ? t("stats.goal.edit") : t("stats.goal.set")}</button>
+              <button type="button" onClick={() => { setGoalInput(String(data.goal.targetBooks || 24)); setGoalOpen(true); }} className="min-h-11 rounded-xl border border-[var(--blab-glass-border)] px-4 py-2 text-sm font-semibold hover:bg-[var(--blab-glass-fill)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--blab-color-primary)]" data-testid="stats-goal-edit">{t("stats.goal.set")}</button>
             </div>
             <div className="mt-6 grid gap-4 sm:grid-cols-3">
               <div><p className="text-xs text-[var(--blab-text-tertiary)]">{t("stats.goal.completed")}</p><p className="mt-1 text-2xl font-bold" data-testid="stats-goal-completed">{data.goal.completedBooks} / {data.goal.targetBooks}</p></div>

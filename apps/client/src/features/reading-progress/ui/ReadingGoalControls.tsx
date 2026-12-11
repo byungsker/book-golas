@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { CalendarDays, Target } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { useQueryClient } from "@tanstack/react-query";
 import { ConsumerButton } from "@/shared/ui";
 import {
   Dialog,
@@ -18,6 +19,7 @@ import {
   type ProgressScheduleRequest,
 } from "../api/progress-ui-contracts";
 import type { Book } from "@/shared/api/contracts";
+import { consumerQueryKeys, useConsumerMutation } from "@/shared/api";
 
 type ReadingGoalControlsProps = {
   readonly locale: "ko" | "en";
@@ -58,6 +60,8 @@ function previewSchedule(book: Book, dailyTargetPages: number): SchedulePreview 
 
 export function ReadingGoalControls({ locale, book, onBookUpdated }: ReadingGoalControlsProps) {
   const t = useTranslations("consumer.reading.goals");
+  const queryClient = useQueryClient();
+  const scheduleMutation = useConsumerMutation();
   const [overlay, setOverlay] = useState<GoalOverlay>(null);
   const [dailyTarget, setDailyTarget] = useState(String(recommendedDailyPages(book)));
   const [targetDate, setTargetDate] = useState(dateInputValue(book.targetDate));
@@ -88,18 +92,20 @@ export function ReadingGoalControls({ locale, book, onBookUpdated }: ReadingGoal
     }
     setMutationState("saving");
     try {
-      const response = await fetch("/api/consumer/progress", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "If-Match": `"${request.expectedUpdatedAt}"`,
-          "X-Bookgolas-Action-Key": `${request.bookId}:schedule:${request.expectedUpdatedAt}:${request.idempotencyKey}`,
+      const response = await scheduleMutation.mutateAsync({
+        url: "/api/consumer/progress",
+        init: {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "If-Match": `"${request.expectedUpdatedAt}"`,
+            "X-Bookgolas-Action-Key": `${request.bookId}:schedule:${request.expectedUpdatedAt}:${request.idempotencyKey}`,
+          },
+          body: JSON.stringify(request),
+          cache: "no-store",
         },
-        body: JSON.stringify(request),
-        cache: "no-store",
       });
-      const body: unknown = await response.json().catch(() => null);
-      const parsed = ProgressUiResponseSchema.safeParse(body);
+      const parsed = ProgressUiResponseSchema.safeParse(response.body);
       if (!parsed.success) {
         setMutationState(response.status === 409 ? "conflict" : "error");
         return;
@@ -124,6 +130,12 @@ export function ReadingGoalControls({ locale, book, onBookUpdated }: ReadingGoal
       setOverlay(null);
       setPendingRequest(null);
       onBookUpdated(parsed.data.book);
+      void Promise.all([
+        queryClient.invalidateQueries({ queryKey: consumerQueryKeys.home }),
+        queryClient.invalidateQueries({ queryKey: consumerQueryKeys.library }),
+        queryClient.invalidateQueries({ queryKey: consumerQueryKeys.calendar }),
+        queryClient.invalidateQueries({ queryKey: consumerQueryKeys.book }),
+      ]);
     } catch (error) {
       if (error instanceof TypeError) {
         setMutationState("offline");

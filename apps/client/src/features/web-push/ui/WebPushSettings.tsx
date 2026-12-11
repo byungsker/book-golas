@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ConsumerButton,
   ConsumerCard,
@@ -25,6 +26,7 @@ import {
   type WebPushSettingsResponse,
 } from "../api/web-push-contracts";
 import type { NotificationSettings } from "@/shared/api/contracts";
+import { consumerQueryKeys, requestConsumerApi, useConsumerMutation } from "@/shared/api";
 
 type SettingsState = "loading" | "ready" | "unsupported" | "permission-required" | "denied" | "error" | "unauthorized" | "consent" | "quota" | "offline";
 type RequestError = Error & { code?: string };
@@ -39,15 +41,7 @@ function browserState(
   return "permission-required";
 }
 
-async function readJson(response: Response): Promise<unknown> {
-  try {
-    return await response.json();
-  } catch {
-    return null;
-  }
-}
-
-function responseError(response: Response, payload: unknown): RequestError {
+function responseError(status: number, payload: unknown): RequestError {
   const error = new Error("The notification request failed.") as RequestError;
   if (typeof payload === "object" && payload !== null && "error" in payload) {
     const value = (payload as { error?: unknown }).error;
@@ -55,7 +49,7 @@ function responseError(response: Response, payload: unknown): RequestError {
       error.code = (value as { code: string }).code;
     }
   }
-  if (response.status === 401) error.code = "unauthorized";
+  if (status === 401) error.code = "unauthorized";
   return error;
 }
 
@@ -89,6 +83,22 @@ function parseTime(value: string): { hour: number; minute: 0 | 30 } {
 
 export function WebPushSettings({ locale }: { locale: ConsumerLocale }) {
   const t = useTranslations("consumer.notifications");
+  const queryClient = useQueryClient();
+  const queryKey = consumerQueryKeys.notifications(locale);
+  const settingsQuery = useQuery({
+    queryKey,
+    queryFn: async ({ signal }) => {
+      const response = await requestConsumerApi({
+        url: `/api/consumer/notifications?locale=${locale}`,
+        init: { cache: "no-store", credentials: "same-origin" },
+      }, signal);
+      if (!response.ok) throw responseError(response.status, response.body);
+      const parsed = WebPushSettingsResponseSchema.safeParse(response.body);
+      if (!parsed.success) throw new Error("The notification settings response is malformed.");
+      return parsed.data;
+    },
+  });
+  const { mutateAsync: runNotificationMutation } = useConsumerMutation();
   const [state, setState] = useState<SettingsState>("loading");
   const [data, setData] = useState<WebPushSettingsResponse | null>(null);
   const [saving, setSaving] = useState(false);
@@ -97,31 +107,24 @@ export function WebPushSettings({ locale }: { locale: ConsumerLocale }) {
   const options = useMemo(() => timeOptions(), []);
 
   const load = useCallback(async () => {
-    setState("loading");
     setMessage(null);
-    try {
-      const response = await fetch(`/api/consumer/notifications?locale=${locale}`, { cache: "no-store", credentials: "same-origin" });
-      const payload = await readJson(response);
-      if (!response.ok) throw responseError(response, payload);
-      const parsed = WebPushSettingsResponseSchema.safeParse(payload);
-      if (!parsed.success) throw new Error("The notification settings response is malformed.");
-      setData(parsed.data);
-      setState(browserState(parsed.data, getBrowserPushCapability()));
-    } catch (caught) {
-      const error = caught instanceof Error ? caught as RequestError : new Error("The notification request failed.");
-      setState(errorState(error));
+    const result = await settingsQuery.refetch();
+    if (result.data) {
+      setData(result.data);
+      setState(browserState(result.data, getBrowserPushCapability()));
+    } else if (result.error) {
+      setState(errorState(result.error as RequestError));
     }
-  }, [locale]);
+  }, [settingsQuery.refetch]);
 
   useEffect(() => {
-    let active = true;
-    void Promise.resolve().then(() => {
-      if (active) void load();
-    });
-    return () => {
-      active = false;
-    };
-  }, [load]);
+    if (settingsQuery.data) {
+      setData(settingsQuery.data);
+      setState(browserState(settingsQuery.data, getBrowserPushCapability()));
+    } else if (settingsQuery.isError) {
+      setState(errorState(settingsQuery.error as RequestError));
+    }
+  }, [settingsQuery.data, settingsQuery.error, settingsQuery.isError]);
 
   async function updateSettings(patch: Partial<NotificationSettings>) {
     const parsed = WebPushSettingsUpdateRequestSchema.safeParse(patch);
@@ -129,17 +132,20 @@ export function WebPushSettings({ locale }: { locale: ConsumerLocale }) {
     setSaving(true);
     setMessage(null);
     try {
-      const response = await fetch("/api/consumer/notifications", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        credentials: "same-origin",
-        body: JSON.stringify(parsed.data),
+      const response = await runNotificationMutation({
+        url: "/api/consumer/notifications",
+        init: {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          credentials: "same-origin",
+          body: JSON.stringify(parsed.data),
+        },
       });
-      const payload = await readJson(response);
-      if (!response.ok) throw responseError(response, payload);
-      const next = WebPushSettingsResponseSchema.safeParse(payload);
+      if (!response.ok) throw responseError(response.status, response.body);
+      const next = WebPushSettingsResponseSchema.safeParse(response.body);
       if (!next.success) throw new Error("The notification settings response is malformed.");
       setData(next.data);
+      queryClient.setQueryData(queryKey, next.data);
       setState(browserState(next.data, getBrowserPushCapability()));
       setMessage(t("saved"));
     } catch (caught) {
@@ -155,15 +161,17 @@ export function WebPushSettings({ locale }: { locale: ConsumerLocale }) {
     setMessage(null);
     try {
       const subscription = await requestBrowserPushSubscription();
-      const response = await fetch("/api/consumer/push", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        credentials: "same-origin",
-        body: JSON.stringify({ subscription, locale }),
+      const response = await runNotificationMutation({
+        url: "/api/consumer/push",
+        init: {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          credentials: "same-origin",
+          body: JSON.stringify({ subscription, locale }),
+        },
       });
-      const payload = await readJson(response);
-      if (!response.ok) throw responseError(response, payload);
-      const registered = WebPushRegistrationResponseSchema.safeParse(payload);
+      if (!response.ok) throw responseError(response.status, response.body);
+      const registered = WebPushRegistrationResponseSchema.safeParse(response.body);
       if (!registered.success) {
         throw new Error("The Web Push registration response is malformed.");
       }
@@ -183,9 +191,11 @@ export function WebPushSettings({ locale }: { locale: ConsumerLocale }) {
     setMessage(null);
     try {
       await unsubscribeBrowserPush();
-      const response = await fetch("/api/consumer/push", { method: "DELETE", credentials: "same-origin" });
-      const payload = await readJson(response);
-      if (!response.ok) throw responseError(response, payload);
+      const response = await runNotificationMutation({
+        url: "/api/consumer/push",
+        init: { method: "DELETE", credentials: "same-origin" },
+      });
+      if (!response.ok) throw responseError(response.status, response.body);
       await load();
       setMessage(t("disabled"));
     } catch (caught) {

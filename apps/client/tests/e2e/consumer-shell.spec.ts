@@ -35,7 +35,7 @@ test("desktop shell exposes exactly five tabs, deep-link state, search modes and
   await expect(navigation.getByRole("link")).toHaveCount(7);
   await expect(navigation.getByRole("link", { name: "Home" })).toHaveAttribute("aria-current", "page");
   await expect(page.getByTestId("consumer-shell")).toHaveAttribute("data-home-view", "planned");
-  await expect(page.getByTestId("consumer-timer-mount")).toBeVisible();
+  await expect(page.getByTestId("consumer-timer-mount")).not.toBeVisible();
 
   await navigation.getByRole("button", { name: "Search" }).click();
   await expect(page.getByRole("button", { name: /^Book search/ })).toBeVisible();

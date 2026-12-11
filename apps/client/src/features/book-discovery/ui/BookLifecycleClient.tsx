@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
+import { useQueryClient } from "@tanstack/react-query";
+import { consumerQueryKeys, useConsumerMutation } from "@/shared/api";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import {
@@ -17,7 +19,6 @@ import {
 import {
   ConsumerButton,
   ConsumerCard,
-  ConsumerLoadingState,
 } from "@/shared/ui";
 import {
   Dialog,
@@ -122,7 +123,9 @@ export function BookLifecycleClient({
   selectedBook: BookSearchResult;
 }) {
   const t = useTranslations("consumer.bookLifecycle");
+  const apiMutation = useConsumerMutation();
   const router = useRouter();
+  const queryClient = useQueryClient();
   const [mode, setMode] = useState<LifecycleMode>("create");
   const [saveState, setSaveState] = useState<SaveState>("idle");
   const [savedBook, setSavedBook] = useState<Book | null>(null);
@@ -277,19 +280,22 @@ export function BookLifecycleClient({
         };
 
     try {
-      const response = await fetch("/api/consumer/book-lifecycle", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "X-Bookgolas-Action-Key": action === "update" && savedBook?.updatedAt
-            ? `${savedBook.id}:update:${savedBook.updatedAt}`
-            : actionKey.current,
-          ...(action === "update" && savedBook?.updatedAt ? { "If-Match": `"${savedBook.updatedAt}"` } : {}),
+      const response = await apiMutation.mutateAsync({
+        url: "/api/consumer/book-lifecycle",
+        init: {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "X-Bookgolas-Action-Key": action === "update" && savedBook?.updatedAt
+              ? `${savedBook.id}:update:${savedBook.updatedAt}`
+              : actionKey.current,
+            ...(action === "update" && savedBook?.updatedAt ? { "If-Match": `"${savedBook.updatedAt}"` } : {}),
+          },
+          body: JSON.stringify(body),
+          cache: "no-store",
         },
-        body: JSON.stringify(body),
-        cache: "no-store",
       });
-      const responseBody: unknown = await response.json().catch(() => null);
+      const responseBody: unknown = response.body;
       if (!response.ok) throw parseError(responseBody, response.status);
       const parsed = BookLifecycleResponseSchema.safeParse(responseBody);
       if (!parsed.success) throw { code: "unavailable", message: t("errors.malformed"), status: 503 } satisfies LifecycleError;
@@ -297,6 +303,12 @@ export function BookLifecycleClient({
       setSaveState("saved");
       setMode("view");
       actionKey.current = crypto.randomUUID();
+      void Promise.all([
+        queryClient.invalidateQueries({ queryKey: consumerQueryKeys.home }),
+        queryClient.invalidateQueries({ queryKey: consumerQueryKeys.library }),
+        queryClient.invalidateQueries({ queryKey: consumerQueryKeys.calendar }),
+        queryClient.invalidateQueries({ queryKey: consumerQueryKeys.readingAnalyticsPrefix }),
+      ]);
       router.refresh();
     } catch (error) {
       const typed = error && typeof error === "object" && "code" in error && "message" in error
@@ -416,7 +428,7 @@ export function BookLifecycleClient({
           {form.status === "planned" && form.hasPlannedDate ? <label className="mt-3 grid gap-2 text-sm font-medium">{t("schedule.plannedStartDate")}<input className={inputClassName} type="date" min={form.startDate || undefined} value={form.plannedStartDate} onChange={(event) => setField("plannedStartDate", event.target.value)} data-testid="book-lifecycle-planned-date" /></label> : null}
           <div className="mt-4 rounded-2xl border border-[var(--blab-glass-border)] bg-[var(--blab-glass-fill)] p-4" data-testid="book-lifecycle-schedule-preview">
             <div className="flex items-center justify-between gap-3"><p className="text-sm font-semibold">{t("schedule.preview")}</p><button type="button" data-testid="book-lifecycle-schedule-edit" onClick={openScheduleEditor} className="inline-flex min-h-11 items-center gap-2 rounded-lg px-2.5 text-xs font-semibold text-[var(--blab-color-primary)] hover:bg-[var(--blab-color-primary)]/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--blab-color-primary)]"><Pencil aria-hidden="true" size={14} />{t("schedule.edit")}</button></div>
-            {schedulePreview ? <dl className="mt-3 grid grid-cols-2 gap-3 text-sm"><div><dt className="text-[var(--blab-text-tertiary)]">{t("schedule.targetDays")}</dt><dd className="mt-1 font-semibold">{schedulePreview.targetDays} {t("schedule.days")}</dd></div><div><dt className="text-[var(--blab-text-tertiary)]">{t("schedule.dailyGoal")}</dt><dd className="mt-1 font-semibold">{schedulePreview.dailyTargetPages} {t("schedule.pagesPerDay")}</dd></div></dl> : <ConsumerLoadingState label={t("schedule.previewUnavailable")} />}
+            {schedulePreview ? <dl className="mt-3 grid grid-cols-2 gap-3 text-sm"><div><dt className="text-[var(--blab-text-tertiary)]">{t("schedule.targetDays")}</dt><dd className="mt-1 font-semibold">{schedulePreview.targetDays} {t("schedule.days")}</dd></div><div><dt className="text-[var(--blab-text-tertiary)]">{t("schedule.dailyGoal")}</dt><dd className="mt-1 font-semibold">{schedulePreview.dailyTargetPages} {t("schedule.pagesPerDay")}</dd></div></dl> : <p className="mt-3 text-sm text-[var(--blab-text-secondary)]" role="status">{t("schedule.previewUnavailable")}</p>}
           </div>
         </section>
 

@@ -90,11 +90,15 @@
     "privacy": "이메일은 출시 알림 외 다른 용도로 사용되지 않아요."
   },
   "footer": {
-    "copyright": "© 2026 북골라스 · Made by",
-    "developerName": "byungsker",
+    "home": "병스커랩 홈페이지",
+    "services": "우리가 만든 서비스",
+    "contact": "연락",
+    "policies": "법적 안내",
+    "book": "북골라스",
+    "baro": "바로구니",
+    "gyeot": "곁",
     "privacy": "개인정보처리방침",
-    "terms": "이용약관",
-    "tagline": "Made with ❤️ for book lovers"
+    "terms": "이용약관"
   },
   "terms": {
     "title": "이용약관",
@@ -405,6 +409,7 @@
       "monthPickerTitle": "달 선택",
       "cancelMonthPicker": "달 선택 닫기",
       "monthPickerLabel": "달",
+      "monthPickerYearLabel": "연도",
       "cancel": "취소",
       "confirm": "이 달 보기",
       "loading": "독서 캘린더를 불러오는 중...",
@@ -1131,7 +1136,6 @@
       }
     },
     "timer": {
-      "mount": "독서 타이머를 준비하는 중이에요",
       "title": "독서 타이머",
       "description": "읽은 시간을 기록해 책의 누적 독서 시간에 반영하세요.",
       "idle": "대기 중",
@@ -1406,7 +1410,8 @@
         "unauthenticated": "세션이 만료되었습니다. 다시 로그인하세요.",
         "not_found": "이 책을 서재에서 찾을 수 없습니다.",
         "conflict": "다른 곳에서 책 정보가 변경되었습니다. 새로고침 후 다시 시도하세요.",
-        "history_unavailable": "페이지는 업데이트했지만 독서 기록을 남기지 못했습니다. 새로고침 후 다시 시도하세요.",
+        "history_unavailable": "독서 진행 기록을 저장하지 못했습니다. 다시 시도하세요.",
+        "history_refresh_unavailable": "진행률은 저장했지만 독서 기록을 불러오지 못했습니다. 새로고침해 다시 확인하세요.",
         "consent_required": "진행률 저장 동의가 필요합니다. 계정 설정에서 확인하세요.",
         "quota_exceeded": "진행률 저장 한도에 도달했어요. 잠시 후 다시 시도하세요.",
         "offline": "오프라인 상태입니다. 진행률을 저장하기 전에 네트워크를 연결하세요.",

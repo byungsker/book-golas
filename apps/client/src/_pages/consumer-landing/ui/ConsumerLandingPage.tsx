@@ -7,6 +7,8 @@ import { useTranslations, useLocale } from "next-intl";
 import { useRouter, usePathname } from "@/shared/config/i18n";
 import { getConsumerSignInRedirectPath } from "@/shared/routing";
 import { WaitlistModal } from "./WaitlistModal";
+import { StudioFooter } from "./StudioFooter";
+import "./StudioFooter.css";
 
 const FEATURED_BOOK_COUNT = 3;
 
@@ -1849,66 +1851,22 @@ export default function ConsumerLandingPage() {
         </div>
       </section>
 
-      <footer
-        className="px-6 md:px-12 py-10"
-        style={{ borderTop: "1px solid rgba(91,127,255,0.08)" }}
-      >
-        <div className="max-w-6xl mx-auto flex flex-col gap-6">
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
-            <div className="flex items-center gap-2.5">
-              <Image
-                src="/logo.png"
-                alt={t("nav.appName")}
-                width={24}
-                height={24}
-                className="rounded-[4px]"
-              />
-              <span
-                className="font-semibold text-sm"
-                style={{
-                  fontFamily: "var(--font-display)",
-                  color: "rgba(255,255,255,0.65)",
-                }}
-              >
-                {t("footer.copyright")}
-              </span>
-            </div>
-          </div>
-
-          <div
-            style={{
-              height: 1,
-              background: "rgba(91,127,255,0.08)",
-            }}
-          />
-
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
-            <p
-              className="text-xs"
-              style={{ color: "rgba(255,255,255,0.22)" }}
-            >
-              {t("footer.tagline")}
-            </p>
-            <div
-              className="flex gap-5 text-xs"
-              style={{ color: "rgba(255,255,255,0.35)" }}
-            >
-              <a
-                href={localePath("/privacy")}
-                className="hover:text-white/55 transition-colors"
-              >
-                {t("footer.privacy")}
-              </a>
-              <a
-                href={localePath("/terms")}
-                className="hover:text-white/55 transition-colors"
-              >
-                {t("footer.terms")}
-              </a>
-            </div>
-          </div>
-        </div>
-      </footer>
+      <StudioFooter
+        locale={locale === "en" ? "en" : "ko"}
+        privacyHref={localePath("/privacy")}
+        termsHref={localePath("/terms")}
+        labels={{
+          home: t("footer.home"),
+          services: t("footer.services"),
+          contact: t("footer.contact"),
+          policies: t("footer.policies"),
+          book: t("footer.book"),
+          baro: t("footer.baro"),
+          gyeot: t("footer.gyeot"),
+          privacy: t("footer.privacy"),
+          terms: t("footer.terms"),
+        }}
+      />
 
       <WaitlistModal
         open={waitlistOpen}

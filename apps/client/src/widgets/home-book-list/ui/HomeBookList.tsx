@@ -1,5 +1,7 @@
+"use client";
+
 import Link from "next/link";
-import { getTranslations } from "next-intl/server";
+import { useTranslations } from "next-intl";
 import { getDaysUntilTarget, getEffectiveBookStatus, type ConsumerBook } from "@/entities/book";
 import { getHomeBookListStatus, selectHomeBookListBooks, type HomeBookListView } from "../model/home-book-filter";
 import { getConsumerPath } from "@/shared/routing";
@@ -13,10 +15,57 @@ type HomeBookListProps = {
   books: readonly ConsumerBook[];
   unavailable: boolean;
   view: HomeBookListView;
+  loading: boolean;
+  onRetry?: () => void;
 };
 
-export async function HomeBookList({ locale, books, unavailable, view }: HomeBookListProps) {
-  const t = await getTranslations("consumer");
+function HomeBookCardSkeleton({
+  openLabel,
+  progressLabel,
+  startedLabel,
+  targetLabel,
+}: {
+  openLabel: string;
+  progressLabel: string;
+  startedLabel: string;
+  targetLabel: string;
+}) {
+  const placeholder = "animate-pulse rounded bg-[var(--blab-glass-fill)] motion-reduce:animate-none";
+
+  return (
+    <article aria-hidden="true" className="rounded-3xl border border-[var(--blab-glass-border)] bg-[var(--blab-surface-card)] p-5 shadow-[var(--blab-elevation-subtle)]">
+      <div className="flex gap-4">
+        <div className="h-24 w-16 shrink-0 animate-pulse rounded-xl border border-[var(--blab-glass-border)] bg-[var(--blab-glass-fill)] motion-reduce:animate-none" />
+        <div className="min-w-0 flex-1">
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0 flex-1">
+              <div className={`${placeholder} h-5 w-3/4`} />
+              <div className={`${placeholder} mt-2 h-4 w-2/5`} />
+            </div>
+            <div className={`${placeholder} h-6 w-16 shrink-0 rounded-full`} />
+          </div>
+          <div className="mt-4 grid gap-2 text-xs text-[var(--blab-text-tertiary)] sm:grid-cols-2">
+            <span>{startedLabel}: <span className={`${placeholder} inline-block h-3 w-20 align-middle`} /></span>
+            <span>{targetLabel}: <span className={`${placeholder} inline-block h-3 w-20 align-middle`} /></span>
+          </div>
+        </div>
+      </div>
+      <div className="mt-5">
+        <div className="mb-2 flex items-center justify-between gap-3 text-xs text-[var(--blab-text-tertiary)]">
+          <span>{progressLabel}</span>
+          <span className={`${placeholder} h-3 w-24`} />
+        </div>
+        <div className="h-2 rounded-full bg-[var(--blab-glass-fill)]" />
+      </div>
+      <div className="mt-5 inline-flex min-h-11 w-full items-center justify-center rounded-xl border border-[var(--blab-glass-border)] px-4 py-2 text-sm font-medium text-[var(--blab-text-primary)]">
+        {openLabel}
+      </div>
+    </article>
+  );
+}
+
+export function HomeBookList({ locale, books, unavailable, view, loading, onRetry }: HomeBookListProps) {
+  const t = useTranslations("consumer");
   const visibleBooks = selectHomeBookListBooks(books, view);
   const currentReadingBooks = selectHomeBookListBooks(books, "reading");
   const selectedStatus = getHomeBookListStatus(view);
@@ -61,9 +110,10 @@ export async function HomeBookList({ locale, books, unavailable, view }: HomeBoo
         <h2 id="consumer-books-heading" className="text-lg font-semibold text-[var(--blab-text-primary)]">
           {view === "reading" ? t("home.currentReading") : t("home.booksHeading")}
         </h2>
-        <span className="text-sm text-[var(--blab-text-tertiary)]">
-          {t("home.bookCount", { count: books.length })}
-        </span>
+        {!unavailable ? loading
+          ? <span aria-hidden="true" className="h-4 w-10 animate-pulse rounded bg-[var(--blab-glass-fill)] motion-reduce:animate-none" data-testid="home-book-count-skeleton" />
+          : <span className="text-sm text-[var(--blab-text-tertiary)]">{t("home.bookCount", { count: books.length })}</span>
+          : null}
       </div>
 
       <HomeBookFilter
@@ -73,12 +123,25 @@ export async function HomeBookList({ locale, books, unavailable, view }: HomeBoo
         ariaLabel={t("home.statusTabs.label")}
       />
 
-      {unavailable ? (
+      {loading ? (
+        <div className="grid gap-4 md:grid-cols-2" data-testid="home-book-list-skeleton" aria-busy="true">
+          <span className="sr-only" role="status">{t("states.loading")}</span>
+          {Array.from({ length: 4 }, (_, index) => (
+            <HomeBookCardSkeleton
+              key={index}
+              openLabel={cardProps.openLabel}
+              progressLabel={cardProps.progressLabel}
+              startedLabel={cardProps.startedLabel}
+              targetLabel={cardProps.targetLabel}
+            />
+          ))}
+        </div>
+      ) : unavailable ? (
         <ConsumerNotice
           title={t("states.errorTitle")}
           description={t("states.errorDescription")}
           tone="error"
-          action={<RefreshButton />}
+          action={<RefreshButton onRefresh={onRetry} />}
         />
       ) : visibleBooks.length === 0 ? (
         <div data-testid={`home-book-list-empty-${view}`}>

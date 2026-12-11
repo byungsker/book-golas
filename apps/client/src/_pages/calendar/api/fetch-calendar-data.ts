@@ -8,6 +8,7 @@ import {
   CalendarBookSchema,
   CalendarSourceProgressSchema,
   CalendarSourceSessionSchema,
+  normalizeReadingDurationSeconds,
 } from "@/shared/api/contracts";
 import { CalendarFilterSchema, type CalendarData, type CalendarFilter } from "./calendar-contracts";
 import { buildCalendarData, getCalendarMonthBounds } from "../model/calendar-data";
@@ -137,7 +138,7 @@ export async function fetchOwnedCalendarData(input: {
         bookId: value.book_id,
         page: value.page,
         previousPage: value.previous_page ?? 0,
-        readingTime: typeof value.reading_time === "number" ? value.reading_time : null,
+        readingTime: normalizeReadingDurationSeconds(value.reading_time),
         occurredAt: value.created_at,
       });
       if (!parsed.success) return calendarFailure("unavailable", true);
@@ -153,7 +154,7 @@ export async function fetchOwnedCalendarData(input: {
         bookId: value.book_id,
         startedAt: value.started_at,
         endedAt: typeof value.ended_at === "string" ? value.ended_at : null,
-        durationSeconds: value.duration_seconds,
+        durationSeconds: normalizeReadingDurationSeconds(value.duration_seconds),
         createdAt: typeof value.created_at === "string" ? value.created_at : null,
       });
       if (!parsed.success) return calendarFailure("unavailable", true);

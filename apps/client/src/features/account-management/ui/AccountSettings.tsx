@@ -4,7 +4,8 @@ import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { FormEvent, ReactNode } from "react";
 import {
   AccountAvatarResponseSchema,
@@ -18,7 +19,6 @@ import {
   ConsumerCard,
   ConsumerEmptyState,
   ConsumerErrorState,
-  ConsumerLoadingState,
   ConsumerTextField,
 } from "@/shared/ui";
 import {
@@ -36,11 +36,16 @@ import {
   DialogTitle,
 } from "@/shared/ui/primitives";
 import { ConsumerDialogContent as DialogContent } from "@/shared/ui";
+import { consumerQueryKeys, requestConsumerApi, useConsumerMutation } from "@/shared/api";
 
 type AccountClientState = "loading" | "ready" | "empty" | "error" | "unauthorized" | "consent" | "quota" | "offline";
 type ThemeChoice = "system" | "light" | "dark";
 
 type RequestError = Error & { code?: string };
+
+function AccountSkeletonBlock({ className }: { className: string }) {
+  return <div aria-hidden="true" className={`animate-pulse rounded bg-[var(--blab-glass-fill)] motion-reduce:animate-none ${className}`} />;
+}
 
 export type AccountSettingsProps = {
   locale: ConsumerLocale;
@@ -60,14 +65,6 @@ function errorFromResponse(status: number, value: unknown): RequestError {
   }
   if (status === 401) error.code = "unauthorized";
   return error;
-}
-
-async function readJson(response: Response): Promise<unknown> {
-  try {
-    return await response.json();
-  } catch {
-    return null;
-  }
 }
 
 function fixtureFromCookie(): string | null {
@@ -103,9 +100,27 @@ function requestErrorState(error: RequestError): AccountClientState {
 export function AccountSettings({ locale, validateNickname, validatePassword, footerSlot }: AccountSettingsProps) {
   const t = useTranslations("consumer.accountSettings");
   const router = useRouter();
-  const [state, setState] = useState<AccountClientState>("loading");
-  const [data, setData] = useState<AccountSettingsResponse | null>(null);
-  const [nickname, setNickname] = useState("");
+  const queryClient = useQueryClient();
+  const accountQueryKey = consumerQueryKeys.account(locale);
+  const accountQuery = useQuery({
+    queryKey: accountQueryKey,
+    queryFn: async ({ signal }) => {
+      const response = await requestConsumerApi({
+        url: `/api/consumer/account?locale=${locale}`,
+        init: { cache: "no-store", credentials: "same-origin" },
+      }, signal);
+      if (!response.ok) throw errorFromResponse(response.status, response.body);
+      const parsed = AccountSettingsResponseSchema.safeParse(response.body);
+      if (!parsed.success) throw new Error("The account settings response is malformed.");
+      return parsed.data;
+    },
+  });
+  const { mutateAsync: runAccountMutation } = useConsumerMutation();
+  const [state, setState] = useState<AccountClientState>(() => accountQuery.data
+    ? accountQuery.data.state === "empty" ? "empty" : "ready"
+    : "loading");
+  const [data, setData] = useState<AccountSettingsResponse | null>(() => accountQuery.data ?? null);
+  const [nickname, setNickname] = useState(() => accountQuery.data?.profile?.nickname ?? "");
   const [nicknameError, setNicknameError] = useState(false);
   const [savingProfile, setSavingProfile] = useState(false);
   const [profileSaved, setProfileSaved] = useState(false);
@@ -131,35 +146,27 @@ export function AccountSettings({ locale, validateNickname, validatePassword, fo
   const [deletingAccount, setDeletingAccount] = useState(false);
   const [requiresPassword, setRequiresPassword] = useState(true);
 
-  const load = useCallback(async () => {
+  async function load() {
     setState("loading");
-    try {
-      const response = await fetch(`/api/consumer/account?locale=${locale}`, {
-        cache: "no-store",
-        credentials: "same-origin",
-      });
-      const payload = await readJson(response);
-      if (!response.ok) throw errorFromResponse(response.status, payload);
-      const parsed = AccountSettingsResponseSchema.safeParse(payload);
-      if (!parsed.success) throw new Error("The account settings response is malformed.");
-      setData(parsed.data);
-      setNickname(parsed.data.profile?.nickname ?? "");
-      setState(parsed.data.state === "empty" ? "empty" : "ready");
-    } catch (caught) {
-      const error = caught instanceof Error ? caught as RequestError : new Error("The account settings request failed.");
-      setState(requestErrorState(error));
+    const result = await accountQuery.refetch();
+    if (result.data) {
+      setData(result.data);
+      setNickname(result.data.profile?.nickname ?? "");
+      setState(result.data.state === "empty" ? "empty" : "ready");
+    } else if (result.error) {
+      setState(requestErrorState(result.error as RequestError));
     }
-  }, [locale]);
+  }
 
   useEffect(() => {
-    let active = true;
-    void Promise.resolve().then(() => {
-      if (active) void load();
-    });
-    return () => {
-      active = false;
-    };
-  }, [load]);
+    if (accountQuery.data) {
+      setData(accountQuery.data);
+      setNickname(accountQuery.data.profile?.nickname ?? "");
+      setState(accountQuery.data.state === "empty" ? "empty" : "ready");
+    } else if (accountQuery.isError) {
+      setState(requestErrorState(accountQuery.error as RequestError));
+    }
+  }, [accountQuery.data, accountQuery.error, accountQuery.isError]);
 
   useEffect(() => {
     let active = true;
@@ -231,17 +238,20 @@ export function AccountSettings({ locale, validateNickname, validatePassword, fo
     setSavingProfile(true);
     try {
       const body = AccountProfileUpdateRequestSchema.parse({ nickname });
-      const response = await fetch("/api/consumer/account", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        credentials: "same-origin",
-        body: JSON.stringify(body),
+      const response = await runAccountMutation({
+        url: "/api/consumer/account",
+        init: {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          credentials: "same-origin",
+          body: JSON.stringify(body),
+        },
       });
-      const payload = await readJson(response);
-      if (!response.ok) throw errorFromResponse(response.status, payload);
-      const parsed = AccountSettingsResponseSchema.safeParse(payload);
+      if (!response.ok) throw errorFromResponse(response.status, response.body);
+      const parsed = AccountSettingsResponseSchema.safeParse(response.body);
       if (!parsed.success) throw new Error("The account settings response is malformed.");
       setData(parsed.data);
+      queryClient.setQueryData(accountQueryKey, parsed.data);
       setNickname(parsed.data.profile?.nickname ?? nickname.trim());
       setProfileSaved(true);
     } catch (caught) {
@@ -260,16 +270,21 @@ export function AccountSettings({ locale, validateNickname, validatePassword, fo
     try {
       const form = new FormData();
       form.set("avatar", avatarFile);
-      const response = await fetch("/api/consumer/account/avatar", {
-        method: "POST",
-        credentials: "same-origin",
-        body: form,
+      const response = await runAccountMutation({
+        url: "/api/consumer/account/avatar",
+        init: {
+          method: "POST",
+          credentials: "same-origin",
+          body: form,
+        },
       });
-      const payload = await readJson(response);
-      if (!response.ok) throw errorFromResponse(response.status, payload);
-      const parsed = AccountAvatarResponseSchema.safeParse(payload);
+      if (!response.ok) throw errorFromResponse(response.status, response.body);
+      const parsed = AccountAvatarResponseSchema.safeParse(response.body);
       if (!parsed.success) throw new Error("The avatar response is malformed.");
       setData((current) => current?.profile
+        ? { ...current, profile: { ...current.profile, avatarUrl: parsed.data.avatarUrl } }
+        : current);
+      queryClient.setQueryData<AccountSettingsResponse>(accountQueryKey, (current) => current?.profile
         ? { ...current, profile: { ...current.profile, avatarUrl: parsed.data.avatarUrl } }
         : current);
       setAvatarFile(null);
@@ -344,19 +359,21 @@ export function AccountSettings({ locale, validateNickname, validatePassword, fo
     setDeletingAccount(true);
     try {
       const fixture = fixtureFromCookie();
-      const response = await fetch("/api/consumer/account/deletion", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        credentials: "same-origin",
-        body: JSON.stringify({
-          confirmation: true,
-          confirmationText: expected,
-          ...(requiresPassword ? { currentPassword: deletePassword } : {}),
-        }),
+      const response = await runAccountMutation({
+        url: "/api/consumer/account/deletion",
+        init: {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          credentials: "same-origin",
+          body: JSON.stringify({
+            confirmation: true,
+            confirmationText: expected,
+            ...(requiresPassword ? { currentPassword: deletePassword } : {}),
+          }),
+        },
       });
-      const payload = await readJson(response);
-      if (!response.ok) throw errorFromResponse(response.status, payload);
-      const parsed = DeleteAccountResultSchema.safeParse(payload);
+      if (!response.ok) throw errorFromResponse(response.status, response.body);
+      const parsed = DeleteAccountResultSchema.safeParse(response.body);
       if (!parsed.success) throw new Error("The account deletion response is malformed.");
       if (!fixture?.startsWith("account-deletion-")) {
         try {
@@ -393,7 +410,55 @@ export function AccountSettings({ locale, validateNickname, validatePassword, fo
   const visibleAvatar = avatarPreview ?? profile?.avatarUrl ?? null;
 
   if (state === "loading") {
-    return <div data-testid="account-settings" data-account-state="loading"><ConsumerCard><ConsumerLoadingState label={t("loading")} /></ConsumerCard></div>;
+    return (
+      <div className="grid gap-6" data-testid="account-settings" data-account-state="loading" aria-busy="true">
+        <span className="sr-only" role="status">{t("loading")}</span>
+        <ConsumerCard>
+          <div className="flex flex-col gap-6 sm:flex-row sm:items-start">
+            <div className="grid gap-3 sm:w-40 sm:justify-items-center">
+              <AccountSkeletonBlock className="size-24 rounded-full" />
+              <button type="button" disabled className="min-h-11 text-center text-sm font-semibold text-[var(--blab-color-primary)] disabled:opacity-80">{t("avatarChoose")}</button>
+            </div>
+            <div className="min-w-0 flex-1">
+              <h2 className="text-xl font-semibold">{t("profileTitle")}</h2>
+              <p className="mt-2 text-sm leading-6 text-[var(--blab-text-tertiary)]">{t("profileDescription")}</p>
+              <div className="mt-5 grid gap-4">
+                {[t("nickname"), t("email")].map((label) => (
+                  <div key={label}><p className="mb-2 text-sm font-medium">{label}</p><AccountSkeletonBlock className="h-12 w-full rounded-xl" /></div>
+                ))}
+              </div>
+              <div className="mt-4 flex flex-wrap gap-3">
+                <ConsumerButton type="button" variant="primary" text={t("save")} disabled />
+                <ConsumerButton type="button" variant="secondary" text={t("cancel")} disabled />
+              </div>
+            </div>
+          </div>
+        </ConsumerCard>
+
+        <ConsumerCard>
+          <h2 className="text-xl font-semibold">{t("preferencesTitle")}</h2>
+          <div className="mt-5 grid gap-6 sm:grid-cols-2">
+            <div><h3 className="font-semibold">{t("theme")}</h3><p className="mt-1 text-sm leading-6 text-[var(--blab-text-tertiary)]">{t("themeDescription")}</p><div className="mt-3 flex flex-wrap gap-2">{(["themeSystem", "themeLight", "themeDark"] as const).map((key) => <button key={key} type="button" disabled className="min-h-11 rounded-xl border border-[var(--blab-glass-border)] px-3 text-sm font-semibold disabled:opacity-80">{t(key)}</button>)}</div></div>
+            <div><h3 className="font-semibold">{t("language")}</h3><p className="mt-1 text-sm leading-6 text-[var(--blab-text-tertiary)]">{t("languageDescription")}</p><div className="mt-3 flex flex-wrap gap-2">{(["languageKo", "languageEn"] as const).map((key) => <button key={key} type="button" disabled className="min-h-11 rounded-xl border border-[var(--blab-glass-border)] px-3 text-sm font-semibold disabled:opacity-80">{t(key)}</button>)}</div></div>
+          </div>
+        </ConsumerCard>
+
+        <ConsumerCard><div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"><div><h2 className="text-xl font-semibold">{t("securityTitle")}</h2><p className="mt-1 text-sm text-[var(--blab-text-tertiary)]">{t("password")}</p></div><ConsumerButton type="button" variant="secondary" text={t("changePassword")} disabled /></div></ConsumerCard>
+
+        <ConsumerCard>
+          <h2 className="text-xl font-semibold">{t("legalTitle")}</h2>
+          <div className="mt-4 grid gap-3 sm:grid-cols-2">{(["terms", "privacy", "aiConsent", "announcements", "notifications"] as const).map((key) => <div key={key} className="rounded-xl border border-[var(--blab-glass-border)] px-4 py-3 text-sm font-semibold">{t(key)}</div>)}</div>
+        </ConsumerCard>
+
+        <ConsumerCard>
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"><div><h2 className="text-xl font-semibold">{t("subscriptionTitle")}</h2><p className="mt-1 text-sm leading-6 text-[var(--blab-text-tertiary)]">{t("subscriptionDescription")}</p></div><span className="rounded-full border border-[var(--blab-glass-border)] px-3 py-2 text-sm font-semibold">{t("subscriptionStatus")} · {t("subscriptionDisabled")}</span></div>
+          <button type="button" disabled className="mt-4 min-h-11 rounded-xl border border-[var(--blab-glass-border)] px-4 text-sm font-semibold disabled:opacity-80">{t("subscriptionOpen")}</button>
+        </ConsumerCard>
+
+        <ConsumerCard><div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between"><div><h2 className="text-xl font-semibold text-rose-200">{t("deleteTitle")}</h2><p className="mt-2 max-w-2xl text-sm leading-6 text-[var(--blab-text-tertiary)]">{t("deleteDescription")}</p></div><ConsumerButton type="button" variant="secondary" text={t("deleteOpen")} disabled /></div></ConsumerCard>
+        {footerSlot}
+      </div>
+    );
   }
 
   if (state !== "ready" && state !== "empty") {

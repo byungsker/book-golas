@@ -16,9 +16,7 @@ import { getConsumerRouteFixture } from "@/shared/config";
 import { getBook, updateBook } from "@/entities/book/index.server";
 import {
   conflictError,
-  historyUnavailableError,
   notFoundError,
-  offlineError,
   unauthorizedError,
   unavailableError,
   validationError,
@@ -82,7 +80,6 @@ function actionError(code: UpdateReadingProgressResult extends infer Result
   if (code === "unauthenticated") return unauthorizedError();
   if (code === "not_found") return notFoundError();
   if (code === "conflict") return conflictError();
-  if (code === "history_unavailable") return historyUnavailableError();
   if (code === "unavailable") return unavailableError();
   return unavailableError();
 }
@@ -170,19 +167,16 @@ export async function POST(request: NextRequest) {
   const result = await updateReadingProgress(input);
   if (!result.ok) return privateError(actionError(result.code));
 
-  const history = await fetchOwnedProgressHistory(input.bookId);
-  if (history.code !== "ok") {
-    if (history.code === "unauthenticated") return privateError(unauthorizedError());
-    if (history.code === "not_found") return privateError(notFoundError());
-    if (history.code === "unavailable") return privateError(historyUnavailableError());
-    return privateError(offlineError());
-  }
+  const history = await fetchOwnedProgressHistory(input.bookId).catch(() => null);
+  const historyAvailable = history?.code === "ok";
+  const historyRecorded = input.currentPage <= input.expectedCurrentPage || result.historyRecorded;
 
   refreshPaths(paths);
   return privateJson({
     kind: "updated",
     book: result.book,
-    history: history.history,
+    ...(historyAvailable && history ? { history: history.history } : {}),
+    historyState: historyAvailable && historyRecorded ? "ready" : "error",
     historyRecorded: result.historyRecorded,
     duplicate: false,
     invalidatedPaths: paths,

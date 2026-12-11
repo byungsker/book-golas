@@ -10,6 +10,7 @@ export {
 } from "./model/charts-goals-fixtures";
 export {
   ChartsGoalsMutationRequestSchema,
+  ReadingAnalyticsRequestSchema,
   MAX_READING_ANALYTICS_INSIGHTS,
   ReadingAnalyticsInsightSuccessSchema,
   ReadingAnalyticsInsightsSchema,
