@@ -19,7 +19,6 @@ import {
   ConsumerCard,
   ConsumerEmptyState,
   ConsumerErrorState,
-  ConsumerLoadingState,
   ConsumerTextField,
 } from "@/shared/ui";
 import {
@@ -43,6 +42,10 @@ type AccountClientState = "loading" | "ready" | "empty" | "error" | "unauthorize
 type ThemeChoice = "system" | "light" | "dark";
 
 type RequestError = Error & { code?: string };
+
+function AccountSkeletonBlock({ className }: { className: string }) {
+  return <div aria-hidden="true" className={`animate-pulse rounded bg-[var(--blab-glass-fill)] motion-reduce:animate-none ${className}`} />;
+}
 
 export type AccountSettingsProps = {
   locale: ConsumerLocale;
@@ -113,9 +116,11 @@ export function AccountSettings({ locale, validateNickname, validatePassword, fo
     },
   });
   const { mutateAsync: runAccountMutation } = useConsumerMutation();
-  const [state, setState] = useState<AccountClientState>("loading");
-  const [data, setData] = useState<AccountSettingsResponse | null>(null);
-  const [nickname, setNickname] = useState("");
+  const [state, setState] = useState<AccountClientState>(() => accountQuery.data
+    ? accountQuery.data.state === "empty" ? "empty" : "ready"
+    : "loading");
+  const [data, setData] = useState<AccountSettingsResponse | null>(() => accountQuery.data ?? null);
+  const [nickname, setNickname] = useState(() => accountQuery.data?.profile?.nickname ?? "");
   const [nicknameError, setNicknameError] = useState(false);
   const [savingProfile, setSavingProfile] = useState(false);
   const [profileSaved, setProfileSaved] = useState(false);
@@ -405,7 +410,55 @@ export function AccountSettings({ locale, validateNickname, validatePassword, fo
   const visibleAvatar = avatarPreview ?? profile?.avatarUrl ?? null;
 
   if (state === "loading") {
-    return <div data-testid="account-settings" data-account-state="loading"><ConsumerCard><ConsumerLoadingState label={t("loading")} /></ConsumerCard></div>;
+    return (
+      <div className="grid gap-6" data-testid="account-settings" data-account-state="loading" aria-busy="true">
+        <span className="sr-only" role="status">{t("loading")}</span>
+        <ConsumerCard>
+          <div className="flex flex-col gap-6 sm:flex-row sm:items-start">
+            <div className="grid gap-3 sm:w-40 sm:justify-items-center">
+              <AccountSkeletonBlock className="size-24 rounded-full" />
+              <button type="button" disabled className="min-h-11 text-center text-sm font-semibold text-[var(--blab-color-primary)] disabled:opacity-80">{t("avatarChoose")}</button>
+            </div>
+            <div className="min-w-0 flex-1">
+              <h2 className="text-xl font-semibold">{t("profileTitle")}</h2>
+              <p className="mt-2 text-sm leading-6 text-[var(--blab-text-tertiary)]">{t("profileDescription")}</p>
+              <div className="mt-5 grid gap-4">
+                {[t("nickname"), t("email")].map((label) => (
+                  <div key={label}><p className="mb-2 text-sm font-medium">{label}</p><AccountSkeletonBlock className="h-12 w-full rounded-xl" /></div>
+                ))}
+              </div>
+              <div className="mt-4 flex flex-wrap gap-3">
+                <ConsumerButton type="button" variant="primary" text={t("save")} disabled />
+                <ConsumerButton type="button" variant="secondary" text={t("cancel")} disabled />
+              </div>
+            </div>
+          </div>
+        </ConsumerCard>
+
+        <ConsumerCard>
+          <h2 className="text-xl font-semibold">{t("preferencesTitle")}</h2>
+          <div className="mt-5 grid gap-6 sm:grid-cols-2">
+            <div><h3 className="font-semibold">{t("theme")}</h3><p className="mt-1 text-sm leading-6 text-[var(--blab-text-tertiary)]">{t("themeDescription")}</p><div className="mt-3 flex flex-wrap gap-2">{(["themeSystem", "themeLight", "themeDark"] as const).map((key) => <button key={key} type="button" disabled className="min-h-11 rounded-xl border border-[var(--blab-glass-border)] px-3 text-sm font-semibold disabled:opacity-80">{t(key)}</button>)}</div></div>
+            <div><h3 className="font-semibold">{t("language")}</h3><p className="mt-1 text-sm leading-6 text-[var(--blab-text-tertiary)]">{t("languageDescription")}</p><div className="mt-3 flex flex-wrap gap-2">{(["languageKo", "languageEn"] as const).map((key) => <button key={key} type="button" disabled className="min-h-11 rounded-xl border border-[var(--blab-glass-border)] px-3 text-sm font-semibold disabled:opacity-80">{t(key)}</button>)}</div></div>
+          </div>
+        </ConsumerCard>
+
+        <ConsumerCard><div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"><div><h2 className="text-xl font-semibold">{t("securityTitle")}</h2><p className="mt-1 text-sm text-[var(--blab-text-tertiary)]">{t("password")}</p></div><ConsumerButton type="button" variant="secondary" text={t("changePassword")} disabled /></div></ConsumerCard>
+
+        <ConsumerCard>
+          <h2 className="text-xl font-semibold">{t("legalTitle")}</h2>
+          <div className="mt-4 grid gap-3 sm:grid-cols-2">{(["terms", "privacy", "aiConsent", "announcements", "notifications"] as const).map((key) => <div key={key} className="rounded-xl border border-[var(--blab-glass-border)] px-4 py-3 text-sm font-semibold">{t(key)}</div>)}</div>
+        </ConsumerCard>
+
+        <ConsumerCard>
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"><div><h2 className="text-xl font-semibold">{t("subscriptionTitle")}</h2><p className="mt-1 text-sm leading-6 text-[var(--blab-text-tertiary)]">{t("subscriptionDescription")}</p></div><span className="rounded-full border border-[var(--blab-glass-border)] px-3 py-2 text-sm font-semibold">{t("subscriptionStatus")} · {t("subscriptionDisabled")}</span></div>
+          <button type="button" disabled className="mt-4 min-h-11 rounded-xl border border-[var(--blab-glass-border)] px-4 text-sm font-semibold disabled:opacity-80">{t("subscriptionOpen")}</button>
+        </ConsumerCard>
+
+        <ConsumerCard><div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between"><div><h2 className="text-xl font-semibold text-rose-200">{t("deleteTitle")}</h2><p className="mt-2 max-w-2xl text-sm leading-6 text-[var(--blab-text-tertiary)]">{t("deleteDescription")}</p></div><ConsumerButton type="button" variant="secondary" text={t("deleteOpen")} disabled /></div></ConsumerCard>
+        {footerSlot}
+      </div>
+    );
   }
 
   if (state !== "ready" && state !== "empty") {

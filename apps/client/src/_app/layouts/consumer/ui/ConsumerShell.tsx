@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   BarChart3,
   BookOpen,
@@ -52,7 +52,18 @@ export function ConsumerShell({
   const searchParams = useSearchParams();
   const [searchOpen, setSearchOpen] = useState(false);
   const searchReturnFocusRef = useRef<HTMLButtonElement | null>(null);
+  const prefetchedRoutesRef = useRef(new Set<string>());
   const activeTab = getActiveConsumerTab(pathname);
+
+  useEffect(() => {
+    if (!activeTab || window.matchMedia("(min-width: 1024px)").matches) return;
+    consumerShellTabs.filter((tab) => tab.id !== activeTab).forEach((tab) => {
+      const target = `/${locale}${tab.path}`;
+      if (prefetchedRoutesRef.current.has(target)) return;
+      prefetchedRoutesRef.current.add(target);
+      router.prefetch(target);
+    });
+  }, [activeTab, locale, router]);
 
   if (!activeTab) return children;
 
@@ -123,6 +134,8 @@ export function ConsumerShell({
                 key={tab.id}
                 href={`/${locale}${tab.path}`}
                 aria-current={selected ? "page" : undefined}
+                onPointerEnter={() => router.prefetch(`/${locale}${tab.path}`)}
+                onFocus={() => router.prefetch(`/${locale}${tab.path}`)}
                 onClick={(event) => {
                   if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
                   event.preventDefault();
