@@ -191,7 +191,7 @@ export function ReadingAnalyticsView({
 
   useEffect(() => setTab(initialTab), [initialTab]);
 
-  if (!queryData && statsQuery.isPending) return <StatsLoading />;
+  if (!queryData && statsQuery.isPending) return <StatsLoading locale={locale} request={request} initialTab={initialTab} />;
 
   if (!queryData) {
     const errorCode = statsQuery.error instanceof ConsumerApiQueryError
@@ -436,7 +436,7 @@ export function ReadingAnalyticsView({
           </div>
           <div className="flex flex-wrap gap-2">
             <button type="button" onClick={() => { setGoalInput(String(data.goal.targetBooks || 24)); setGoalOpen(true); }} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[var(--blab-glass-border)] px-4 py-2 text-sm font-semibold text-[var(--blab-text-secondary)] hover:bg-[var(--blab-glass-fill)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--blab-color-primary)]" data-testid="stats-goal-open">
-              <Target aria-hidden="true" size={17} />{data.goal.targetBooks > 0 ? t("stats.goal.edit") : t("stats.goal.set")}
+              <Target aria-hidden="true" size={17} />{t("stats.goal.set")}
             </button>
             <button type="button" onClick={shareStats} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[var(--blab-color-primary)] px-4 py-2 text-sm font-semibold text-white hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--blab-color-primary)]" data-testid="stats-share-button">
               <Share2 aria-hidden="true" size={17} />{t("stats.share")}
@@ -505,7 +505,7 @@ export function ReadingAnalyticsView({
           <article className="mt-4 rounded-[var(--blab-radius-card)] border border-[var(--blab-glass-border)] bg-[var(--blab-surface-card)] p-5 sm:p-6" data-testid="stats-goal-card">
             <div className="flex flex-wrap items-start justify-between gap-4">
               <div className="flex items-start gap-3"><span className="grid h-11 w-11 place-items-center rounded-2xl bg-[var(--blab-color-primary)]/10 text-[var(--blab-color-primary)]"><Flag aria-hidden="true" size={22} /></span><div><p className="text-sm font-medium text-[var(--blab-color-primary)]">{data.goal.year}</p><h2 className="mt-1 text-xl font-semibold">{t("stats.goal.title")}</h2></div></div>
-              <button type="button" onClick={() => { setGoalInput(String(data.goal.targetBooks || 24)); setGoalOpen(true); }} className="min-h-11 rounded-xl border border-[var(--blab-glass-border)] px-4 py-2 text-sm font-semibold hover:bg-[var(--blab-glass-fill)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--blab-color-primary)]" data-testid="stats-goal-edit">{data.goal.targetBooks > 0 ? t("stats.goal.edit") : t("stats.goal.set")}</button>
+              <button type="button" onClick={() => { setGoalInput(String(data.goal.targetBooks || 24)); setGoalOpen(true); }} className="min-h-11 rounded-xl border border-[var(--blab-glass-border)] px-4 py-2 text-sm font-semibold hover:bg-[var(--blab-glass-fill)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--blab-color-primary)]" data-testid="stats-goal-edit">{t("stats.goal.set")}</button>
             </div>
             <div className="mt-6 grid gap-4 sm:grid-cols-3">
               <div><p className="text-xs text-[var(--blab-text-tertiary)]">{t("stats.goal.completed")}</p><p className="mt-1 text-2xl font-bold" data-testid="stats-goal-completed">{data.goal.completedBooks} / {data.goal.targetBooks}</p></div>

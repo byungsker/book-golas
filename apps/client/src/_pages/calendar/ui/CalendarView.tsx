@@ -45,7 +45,6 @@ import {
   SelectValue,
 } from "@/shared/ui/primitives";
 import { ConsumerCard, ConsumerErrorState } from "@/shared/ui";
-import CalendarLoading from "./CalendarLoading";
 
 function monthValue(year: number, month: number): string {
   return `${String(year).padStart(4, "0")}-${String(month).padStart(2, "0")}`;
@@ -384,8 +383,8 @@ export function CalendarView({
   }
 
   const queryError = selectionQuery.error as { code?: string } | null;
-  if (!data && selectionQuery.isPending) return <CalendarLoading />;
-  if (!data) {
+  const isInitialLoading = !data && selectionQuery.isPending;
+  if (!data && !isInitialLoading) {
     const errorMessage = queryError?.code === "offline"
       ? t("calendar.errors.offline")
       : queryError?.code === "consent_required"
@@ -411,12 +410,13 @@ export function CalendarView({
     <main
       className="bookgolas-consumer-page min-h-[70dvh] bg-[var(--blab-surface-scaffold)] px-4 py-8 text-[var(--blab-text-primary)] sm:px-6 lg:px-8 lg:py-12"
       data-testid="calendar-page"
-      data-route-state={selectionQuery.isError && !data ? "error" : "ready"}
+      data-route-state={isInitialLoading ? "pending" : selectionQuery.isError && !data ? "error" : "ready"}
       data-calendar-filter={selection.filter}
-      data-calendar-timezone={data.timeZone}
-      aria-busy={selectionQuery.isPending}
+      data-calendar-timezone={data?.timeZone ?? CALENDAR_TIME_ZONE}
+      aria-busy={isInitialLoading}
     >
       <div className="mx-auto max-w-6xl">
+        {isInitialLoading ? <span className="sr-only" role="status">{t("calendar.loading")}</span> : null}
         <header className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between" data-testid="calendar-header">
           <div>
             <p className="flex items-center gap-2 text-sm font-medium text-[var(--blab-color-primary)]"><CalendarDays aria-hidden="true" size={17} />{t("calendar.eyebrow")}</p>
@@ -425,7 +425,7 @@ export function CalendarView({
           </div>
           <div className="rounded-2xl border border-[var(--blab-glass-border)] bg-[var(--blab-surface-card)] px-4 py-3 text-sm text-[var(--blab-text-secondary)]" data-testid="calendar-timezone">
             <span className="block text-xs uppercase tracking-[0.16em] text-[var(--blab-text-tertiary)]">{t("calendar.timezoneLabel")}</span>
-            <strong className="mt-1 block text-[var(--blab-text-primary)]">{data.timeZone ?? CALENDAR_TIME_ZONE}</strong>
+            <strong className="mt-1 block text-[var(--blab-text-primary)]">{data?.timeZone ?? CALENDAR_TIME_ZONE}</strong>
           </div>
         </header>
 
@@ -538,9 +538,9 @@ export function CalendarView({
                     t={t}
                   />
                 ) : (
-                  <div key={day} className="min-h-16 animate-pulse rounded-xl border border-[var(--blab-glass-border)] bg-[var(--blab-surface-card)] p-2 sm:min-h-28 sm:rounded-2xl" aria-hidden="true">
-                    <span className="block h-4 w-5 rounded bg-[var(--blab-glass-fill)]" />
-                    <span className="mt-4 hidden h-8 rounded-lg bg-[var(--blab-glass-fill)] sm:block" />
+                  <div key={day} className={`min-h-16 rounded-xl border border-[var(--blab-glass-border)] bg-[var(--blab-surface-card)] p-2 sm:min-h-28 sm:rounded-2xl ${!day.startsWith(`${currentMonth}-`) ? "opacity-45" : ""}`} aria-hidden="true" data-testid="calendar-loading-cell">
+                    <span className={`text-sm font-semibold ${day === today ? "text-[var(--blab-color-primary)]" : "text-[var(--blab-text-primary)]"}`}>{Number(day.slice(-2))}</span>
+                    <span className="mt-4 hidden h-8 animate-pulse rounded-lg bg-[var(--blab-glass-fill)] motion-reduce:animate-none sm:block" />
                   </div>
                 ))}
               </div>

@@ -247,6 +247,41 @@ export function LibraryView({
     return <RecallClient locale={locale} onClose={() => selectTab("reading")} />;
   }
 
+  function renderLoadingSkeleton() {
+    if (activeTab === "records") {
+      return (
+        <div className="grid gap-4" data-testid="library-loading" aria-busy="true">
+          <span className="sr-only" role="status">{t("library.loading")}</span>
+          {Array.from({ length: 3 }, (_, index) => (
+            <section key={index} aria-hidden="true" className="rounded-[var(--blab-radius-card)] border border-[var(--blab-glass-border)] bg-[var(--blab-surface-card)] p-4">
+              <div className="flex items-center justify-between gap-3">
+                <div className="min-w-0 flex-1"><div className="h-5 w-2/3 animate-pulse rounded bg-[var(--blab-glass-fill)] motion-reduce:animate-none" /><div className="mt-2 h-3 w-20 animate-pulse rounded bg-[var(--blab-glass-fill)] motion-reduce:animate-none" /></div>
+                <div className="h-5 w-5 animate-pulse rounded bg-[var(--blab-glass-fill)] motion-reduce:animate-none" />
+              </div>
+              <div className="mt-4 grid gap-2">{Array.from({ length: 2 }, (__, row) => <div key={row} className="flex min-h-14 items-start gap-3 rounded-xl bg-[var(--blab-glass-fill)] p-3"><span className="mt-0.5 h-4 w-4 animate-pulse rounded bg-[var(--blab-surface-card)] motion-reduce:animate-none" /><span className="min-w-0 flex-1"><span className="block h-4 w-full animate-pulse rounded bg-[var(--blab-surface-card)] motion-reduce:animate-none" /><span className="mt-2 block h-3 w-24 animate-pulse rounded bg-[var(--blab-surface-card)] motion-reduce:animate-none" /></span></div>)}</div>
+            </section>
+          ))}
+        </div>
+      );
+    }
+
+    return (
+      <div className="grid gap-4 md:grid-cols-2" data-testid="library-loading" aria-busy="true">
+        <span className="sr-only" role="status">{t("library.loading")}</span>
+        {Array.from({ length: 4 }, (_, index) => (
+          <article key={index} aria-hidden="true" className="flex gap-4 rounded-[var(--blab-radius-card)] border border-[var(--blab-glass-border)] bg-[var(--blab-surface-card)] p-5">
+            <div className="h-28 w-[4.5rem] shrink-0 animate-pulse rounded-xl bg-[var(--blab-glass-fill)] motion-reduce:animate-none" />
+            <div className="min-w-0 flex-1">
+              <div className="flex items-start justify-between gap-4"><div className="min-w-0 flex-1"><div className="h-5 w-4/5 animate-pulse rounded bg-[var(--blab-glass-fill)] motion-reduce:animate-none" /><div className="mt-2 h-4 w-2/5 animate-pulse rounded bg-[var(--blab-glass-fill)] motion-reduce:animate-none" /></div><div className="h-5 w-5 animate-pulse rounded bg-[var(--blab-glass-fill)] motion-reduce:animate-none" /></div>
+              <div className="mt-5 flex items-center justify-between gap-3"><div className="h-6 w-16 animate-pulse rounded-full bg-[var(--blab-glass-fill)] motion-reduce:animate-none" /><div className="h-3 w-20 animate-pulse rounded bg-[var(--blab-glass-fill)] motion-reduce:animate-none" /></div>
+              <div className="mt-4 h-3 w-full animate-pulse rounded bg-[var(--blab-glass-fill)] motion-reduce:animate-none" />
+            </div>
+          </article>
+        ))}
+      </div>
+    );
+  }
+
   function renderError(error: Extract<LoadState, { phase: "error" }>) {
     if (error.code === "unauthorized") {
       return <div data-testid="library-unauthorized"><ConsumerNotice tone="error" title={t("library.unauthorized.title")} description={t("library.unauthorized.description")} action={<Link href={`/${locale}/auth/sign-in`} className="inline-flex min-h-11 items-center rounded-xl bg-[var(--blab-color-primary)] px-4 py-2 text-sm font-semibold text-white">{t("library.unauthorized.action")}</Link>} /></div>;
@@ -264,7 +299,7 @@ export function LibraryView({
     if (activeTab === "recall") return renderRecall();
     if (loadState.phase === "error") return renderError(loadState);
     if (loadState.phase === "loading" && payload.books.length === 0 && payload.records.length === 0 && !payload.recall) {
-      return <div data-testid="library-loading" className="grid gap-4 md:grid-cols-2" aria-label={t("library.loading")}>{Array.from({ length: 4 }, (_, index) => <div key={index} className="h-36 animate-pulse rounded-[var(--blab-radius-card)] border border-[var(--blab-glass-border)] bg-[var(--blab-surface-card)]" />)}</div>;
+      return renderLoadingSkeleton();
     }
     if (activeTab === "records") {
       if (payload.records.length === 0 && loadState.phase === "ready") return <div data-testid="library-empty"><ConsumerNotice title={t("library.empty.recordsTitle")} description={t("library.empty.recordsDescription")} /></div>;
@@ -286,7 +321,7 @@ export function LibraryView({
           </div>
           <div className="mt-8 grid gap-6">
             <div role="tablist" aria-label={t("library.tabs.label")} data-testid="library-tabs" className="grid grid-cols-3 gap-2 rounded-2xl border border-[var(--blab-glass-border)] bg-[var(--blab-surface-card)] p-2">
-              {(["reading", "review", "records"] as const).map((tab) => <button key={tab} type="button" role="tab" aria-selected={activeTab === tab} data-testid={`library-tab-${tab}`} onClick={() => selectTab(tab)} className={`min-h-11 rounded-xl px-3 py-2 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--blab-color-primary)] ${activeTab === tab ? "bg-[var(--blab-color-primary)] text-white" : "text-[var(--blab-text-secondary)] hover:bg-[var(--blab-glass-fill)]"}`}>{tabLabels[tab]} ({payload.counts[tab]})</button>)}
+              {(["reading", "review", "records"] as const).map((tab) => <button key={tab} type="button" role="tab" aria-selected={activeTab === tab} data-testid={`library-tab-${tab}`} onClick={() => selectTab(tab)} className={`min-h-11 rounded-xl px-3 py-2 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--blab-color-primary)] ${activeTab === tab ? "bg-[var(--blab-color-primary)] text-white" : "text-[var(--blab-text-secondary)] hover:bg-[var(--blab-glass-fill)]"}`}>{tabLabels[tab]} {loadState.phase === "loading" ? <span aria-hidden="true" className="ml-1 inline-block h-3 w-5 animate-pulse rounded bg-current/25 align-middle motion-reduce:animate-none" data-testid={`library-tab-${tab}-count-skeleton`} /> : `(${payload.counts[tab]})`}</button>)}
             </div>
             {activeTab === "records" ? <div data-testid="library-record-filters" className="flex flex-wrap gap-2">{([null, "highlight", "note", "photo_ocr"] as const).map((type) => <button key={type ?? "all"} type="button" data-testid={`library-record-filter-${type ?? "all"}`} onClick={() => setRecordType(type)} aria-pressed={recordType === type} className={`min-h-11 rounded-full border px-4 text-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--blab-color-primary)] ${recordType === type ? "border-[var(--blab-color-primary)] bg-[var(--blab-color-primary)] text-white" : "border-[var(--blab-glass-border)] hover:bg-[var(--blab-glass-fill)]"}`}>{type === null ? t("library.records.all") : t(`library.records.${type}`)}</button>)}</div> : <div className="relative"><Search aria-hidden="true" size={18} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[var(--blab-text-tertiary)]" /><label className="sr-only" htmlFor="library-search">{t("library.searchLabel")}</label><input id="library-search" data-testid="library-search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder={t("library.searchPlaceholder")} className="min-h-12 w-full rounded-2xl border border-[var(--blab-glass-border)] bg-[var(--blab-surface-card)] pl-11 pr-4 text-sm outline-none focus:border-[var(--blab-color-primary)] focus:ring-2 focus:ring-[var(--blab-color-primary)]" /></div>}
             <div data-testid="library-content" aria-busy={loadState.phase === "loading" || loadState.phase === "loading-more"}>{renderMainContent()}</div>

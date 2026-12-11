@@ -59,14 +59,17 @@ test("reading-books-selection renders five native status tabs, cards, progress, 
   await expect(page.getByText("삭제된 비공개 fixture", { exact: false })).toHaveCount(0);
 });
 
-test("loading skeleton precedes the resolved reading list", async ({ context, page }) => {
+test("loading skeleton preserves fixed home controls until the reading list resolves", async ({ context, page }) => {
   await setFixture(context, "pending");
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/en/stats", { waitUntil: "networkidle" });
   await page.getByTestId("consumer-desktop-navigation").getByRole("link", { name: "Home" }).click();
   await expect(page.getByTestId("home-book-list-skeleton")).toBeVisible();
   await expect(page.getByTestId("home-book-list")).toBeVisible();
-  await expect(page.getByTestId("home-book-list-empty-reading")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Keep every page in view" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Add a book", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Refresh", exact: true })).toHaveCount(0);
+  await expect(page.getByTestId("home-book-list-empty-reading")).toHaveCount(0);
 });
 
 test("empty status surfaces stay distinct and keep the add-entry action", async ({ context, page }) => {

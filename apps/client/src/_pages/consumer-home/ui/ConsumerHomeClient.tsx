@@ -10,7 +10,6 @@ import { HomeBookList } from "@/widgets/home-book-list";
 import type { ConsumerBook } from "@/entities/book";
 import type { AppLocale } from "@/shared/config";
 import type { HomeBookListView } from "@/widgets/home-book-list";
-import ConsumerHomeLoading from "./ConsumerHomeLoading";
 
 type HomeResponse = { books: ConsumerBook[] };
 
@@ -24,7 +23,7 @@ export function ConsumerHomeClient({ locale, view }: { locale: AppLocale; view: 
     ),
   });
 
-  if (homeQuery.isPending && !homeQuery.data) return <ConsumerHomeLoading />;
+  const isInitialLoading = homeQuery.isPending && !homeQuery.data;
 
   if (homeQuery.isError && !homeQuery.data) {
     const expired = homeQuery.error instanceof ConsumerApiQueryError && homeQuery.error.status === 401;
@@ -50,9 +49,9 @@ export function ConsumerHomeClient({ locale, view }: { locale: AppLocale; view: 
   return (
     <div
       className="bookgolas-consumer-page min-h-screen bg-[var(--blab-surface-scaffold)] text-[var(--blab-text-primary)]"
-      data-route-state={unavailable ? "error" : "ready"}
+      data-route-state={isInitialLoading ? "pending" : unavailable ? "error" : "ready"}
       data-testid="home-book-list"
-      aria-busy={homeQuery.isFetching}
+      aria-busy={isInitialLoading}
     >
       <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8 lg:py-12">
         <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
@@ -62,7 +61,6 @@ export function ConsumerHomeClient({ locale, view }: { locale: AppLocale; view: 
             <p className="mt-3 max-w-xl text-sm leading-6 text-[var(--blab-text-tertiary)]">{t("home.description")}</p>
           </div>
           <div className="flex flex-wrap gap-3">
-            <RefreshButton onRefresh={() => void homeQuery.refetch()} />
             <Link
               href={getConsumerPath(locale, "/books/new")}
               className="inline-flex min-h-11 items-center justify-center rounded-xl bg-[var(--blab-color-primary)] px-4 py-2 text-sm font-semibold text-white transition hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--blab-color-primary)]"
@@ -71,7 +69,7 @@ export function ConsumerHomeClient({ locale, view }: { locale: AppLocale; view: 
             </Link>
           </div>
         </div>
-        <HomeBookList locale={locale} books={books} unavailable={unavailable} view={view} onRetry={() => void homeQuery.refetch()} />
+        <HomeBookList locale={locale} books={books} unavailable={unavailable} view={view} loading={isInitialLoading} onRetry={() => void homeQuery.refetch()} />
       </main>
     </div>
   );
