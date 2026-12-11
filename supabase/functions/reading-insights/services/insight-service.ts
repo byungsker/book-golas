@@ -1,3 +1,4 @@
+import { boundedOpenAiFetch } from "../../_shared/openai-fetch.ts";
 import { ChatOpenAI } from "@langchain/openai";
 import { PromptTemplate } from "@langchain/core/prompts";
 import { SupabaseClient } from "@supabase/supabase-js";
@@ -6,8 +7,6 @@ import { config } from "../config.ts";
 import {
   ContractError,
   assertProviderInputSize,
-  fetchProvider,
-  MAX_PROVIDER_RESPONSE_BYTES,
   PROVIDER_TIMEOUT_MS,
 } from "../../_shared/consumer-contract.ts";
 
@@ -36,22 +35,11 @@ export class InsightService {
   private llm: ChatOpenAI;
   private supabase: SupabaseClient;
   private promptTemplate: PromptTemplate;
-  private readonly runProviderCall: <T>(
-    input: string,
-    context: AiBudgetContext,
-    operation: AiProviderOperation<T>,
-  ) => Promise<T>;
 
   constructor(
     supabase: SupabaseClient,
-    runProviderCall: <T>(
-      input: string,
-      context: AiBudgetContext,
-      operation: AiProviderOperation<T>,
-    ) => Promise<T>,
   ) {
     this.supabase = supabase;
-    this.runProviderCall = runProviderCall;
 
     this.llm = new ChatOpenAI({
       openAIApiKey: config.openai.apiKey,
@@ -59,14 +47,7 @@ export class InsightService {
       temperature: config.openai.temperature,
       timeout: PROVIDER_TIMEOUT_MS,
       maxRetries: 0,
-      configuration: {
-        fetch: (input, init) => fetchProvider(
-          input,
-          init ?? {},
-          PROVIDER_TIMEOUT_MS,
-          MAX_PROVIDER_RESPONSE_BYTES,
-        ),
-      },
+      configuration: { fetch: boundedOpenAiFetch },
     });
 
     this.promptTemplate = PromptTemplate.fromTemplate(`

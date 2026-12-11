@@ -1,5 +1,5 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-import { config, validateConfig } from "./config.ts";
+import { validateConfig } from "./config.ts";
 import { ProfileCollector } from "./services/profile-collector.ts";
 import { collectProfileWithConsent } from "./services/profile-consent.ts";
 import { RecommendationService } from "./services/recommendation-service.ts";
@@ -19,8 +19,8 @@ import {
   requireUser,
   responseForError,
 } from "../_shared/consumer-contract.ts";
-import { executeThirdPartyAiOperation } from "../_shared/third-party-ai-consent.ts";
-import { AiUsageError, withAiBudget } from "../_shared/ai-usage.ts";
+import { executeThirdPartyAiOperation, type ThirdPartyAiConsentClient } from "../_shared/third-party-ai-consent.ts";
+import { AiUsageError, createAiProviderRunner } from "../_shared/ai-usage.ts";
 
 serve(async (req: Request) => {
   if (req.method === "OPTIONS") return optionsResponse(req);
@@ -45,7 +45,17 @@ serve(async (req: Request) => {
     validateConfig();
 
     const profileCollector = new ProfileCollector(serviceClient);
-    const profile = await profileCollector.collect(user.id);
+    const runProviderCall = createAiProviderRunner(authClient, serviceClient, user.id);
+    const profileOperation = await collectProfileWithConsent(
+      authClient as unknown as ThirdPartyAiConsentClient,
+      user.id,
+      profileCollector,
+      runProviderCall,
+    );
+    if (!profileOperation.allowed) {
+      throw new ContractError(403, "consent_required", "Current OpenAI consent is required");
+    }
+    const profile = profileOperation.value;
     if (profile.books.length === 0) {
       return jsonResponse({
         success: false,
@@ -55,17 +65,12 @@ serve(async (req: Request) => {
       }, req);
     }
 
-    const recommendationService = new RecommendationService(locale);
+    const recommendationService = new RecommendationService(runProviderCall, locale);
     const providerOperation = await executeThirdPartyAiOperation(
-      authClient,
+      authClient as unknown as ThirdPartyAiConsentClient,
       user.id,
       "open_ai",
-      () => withAiBudget(
-        authClient,
-        JSON.stringify(profile).length,
-        () => recommendationService.generate(profile),
-        { functionName: "recommend-next-books", feature: "recommendations", provider: "open_ai", model: "gpt-4o-mini", promptVersion: "recommendations-v1" },
-      ),
+      () => recommendationService.generate(profile),
     );
     if (!providerOperation.allowed) {
       throw new ContractError(403, "consent_required", "Current OpenAI consent is required");

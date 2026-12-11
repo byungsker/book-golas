@@ -1,3 +1,5 @@
+import { AI_MAX_OUTPUT_TOKENS, type AiProviderRunner } from "../../_shared/ai-usage.ts";
+import { boundedOpenAiFetch } from "../../_shared/openai-fetch.ts";
 import { ChatOpenAI } from "@langchain/openai";
 import { PromptTemplate } from "@langchain/core/prompts";
 import type {
@@ -8,8 +10,6 @@ import type {
 import { config } from "../config.ts";
 import {
   assertProviderInputSize,
-  fetchProvider,
-  MAX_PROVIDER_RESPONSE_BYTES,
   PROVIDER_TIMEOUT_MS,
 } from "../../_shared/consumer-contract.ts";
 
@@ -95,18 +95,10 @@ export class RecommendationService {
   private llm: ChatOpenAI;
   private promptTemplate: PromptTemplate;
   private locale: string;
-  private readonly runProviderCall: <T>(
-    input: string,
-    context: AiBudgetContext,
-    operation: AiProviderOperation<T>,
-  ) => Promise<T>;
+  private readonly runProviderCall: AiProviderRunner;
 
   constructor(
-    runProviderCall: <T>(
-      input: string,
-      context: AiBudgetContext,
-      operation: AiProviderOperation<T>,
-    ) => Promise<T>,
+    runProviderCall: AiProviderRunner,
     locale: string = "ko",
   ) {
     this.locale = locale;
@@ -117,14 +109,8 @@ export class RecommendationService {
       temperature: config.openai.temperature,
       timeout: PROVIDER_TIMEOUT_MS,
       maxRetries: 0,
-      configuration: {
-        fetch: (input, init) => fetchProvider(
-          input,
-          init ?? {},
-          PROVIDER_TIMEOUT_MS,
-          MAX_PROVIDER_RESPONSE_BYTES,
-        ),
-      },
+      maxTokens: AI_MAX_OUTPUT_TOKENS,
+      configuration: { fetch: boundedOpenAiFetch },
     });
 
     const promptText = locale === "ko" ? PROMPT_KO : PROMPT_EN;
@@ -164,11 +150,10 @@ export class RecommendationService {
         model: "gpt-4o-mini",
         promptVersion: "recommendations-v1",
         maxOutputTokens: AI_MAX_OUTPUT_TOKENS,
-        requireOutputTokens: true,
       },
       async () => {
         const value = await this.llm.invoke(formattedPrompt);
-        return { value, usage: value };
+        return { value, usage: value.usage_metadata };
       },
     );
     return this.parseResponse(response.content as string);

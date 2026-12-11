@@ -1,26 +1,18 @@
-import { assertEquals } from "https://deno.land/std@0.168.0/testing/asserts.ts";
+import assert from "node:assert/strict";
 import type { UserReadingProfile } from "../types.ts";
 import {
-  THIRD_PARTY_AI_POLICY_VERSION,
+  THIRD_PARTY_AI_CONSENT_VERSION,
+  type ThirdPartyAiConsentClient,
 } from "../../_shared/third-party-ai-consent.ts";
-import type {
-  AiBudgetContext,
-  AiProviderOperation,
-} from "../../_shared/ai-usage.ts";
+import type { AiProviderRunner } from "../../_shared/ai-usage.ts";
 import { collectProfileWithConsent } from "./profile-consent.ts";
 
-function consentClient(receipt: Record<string, unknown> | null): unknown {
-  return {
-    from: () => ({
-      select: () => ({
-        eq: () => ({
-          eq: () => ({
-            maybeSingle: async () => ({ data: receipt, error: null }),
-          }),
-        }),
-      }),
-    }),
+function consentClient(receipt: Record<string, unknown> | null): ThirdPartyAiConsentClient {
+  const filter = {
+    eq: () => filter,
+    maybeSingle: () => Promise.resolve({ data: receipt, error: null }),
   };
+  return { from: () => ({ select: () => filter }) };
 }
 
 const profile: UserReadingProfile = {
@@ -36,90 +28,43 @@ const profile: UserReadingProfile = {
   interests: { topHighlights: [], keywords: [] },
 };
 
-Deno.test(
-  "recommendation profile collection does not call providers without consent",
-  async () => {
+for (const scenario of [
+  { name: "missing consent", receipt: null, allowed: false },
+  { name: "stale consent", receipt: { status: "granted", version: "third-party-ai-v1" }, allowed: false },
+  { name: "current consent", receipt: { status: "granted", version: THIRD_PARTY_AI_CONSENT_VERSION }, allowed: true },
+]) {
+  Deno.test(`recommendation profile collection with ${scenario.name}`, async () => {
     let collectionCalls = 0;
     let providerCalls = 0;
-    const profileCollector = {
-      collect: async () => {
-        collectionCalls += 1;
-        await (async () => {
-          providerCalls += 1;
-        })();
-        return profile;
-      },
-    };
-
+    const runProviderCall: AiProviderRunner = async (_input, _context, operation) => (await operation()).value;
     const result = await collectProfileWithConsent(
-      consentClient(null),
+      consentClient(scenario.receipt),
       "user-a",
-      profileCollector,
-      async <T>(
-        _input: string,
-        _context: AiBudgetContext,
-        operation: AiProviderOperation<T>,
-      ) => (await operation()).value,
-    );
-
-    assertEquals(result, { allowed: false });
-    assertEquals(collectionCalls, 0);
-    assertEquals(providerCalls, 0);
-  },
-);
-
-Deno.test(
-  "recommendation profile collection runs only after current consent",
-  async () => {
-    let collectionCalls = 0;
-    let providerCalls = 0;
-    const profileCollector = {
-      collect: async (
-        _userId: string,
-        runProviderCall: <T>(
-          input: string,
-          context: AiBudgetContext,
-          operation: AiProviderOperation<T>,
-        ) => Promise<T>,
-      ) => {
-        collectionCalls += 1;
-        await runProviderCall(
-          "interest query",
-          {
+      {
+        collect: async (_userId, run) => {
+          collectionCalls += 1;
+          await run("interest query", {
             functionName: "recommend-next-books",
             feature: "recommend-next-books.interest-embedding",
             provider: "open_ai",
             model: "text-embedding-3-small",
             promptVersion: "test-v1",
             maxOutputTokens: 0,
-            requireOutputTokens: false,
-          },
-          async () => ({
-            value: true,
-            usage: { input_tokens: 1, output_tokens: 0, total_tokens: 1 },
-          }),
-        );
-        providerCalls += 1;
-        return profile;
+          }, () => {
+            providerCalls += 1;
+            return Promise.resolve({
+              value: true,
+              usage: { input_tokens: 1, output_tokens: 0, total_tokens: 1 },
+            });
+          });
+          return profile;
+        },
       },
-    };
-
-    const result = await collectProfileWithConsent(
-      consentClient({
-        granted: true,
-        policy_version: THIRD_PARTY_AI_POLICY_VERSION,
-      }),
-      "user-a",
-      profileCollector,
-      async <T>(
-        _input: string,
-        _context: AiBudgetContext,
-        operation: AiProviderOperation<T>,
-      ) => (await operation()).value,
+      runProviderCall,
     );
 
-    assertEquals(result, { allowed: true, value: profile });
-    assertEquals(collectionCalls, 1);
-    assertEquals(providerCalls, 1);
-  },
-);
+    assert.deepEqual(result, scenario.allowed ? { allowed: true, value: profile } : { allowed: false });
+    assert.equal(collectionCalls, Number(scenario.allowed));
+    assert.equal(providerCalls, Number(scenario.allowed));
+  });
+}

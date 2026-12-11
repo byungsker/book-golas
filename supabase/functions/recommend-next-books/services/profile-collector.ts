@@ -11,21 +11,14 @@ import {
   calculateDailyGoalAchievementRate,
 } from "../utils/analytics-calculator.ts";
 import { extractUserInterests } from "./rag-service.ts";
-import type {
-  AiBudgetContext,
-  AiProviderOperation,
-} from "../../_shared/ai-usage.ts";
+import type { AiProviderRunner } from "../../_shared/ai-usage.ts";
 
 export class ProfileCollector {
   constructor(private supabase: SupabaseClient) {}
 
   async collect(
     userId: string,
-    runProviderCall: <T>(
-      input: string,
-      context: AiBudgetContext,
-      operation: AiProviderOperation<T>,
-    ) => Promise<T>,
+    runProviderCall: AiProviderRunner,
   ): Promise<UserReadingProfile> {
     const completedBooks = await this.fetchCompletedBooks(userId);
     const booksAnalytics = await this.analyzeBooksInDetail(completedBooks, userId);

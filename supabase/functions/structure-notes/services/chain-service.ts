@@ -1,3 +1,4 @@
+import { boundedOpenAiFetch } from "../../_shared/openai-fetch.ts";
 import { ChatOpenAI } from "@langchain/openai";
 import {
   classificationPrompt,
@@ -8,8 +9,6 @@ import { connectionPrompt, ConnectionResult } from "../prompts/connection.ts";
 import type { NoteStructure, Cluster, Node, Connection } from "../types.ts";
 import {
   assertProviderInputSize,
-  fetchProvider,
-  MAX_PROVIDER_RESPONSE_BYTES,
   PROVIDER_TIMEOUT_MS,
 } from "../../_shared/consumer-contract.ts";
 
@@ -72,35 +71,17 @@ export function remapResolvedConnections(
 
 export class ChainService {
   private llm: ChatOpenAI;
-  private readonly runProviderCall: <T>(
-    input: string,
-    context: AiBudgetContext,
-    operation: AiProviderOperation<T>,
-  ) => Promise<T>;
 
   constructor(
     apiKey: string,
-    runProviderCall: <T>(
-      input: string,
-      context: AiBudgetContext,
-      operation: AiProviderOperation<T>,
-    ) => Promise<T>,
   ) {
-    this.runProviderCall = runProviderCall;
     this.llm = new ChatOpenAI({
       openAIApiKey: apiKey,
       modelName: "gpt-4o-mini",
       temperature: 0.3,
       timeout: PROVIDER_TIMEOUT_MS,
       maxRetries: 0,
-      configuration: {
-        fetch: (input, init) => fetchProvider(
-          input,
-          init ?? {},
-          PROVIDER_TIMEOUT_MS,
-          MAX_PROVIDER_RESPONSE_BYTES,
-        ),
-      },
+      configuration: { fetch: boundedOpenAiFetch },
     });
   }
 
