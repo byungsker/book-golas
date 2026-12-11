@@ -88,7 +88,7 @@ export default async function BookDetailPage({
 
   return (
     <main className="bookgolas-consumer-page min-h-dvh bg-[var(--blab-surface-scaffold)] px-4 py-6 text-[var(--blab-text-primary)] sm:px-6 lg:px-8 lg:py-10 xl:px-10" data-blab-theme="dark">
-      <div className="mx-auto w-full max-w-7xl">
+      <div className="mx-auto w-full max-w-6xl">
         <Link
           href={getConsumerPath(locale, "/library")}
           className="inline-flex min-h-11 items-center rounded-xl text-sm font-medium text-[var(--blab-text-secondary)] underline-offset-4 transition hover:text-[var(--blab-text-primary)] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--blab-color-primary)]"
@@ -101,23 +101,23 @@ export default async function BookDetailPage({
           data-testid="book-detail"
           data-book-status={book.status}
         >
-          <header className="grid gap-6 rounded-[var(--blab-radius-card)] border border-[var(--blab-glass-border)] bg-[var(--blab-surface-card)] p-5 shadow-[var(--blab-elevation-subtle)] sm:gap-8 sm:p-7 lg:grid-cols-[10rem_minmax(0,1fr)] lg:items-center lg:p-9">
+          <header className="grid grid-cols-[5rem_minmax(0,1fr)] items-start gap-4 rounded-[var(--blab-radius-card)] border border-[var(--blab-glass-border)] bg-[var(--blab-surface-card)] p-4 shadow-[var(--blab-elevation-subtle)] sm:grid-cols-[7rem_minmax(0,1fr)] sm:gap-6 sm:p-6">
             <div
-              className="relative mx-auto flex h-52 w-36 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-[var(--blab-glass-border)] bg-[var(--blab-glass-fill)] text-[var(--blab-color-primary)] shadow-[var(--blab-elevation-subtle)] lg:mx-0 lg:h-60 lg:w-40"
+              className="relative flex h-[7.5rem] w-20 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-[var(--blab-glass-border)] bg-[var(--blab-glass-fill)] text-[var(--blab-color-primary)] shadow-[var(--blab-elevation-subtle)] sm:h-40 sm:w-28"
             >
-              {coverUrl ? <Image src={coverUrl} alt="" fill sizes="(min-width: 1024px) 160px, 144px" className="object-cover" preload /> : <BookOpen aria-hidden="true" size={36} strokeWidth={1.5} />}
+              {coverUrl ? <Image src={coverUrl} alt="" fill sizes="(min-width: 640px) 112px, 80px" className="object-cover" preload /> : <BookOpen aria-hidden="true" size={32} strokeWidth={1.5} />}
             </div>
             <div className="min-w-0">
               <span className="inline-flex min-h-8 items-center rounded-full bg-[var(--blab-color-primary)]/15 px-3 py-1 text-sm font-semibold text-[var(--blab-color-primary)]">
                 {statusLabel}
               </span>
-              <h1 className="mt-4 max-w-5xl break-words text-3xl font-semibold leading-tight tracking-tight text-[var(--blab-text-primary)] sm:text-4xl lg:text-5xl">
+              <h1 className="mt-3 min-h-[2.4em] max-w-4xl break-words text-xl font-semibold leading-tight tracking-tight text-[var(--blab-text-primary)] line-clamp-2 sm:text-2xl lg:text-3xl">
                 {book.title}
               </h1>
-              <p className="mt-3 text-lg leading-7 text-[var(--blab-text-secondary)]">
+              <p className="mt-2 min-h-6 text-base leading-6 text-[var(--blab-text-secondary)] sm:text-lg sm:leading-7">
                 {book.author || t("book.authorUnknown")}
               </p>
-              <dl className="mt-7 grid max-w-2xl gap-x-8 gap-y-4 border-t border-[var(--blab-glass-border)] pt-5 sm:grid-cols-2">
+              <dl className="mt-5 grid max-w-2xl gap-x-8 gap-y-3 border-t border-[var(--blab-glass-border)] pt-4 sm:grid-cols-2">
                 <div>
                   <dt className="text-sm text-[var(--blab-text-tertiary)]">{t("book.startDate")}</dt>
                   <dd className="mt-1 text-base font-medium text-[var(--blab-text-primary)]">{formatBookDate(book.startDate, locale)}</dd>
