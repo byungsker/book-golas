@@ -1,10 +1,12 @@
 "use client";
 
 import { useParams, useSearchParams } from "next/navigation";
-import { CalendarView, type CalendarSelection } from "@/_pages/calendar/ui/CalendarView";
-import { CalendarFilterSchema } from "@/_pages/calendar/api/calendar-contracts";
-import { currentCalendarMonth } from "@/shared/api/contracts";
-import { isConsumerLocale } from "@/shared/routing";
+import {
+  CalendarFilterSchema,
+  CalendarView,
+  currentCalendarMonth,
+  type CalendarSelection,
+} from "@/_pages/calendar";
 
 function positiveInteger(value: string | null): number | null {
   if (!value || !/^\d+$/.test(value)) return null;
@@ -14,7 +16,7 @@ function positiveInteger(value: string | null): number | null {
 
 export default function CalendarLoadingRoute() {
   const { locale: rawLocale } = useParams<{ locale: string }>();
-  const locale = isConsumerLocale(rawLocale) ? rawLocale : "ko";
+  const locale: "ko" | "en" = rawLocale === "en" ? "en" : "ko";
   const searchParams = useSearchParams();
   const current = currentCalendarMonth();
   const requestedYear = positiveInteger(searchParams.get("year"));

@@ -1,16 +1,15 @@
 "use client";
 
 import { useParams, useSearchParams } from "next/navigation";
-import StatsLoading from "@/_pages/stats/ui/StatsLoading";
 import {
+  currentCalendarMonth,
+  currentReadingAnalyticsWeekStart,
   ReadingAnalyticsRequestSchema,
   ReadingAnalyticsStatusSchema,
   ReadingAnalyticsTabSchema,
   ReadingAnalyticsViewSchema,
-} from "@/_pages/stats/api/reading-analytics-contracts";
-import { currentReadingAnalyticsWeekStart } from "@/_pages/stats/model/reading-analytics";
-import { currentCalendarMonth } from "@/shared/api/contracts";
-import { isConsumerLocale } from "@/shared/routing";
+  StatsLoading,
+} from "@/_pages/stats";
 
 function positiveInteger(value: string | null): number | undefined {
   if (!value || !/^\d+$/.test(value)) return undefined;
@@ -20,7 +19,7 @@ function positiveInteger(value: string | null): number | undefined {
 
 export default function StatsLoadingRoute() {
   const { locale: rawLocale } = useParams<{ locale: string }>();
-  const locale = isConsumerLocale(rawLocale) ? rawLocale : "ko";
+  const locale: "ko" | "en" = rawLocale === "en" ? "en" : "ko";
   const searchParams = useSearchParams();
   const current = currentCalendarMonth();
   const viewResult = ReadingAnalyticsViewSchema.safeParse(searchParams.get("view"));
