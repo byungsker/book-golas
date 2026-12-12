@@ -99,6 +99,12 @@ export function ProgressUpdater({
     };
   }, [initialBook, initialHistory, initialHistoryState]);
 
+  useEffect(() => {
+    if (!saved) return;
+    const timeout = window.setTimeout(() => setSaved(false), 3200);
+    return () => window.clearTimeout(timeout);
+  }, [saved]);
+
   function restore(rollback: RollbackState): void {
     setBook(rollback.book);
     setPage(rollback.page);

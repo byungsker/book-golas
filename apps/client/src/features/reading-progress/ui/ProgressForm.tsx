@@ -1,7 +1,7 @@
 "use client";
 
 import type { FormEvent } from "react";
-import { ConsumerButton } from "@/shared/ui";
+import { ConsumerButton, ConsumerSnackbar } from "@/shared/ui";
 
 type ProgressFormProps = {
   readonly bookId: string;
@@ -91,7 +91,7 @@ export function ProgressForm(props: ProgressFormProps) {
             ) : null}
           </div>
         ) : null}
-        {props.saved ? <p className="mt-4 text-sm text-emerald-200" data-testid="progress-saved" role="status">{props.savedLabel}</p> : null}
+        {props.saved ? <ConsumerSnackbar className="progress-save-toast" data-testid="progress-saved" message={props.savedLabel} type="success" /> : null}
         {props.completed ? <p className="mt-4 text-sm text-emerald-200" data-testid="progress-completed" role="status">{props.completedLabel}</p> : null}
         {props.attemptLabel ? <p className="mt-4 text-sm text-amber-200" data-testid="progress-attempt-message">{props.attemptLabel}</p> : null}
       </form>

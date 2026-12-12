@@ -1004,6 +1004,15 @@
   font-weight: 600;
 }
 
+.progress-save-toast {
+  position: fixed;
+  z-index: 100;
+  left: 50%;
+  bottom: calc(env(safe-area-inset-bottom) + 6rem);
+  width: max-content;
+  transform: translateX(-50%);
+}
+
 @media (max-width: 640px) {
   .book-detail-modal[data-slot="dialog-content"] {
     top: auto !important;
