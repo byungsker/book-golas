@@ -1,7 +1,7 @@
 "use client";
 
 import type { FormEvent } from "react";
-import { ConsumerButton } from "@/shared/ui";
+import { ConsumerButton, ConsumerSnackbar } from "@/shared/ui";
 
 type ProgressFormProps = {
   readonly bookId: string;
@@ -29,6 +29,7 @@ type ProgressFormProps = {
   readonly onSubmit: (event: FormEvent<HTMLFormElement>) => void;
   readonly onRetry: () => void;
   readonly onRefetch: () => void;
+  readonly compact?: boolean;
 };
 
 export function ProgressForm(props: ProgressFormProps) {
@@ -55,7 +56,7 @@ export function ProgressForm(props: ProgressFormProps) {
         <div className="h-full rounded-full bg-gradient-to-r from-indigo-400 to-sky-300" style={{ width: `${progress}%` }} />
       </div>
 
-      <form onSubmit={props.onSubmit} className="rounded-3xl border border-white/10 bg-white/[0.04] p-5" aria-busy={props.isSubmitting} noValidate data-testid="page-update" data-parity-actions="save-page-update mark-not-read cancel-page-update">
+      <form onSubmit={props.onSubmit} className={props.compact ? "mt-4 border-t border-white/10 pt-4" : "rounded-3xl border border-white/10 bg-white/[0.04] p-5"} aria-busy={props.isSubmitting} noValidate data-testid="page-update" data-parity-actions="save-page-update mark-not-read cancel-page-update">
         <div className="flex flex-wrap items-end gap-4">
           <div className="min-w-44 flex-1">
             <label htmlFor={`current-page-${props.bookId}`} className="mb-2 block text-sm font-medium text-white/80">{props.currentPageLabel}</label>
@@ -90,7 +91,7 @@ export function ProgressForm(props: ProgressFormProps) {
             ) : null}
           </div>
         ) : null}
-        {props.saved ? <p className="mt-4 text-sm text-emerald-200" data-testid="progress-saved" role="status">{props.savedLabel}</p> : null}
+        {props.saved ? <ConsumerSnackbar className="progress-save-toast" data-testid="progress-saved" message={props.savedLabel} type="success" /> : null}
         {props.completed ? <p className="mt-4 text-sm text-emerald-200" data-testid="progress-completed" role="status">{props.completedLabel}</p> : null}
         {props.attemptLabel ? <p className="mt-4 text-sm text-amber-200" data-testid="progress-attempt-message">{props.attemptLabel}</p> : null}
       </form>

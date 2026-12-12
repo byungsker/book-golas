@@ -951,6 +951,7 @@
         "genre": "장르",
         "publisher": "출판사",
         "isbn": "ISBN",
+        "pageCount": "전체 페이지",
         "price": "가격",
         "createdAt": "추가일",
         "updatedAt": "수정일",
@@ -1001,7 +1002,7 @@
           "reviewSelection": "선택한 페이지 검토"
         },
         "bookInfo": {
-          "action": "책 정보",
+          "action": "책 정보 보기",
           "title": "책 정보"
         },
         "fullTitle": {

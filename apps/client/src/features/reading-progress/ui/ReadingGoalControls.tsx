@@ -25,6 +25,7 @@ type ReadingGoalControlsProps = {
   readonly locale: "ko" | "en";
   readonly book: Book;
   readonly onBookUpdated: (book: Book) => void;
+  readonly compact?: boolean;
 };
 
 type GoalOverlay = "today-goal" | "daily-target" | "daily-target-confirm" | "update-target-date" | "schedule-change" | "schedule-change-preview" | null;
@@ -58,7 +59,7 @@ function previewSchedule(book: Book, dailyTargetPages: number): SchedulePreview 
   return { dailyTargetPages, finishDate: finishDate.toISOString() };
 }
 
-export function ReadingGoalControls({ locale, book, onBookUpdated }: ReadingGoalControlsProps) {
+export function ReadingGoalControls({ locale, book, onBookUpdated, compact = false }: ReadingGoalControlsProps) {
   const t = useTranslations("consumer.reading.goals");
   const queryClient = useQueryClient();
   const scheduleMutation = useConsumerMutation();
@@ -211,7 +212,7 @@ export function ReadingGoalControls({ locale, book, onBookUpdated }: ReadingGoal
           : null;
 
   return (
-    <section className="mt-5 rounded-3xl border border-white/10 bg-white/[0.04] p-5" data-testid="reading-goals" data-goal-state={mutationState}>
+    <section className={compact ? "mt-5 border-t border-white/10 pt-5" : "mt-5 rounded-3xl border border-white/10 bg-white/[0.04] p-5"} data-testid="reading-goals" data-goal-state={mutationState}>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <p className="text-sm font-medium text-white">{t("title")}</p>

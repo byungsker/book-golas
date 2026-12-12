@@ -951,6 +951,7 @@
         "genre": "Genre",
         "publisher": "Publisher",
         "isbn": "ISBN",
+        "pageCount": "Total pages",
         "price": "Price",
         "createdAt": "Added",
         "updatedAt": "Updated",
@@ -1001,7 +1002,7 @@
           "reviewSelection": "Review selected pages"
         },
         "bookInfo": {
-          "action": "Book info",
+          "action": "View book info",
           "title": "Book information"
         },
         "fullTitle": {

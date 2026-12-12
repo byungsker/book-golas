@@ -8,8 +8,8 @@ import { useQueryClient } from "@tanstack/react-query";
 import {
   BookOpen,
   CheckCircle2,
+  ChevronRight,
   ExternalLink,
-  Info,
   LoaderCircle,
   MoreHorizontal,
   Pause,
@@ -24,7 +24,7 @@ import {
   ConsumerCard,
 } from "@/shared/ui";
 import { ReadingTimerControl } from "@/features/reading-timer";
-import { ProgressUpdater } from "@/features/reading-progress";
+import { ProgressHistory } from "@/features/reading-progress";
 import { NotesHighlightsClient } from "@/features/notes-highlights";
 import { BookImageCaptureClient } from "@/features/images-ocr";
 import { RecallSearch as RecallClient } from "@/features/recall";
@@ -65,7 +65,6 @@ type DetailOverlay =
   | "pause-reading-confirmation"
   | "delete-confirmation"
   | "batch-delete-confirmation"
-  | "book-info"
   | "full-title"
   | "edit-planned-book"
   | "book-completion"
@@ -478,20 +477,19 @@ export function BookDetailClient({
       data-auto-scan={autoOpenScan ? "true" : "false"}
     >
       <div className="mt-6 flex flex-wrap gap-2" data-testid="book-detail-utility-actions">
-        <ConsumerButton type="button" variant="secondary" text={t("overlays.fullTitle.action")} icon={<BookOpen aria-hidden="true" size={16} />} onClick={() => setOverlay("full-title")} data-testid="book-detail-full-title-open" />
-        <ConsumerButton type="button" variant="secondary" text={t("overlays.bookInfo.action")} icon={<Info aria-hidden="true" size={16} />} onClick={() => setOverlay("book-info")} data-testid="book-detail-info-open" />
-        <ConsumerButton type="button" variant="secondary" text={t("overlays.management.action")} icon={<MoreHorizontal aria-hidden="true" size={16} />} onClick={() => setOverlay("reading-management")} data-testid="book-detail-management-open" />
-        {status === "planned" ? <ConsumerButton type="button" variant="secondary" text={t("overlays.planned.action")} icon={<Pencil aria-hidden="true" size={16} />} onClick={() => setOverlay("edit-planned-book")} data-testid="book-detail-planned-edit-open" /> : null}
+        <ConsumerButton type="button" variant="secondary" className="book-detail-utility-action" text={t("overlays.fullTitle.action")} icon={<BookOpen aria-hidden="true" size={16} />} onClick={() => setOverlay("full-title")} data-testid="book-detail-full-title-open" />
+        <ConsumerButton type="button" variant="secondary" className="book-detail-utility-action" text={t("overlays.management.action")} icon={<MoreHorizontal aria-hidden="true" size={16} />} onClick={() => setOverlay("reading-management")} data-testid="book-detail-management-open" />
+        {status === "planned" ? <ConsumerButton type="button" variant="secondary" className="book-detail-utility-action" text={t("overlays.planned.action")} icon={<Pencil aria-hidden="true" size={16} />} onClick={() => setOverlay("edit-planned-book")} data-testid="book-detail-planned-edit-open" /> : null}
       </div>
 
-      <div className="mt-6 grid grid-cols-3 gap-2" role="tablist" aria-label={t("tabs.label")} data-testid="book-detail-tabs">
+      <div className="book-detail-tabs mt-6" role="tablist" aria-label={t("tabs.label")} data-testid="book-detail-tabs">
         {(["detail", "history", "memorable"] as const).map((tab) => (
           <button
             key={tab}
             type="button"
             role="tab"
             aria-selected={activeTab === tab}
-            className="min-h-11 rounded-xl bg-[var(--blab-glass-fill)] px-3 py-2 text-sm font-semibold text-[var(--blab-text-secondary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--blab-color-primary)] aria-selected:bg-[var(--blab-color-primary)] aria-selected:text-white"
+            className="book-detail-tabs__tab"
             onClick={() => selectTab(tab)}
             data-testid={`book-detail-tab-${tab}`}
           >
@@ -500,8 +498,9 @@ export function BookDetailClient({
         ))}
       </div>
 
-      {activeTab === "detail" ? <div role="tabpanel" data-testid="book-detail-detail-panel">
-      <ConsumerCard className="mt-6" data-testid="book-detail-actions" data-status={status}>
+      {activeTab === "detail" ? <div className="mt-6 grid items-start gap-6 xl:grid-cols-[minmax(0,1.5fr)_minmax(20rem,0.85fr)]" role="tabpanel" data-testid="book-detail-detail-panel">
+      <div className="min-w-0">
+      <ConsumerCard className="mt-0" data-testid="book-detail-actions" data-status={status}>
         <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--blab-color-primary)]">{t("eyebrow")}</p>
@@ -518,7 +517,8 @@ export function BookDetailClient({
             <ConsumerButton
               key={action}
               type="button"
-              variant="primary"
+              variant={action === "complete" ? "primary" : "secondary"}
+              className={`book-detail-state-action book-detail-state-action--${action}`}
               text={pendingAction === action ? t("pending") : actionLabel(action)}
               icon={pendingAction === action ? <LoaderCircle aria-hidden="true" className="animate-spin" size={17} /> : actionIcon(action)}
               loading={pendingAction === action}
@@ -530,7 +530,8 @@ export function BookDetailClient({
           ))}
           <ConsumerButton
             type="button"
-            variant="destructive"
+            variant="secondary"
+            className="book-detail-state-action book-detail-state-action--delete"
             text={pendingAction === "delete" ? t("pending") : t("actions.delete")}
             icon={pendingAction === "delete" ? <LoaderCircle aria-hidden="true" className="animate-spin" size={17} /> : actionIcon("delete")}
             loading={pendingAction === "delete"}
@@ -569,19 +570,11 @@ export function BookDetailClient({
         ) : null}
       </ConsumerCard>
 
-      <ReadingTimerControl book={book} />
+      <ReadingTimerControl book={book} compact />
 
-      <NotesHighlightsClient
-        locale={locale}
-        bookId={book.id}
-        totalPages={book.totalPages}
-      />
-
-      <div className="mt-6">
-        <RecallClient locale={locale} bookId={book.id} />
       </div>
 
-      <ConsumerCard className="mt-6" data-testid="book-detail-metadata">
+      <ConsumerCard className="mt-0 self-start" data-testid="book-detail-metadata">
         <div className="flex items-center justify-between gap-3">
           <h2 className="text-xl font-semibold text-[var(--blab-text-primary)]">{t("metadata.title")}</h2>
           <span className="text-sm text-[var(--blab-text-tertiary)]" data-testid="book-detail-attempt">
@@ -617,16 +610,11 @@ export function BookDetailClient({
       {activeTab === "history" ? (
         <section className="mt-8" role="tabpanel" data-testid="book-detail-history-panel">
           <h2 className="text-xl font-semibold text-white">{t("tabs.history")}</h2>
-          <ProgressUpdater
+          <ProgressHistory
+            history={initialHistory}
+            state={initialHistoryState}
             locale={locale}
-            bookId={book.id}
-            currentPage={book.currentPage}
-            totalPages={book.totalPages}
-            status={book.status}
-            attemptCount={book.attemptCount}
-            initialBook={book}
-            initialHistory={initialHistory}
-            initialHistoryState={initialHistoryState}
+            onRefetch={() => router.refresh()}
           />
         </section>
       ) : null}
@@ -639,31 +627,73 @@ export function BookDetailClient({
               {t("tabs.scanOpened")}
             </div>
           ) : null}
+          <NotesHighlightsClient
+            locale={locale}
+            bookId={book.id}
+            totalPages={book.totalPages}
+          />
+          <div className="mt-6">
+            <RecallClient locale={locale} bookId={book.id} />
+          </div>
           <BookImageCaptureClient locale={locale} bookId={book.id} totalPages={book.totalPages} />
         </section>
       ) : null}
 
       <Dialog open={overlay === "reading-management"} onOpenChange={(open) => setOverlay(open ? "reading-management" : null)}>
-        <DialogContent className="bg-[var(--blab-surface-elevated)] text-[var(--blab-text-primary)]" data-testid="reading-management">
+        <DialogContent className="book-detail-modal" data-testid="reading-management">
           <DialogHeader><DialogTitle>{t("overlays.management.title")}</DialogTitle><DialogDescription>{t("overlays.management.description")}</DialogDescription></DialogHeader>
           <div className="mt-4 grid gap-3">
-            {status === "reading" ? <ConsumerButton type="button" variant="secondary" text={t("actions.pause")} onClick={() => setOverlay("pause-reading-confirmation")} data-testid="reading-management-pause" /> : null}
-            <ConsumerButton type="button" variant="secondary" text={t("overlays.batchDelete.action")} onClick={() => setOverlay("batch-delete-confirmation")} data-testid="reading-management-batch-delete" />
-            <ConsumerButton type="button" variant="destructive" text={t("actions.delete")} onClick={() => setOverlay("delete-confirmation")} data-testid="reading-management-delete" />
-            <ConsumerButton type="button" variant="secondary" text={t("overlays.cancel")} onClick={() => setOverlay(null)} data-testid="reading-management-cancel" />
+            {status === "reading" ? (
+              <ConsumerButton
+                type="button"
+                variant="secondary"
+                isFullWidth
+                className="book-detail-management-action book-detail-management-action--pause"
+                icon={<Pause aria-hidden="true" size={20} />}
+                onClick={() => setOverlay("pause-reading-confirmation")}
+                data-testid="reading-management-pause"
+              >
+                <span className="book-detail-management-action__content">
+                  <span className="book-detail-management-action__copy">
+                    <strong>{t("actions.pause")}</strong>
+                    <span>{t("overlays.pause.description")}</span>
+                  </span>
+                  <ChevronRight aria-hidden="true" size={18} />
+                </span>
+              </ConsumerButton>
+            ) : null}
+            <ConsumerButton type="button" variant="secondary" isFullWidth icon={<Trash2 aria-hidden="true" size={20} />} text={t("overlays.batchDelete.action")} onClick={() => setOverlay("batch-delete-confirmation")} data-testid="reading-management-batch-delete" />
+            <ConsumerButton
+              type="button"
+              variant="secondary"
+              isFullWidth
+              className="book-detail-management-action book-detail-management-action--delete"
+              icon={<Trash2 aria-hidden="true" size={20} />}
+              onClick={() => setOverlay("delete-confirmation")}
+              data-testid="reading-management-delete"
+            >
+              <span className="book-detail-management-action__content">
+                <span className="book-detail-management-action__copy">
+                  <strong>{t("actions.delete")}</strong>
+                  <span>{t("delete.description")}</span>
+                </span>
+                <ChevronRight aria-hidden="true" size={18} />
+              </span>
+            </ConsumerButton>
+            <ConsumerButton type="button" variant="secondary" isFullWidth className="book-detail-management-action--cancel" text={t("overlays.cancel")} onClick={() => setOverlay(null)} data-testid="reading-management-cancel" />
           </div>
         </DialogContent>
       </Dialog>
 
       <Dialog open={overlay === "pause-reading-confirmation"} onOpenChange={(open) => setOverlay(open ? "pause-reading-confirmation" : null)}>
-        <DialogContent className="bg-[var(--blab-surface-elevated)] text-[var(--blab-text-primary)]" data-testid="pause-reading-confirmation">
+        <DialogContent className="book-detail-modal" data-testid="pause-reading-confirmation">
           <DialogHeader><DialogTitle>{t("overlays.pause.title")}</DialogTitle><DialogDescription>{t("overlays.pause.description")}</DialogDescription></DialogHeader>
           <DialogFooter className="mt-4"><ConsumerButton type="button" variant="secondary" text={t("overlays.cancel")} onClick={() => setOverlay(null)} data-testid="pause-reading-cancel" /><ConsumerButton type="button" variant="primary" text={t("overlays.pause.confirm")} loading={pendingAction === "pause"} loadingLabel={t("pending")} onClick={() => void executeAction("pause")} data-testid="pause-reading-confirm" /></DialogFooter>
         </DialogContent>
       </Dialog>
 
       <Dialog open={overlay === "delete-confirmation"} onOpenChange={(open) => setOverlay(open ? "delete-confirmation" : null)}>
-        <DialogContent className="bg-[var(--blab-surface-elevated)] text-[var(--blab-text-primary)]" data-testid="book-detail-delete-dialog">
+        <DialogContent className="book-detail-modal" data-testid="book-detail-delete-dialog">
           <DialogHeader>
             <DialogTitle>{t("delete.title")}</DialogTitle>
             <DialogDescription>{t("delete.description")}</DialogDescription>
@@ -685,25 +715,18 @@ export function BookDetailClient({
       </Dialog>
 
       <Dialog open={overlay === "batch-delete-confirmation"} onOpenChange={(open) => setOverlay(open ? "batch-delete-confirmation" : null)}>
-        <DialogContent className="bg-[var(--blab-surface-elevated)] text-[var(--blab-text-primary)]" data-testid="batch-delete-confirmation">
+        <DialogContent className="book-detail-modal" data-testid="batch-delete-confirmation">
           <DialogHeader><DialogTitle>{t("overlays.batchDelete.title")}</DialogTitle><DialogDescription>{t("overlays.batchDelete.description")}</DialogDescription></DialogHeader>
           <DialogFooter className="mt-4"><ConsumerButton type="button" variant="secondary" text={t("overlays.cancel")} onClick={() => setOverlay(null)} data-testid="batch-delete-cancel" /><ConsumerButton type="button" variant="destructive" text={t("overlays.batchDelete.reviewSelection")} onClick={() => { setOverlay(null); selectTab("memorable"); }} data-testid="batch-delete-confirm" /></DialogFooter>
         </DialogContent>
       </Dialog>
 
-      <Dialog open={overlay === "book-info"} onOpenChange={(open) => setOverlay(open ? "book-info" : null)}>
-        <DialogContent className="bg-[var(--blab-surface-elevated)] text-[var(--blab-text-primary)]" data-testid="book-info">
-          <DialogHeader><DialogTitle>{t("overlays.bookInfo.title")}</DialogTitle><DialogDescription>{book.title}</DialogDescription></DialogHeader>
-          <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-2"><div><dt className="text-[var(--blab-text-tertiary)]">{t("metadata.publisher")}</dt><dd>{book.publisher ?? t("metadata.notAvailable")}</dd></div><div><dt className="text-[var(--blab-text-tertiary)]">{t("metadata.isbn")}</dt><dd>{book.isbn ?? t("metadata.notAvailable")}</dd></div><div><dt className="text-[var(--blab-text-tertiary)]">{t("metadata.genre")}</dt><dd>{book.genre ?? t("metadata.notAvailable")}</dd></div><div><dt className="text-[var(--blab-text-tertiary)]">{t("metadata.price")}</dt><dd>{book.price === null ? t("metadata.notAvailable") : new Intl.NumberFormat(locale).format(book.price)}</dd></div></dl>
-        </DialogContent>
-      </Dialog>
-
       <Dialog open={overlay === "full-title"} onOpenChange={(open) => setOverlay(open ? "full-title" : null)}>
-        <DialogContent className="bg-[var(--blab-surface-elevated)] text-[var(--blab-text-primary)]" data-testid="full-title"><DialogHeader><DialogTitle>{t("overlays.fullTitle.title")}</DialogTitle><DialogDescription>{t("overlays.fullTitle.description")}</DialogDescription></DialogHeader><p className="mt-4 break-words text-xl font-semibold" data-testid="full-title-value">{book.title}</p></DialogContent>
+        <DialogContent className="book-detail-modal" data-testid="full-title"><DialogHeader><DialogTitle>{t("overlays.fullTitle.title")}</DialogTitle><DialogDescription>{t("overlays.fullTitle.description")}</DialogDescription></DialogHeader><p className="mt-4 break-words text-xl font-semibold" data-testid="full-title-value">{book.title}</p></DialogContent>
       </Dialog>
 
       <Dialog open={overlay === "edit-planned-book"} onOpenChange={(open) => { setOverlay(open ? "edit-planned-book" : null); setPlannedEditError(null); }}>
-        <DialogContent className="bg-[var(--blab-surface-elevated)] text-[var(--blab-text-primary)]" data-testid="edit-planned-book">
+        <DialogContent className="book-detail-modal" data-testid="edit-planned-book">
           <DialogHeader><DialogTitle>{t("overlays.planned.title")}</DialogTitle><DialogDescription>{t("overlays.planned.description")}</DialogDescription></DialogHeader>
           <label className="mt-4 grid gap-2 text-sm font-medium">{t("overlays.planned.date")}<input type="date" value={plannedStartDate} max={dateInputValue(book.targetDate)} onChange={(event) => setPlannedStartDate(event.target.value)} className="min-h-11 rounded-xl border border-[var(--blab-glass-border)] bg-[var(--blab-surface-card)] px-3" data-testid="edit-planned-book-date" /></label>
           <label className="grid gap-2 text-sm font-medium">{t("overlays.planned.priority")}<select value={priority} onChange={(event) => setPriority(event.target.value)} className="min-h-11 rounded-xl border border-[var(--blab-glass-border)] bg-[var(--blab-surface-card)] px-3" data-testid="edit-planned-book-priority"><option value="">{t("overlays.planned.noPriority")}</option>{[1, 2, 3, 4].map((value) => <option key={value} value={value}>{t(`overlays.planned.priority${value}`)}</option>)}</select></label>
@@ -713,15 +736,15 @@ export function BookDetailClient({
       </Dialog>
 
       <Dialog open={overlay === "book-completion"} onOpenChange={(open) => setOverlay(open ? "book-completion" : null)}>
-        <DialogContent className="bg-[var(--blab-surface-elevated)] text-[var(--blab-text-primary)]" data-testid="book-completion"><DialogHeader><DialogTitle>{t("overlays.completion.title")}</DialogTitle><DialogDescription>{t("overlays.completion.description", { title: book.title })}</DialogDescription></DialogHeader><DialogFooter><ConsumerButton type="button" variant="secondary" text={t("overlays.completion.done")} onClick={() => setOverlay(null)} data-testid="book-completion-done" /><ConsumerButton type="button" variant="primary" text={t("overlays.completion.review")} onClick={() => setOverlay("book-review-prompt")} data-testid="book-completion-review" /></DialogFooter></DialogContent>
+        <DialogContent className="book-detail-modal" data-testid="book-completion"><DialogHeader><DialogTitle>{t("overlays.completion.title")}</DialogTitle><DialogDescription>{t("overlays.completion.description", { title: book.title })}</DialogDescription></DialogHeader><DialogFooter><ConsumerButton type="button" variant="secondary" text={t("overlays.completion.done")} onClick={() => setOverlay(null)} data-testid="book-completion-done" /><ConsumerButton type="button" variant="primary" text={t("overlays.completion.review")} onClick={() => setOverlay("book-review-prompt")} data-testid="book-completion-review" /></DialogFooter></DialogContent>
       </Dialog>
 
       <Dialog open={overlay === "book-review-prompt"} onOpenChange={(open) => setOverlay(open ? "book-review-prompt" : null)}>
-        <DialogContent className="bg-[var(--blab-surface-elevated)] text-[var(--blab-text-primary)]" data-testid="book-review-prompt"><DialogHeader><DialogTitle>{t("overlays.reviewPrompt.title")}</DialogTitle><DialogDescription>{t("overlays.reviewPrompt.description")}</DialogDescription></DialogHeader><DialogFooter><ConsumerButton type="button" variant="secondary" text={t("overlays.reviewPrompt.later")} onClick={() => setOverlay(null)} data-testid="book-review-prompt-dismiss" /><Link href={`/${locale}/books/${book.id}/review`} className="inline-flex min-h-11 items-center justify-center rounded-xl bg-[var(--blab-color-primary)] px-4 py-2 text-sm font-semibold text-white" data-testid="book-review-prompt-write">{t("overlays.reviewPrompt.write")}</Link></DialogFooter></DialogContent>
+        <DialogContent className="book-detail-modal" data-testid="book-review-prompt"><DialogHeader><DialogTitle>{t("overlays.reviewPrompt.title")}</DialogTitle><DialogDescription>{t("overlays.reviewPrompt.description")}</DialogDescription></DialogHeader><DialogFooter><ConsumerButton type="button" variant="secondary" text={t("overlays.reviewPrompt.later")} onClick={() => setOverlay(null)} data-testid="book-review-prompt-dismiss" /><Link href={`/${locale}/books/${book.id}/review`} className="inline-flex min-h-11 items-center justify-center rounded-xl bg-[var(--blab-color-primary)] px-4 py-2 text-sm font-semibold text-white" data-testid="book-review-prompt-write">{t("overlays.reviewPrompt.write")}</Link></DialogFooter></DialogContent>
       </Dialog>
 
       <Dialog open={overlay === "review-link-editor"} onOpenChange={(open) => { setOverlay(open ? "review-link-editor" : null); setReviewLinkError(null); }}>
-        <DialogContent className="bg-[var(--blab-surface-elevated)] text-[var(--blab-text-primary)]" data-testid="review-link-editor">
+        <DialogContent className="book-detail-modal" data-testid="review-link-editor">
           <DialogHeader><DialogTitle>{t("review.linkEditor.title")}</DialogTitle><DialogDescription>{t("review.linkEditor.description")}</DialogDescription></DialogHeader>
           <label className="grid gap-2 text-sm font-medium" htmlFor="review-link-editor-input">{t("review.linkEditor.label")}<input id="review-link-editor-input" type="url" value={reviewLinkDraft} onChange={(event) => setReviewLinkDraft(event.target.value)} placeholder="https://example.com/review" className="min-h-11 rounded-xl border border-[var(--blab-glass-border)] bg-[var(--blab-surface-card)] px-3" data-testid="review-link-editor-input" /></label>
           {reviewLinkError ? <p className="text-sm text-[var(--blab-color-error)]" role="alert" data-testid="review-link-editor-error">{errorMessage(reviewLinkError)}</p> : null}

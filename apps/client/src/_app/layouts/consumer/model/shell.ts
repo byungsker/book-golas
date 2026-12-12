@@ -18,8 +18,11 @@ function isValueInList<T extends string>(value: string | null, values: readonly 
 }
 
 export function getActiveConsumerTab(pathname: string): ConsumerShellTab | null {
-  const match = pathname.match(/^\/(?:ko|en)\/(home|library|stats|calendar|account)\/?$/);
-  return match ? match[1] as ConsumerShellTab : null;
+  const match = pathname.match(/^\/(?:ko|en)\/(home|library|stats|calendar|account)(?:\/|$)/);
+  if (match) return match[1] as ConsumerShellTab;
+
+  const bookDetail = pathname.match(/^\/(?:ko|en)\/books\/[0-9a-f-]{36}(?:\/(?:review|mind-map))?\/?$/i);
+  return bookDetail ? "library" : null;
 }
 
 export function getHomeView(value: string | null): (typeof homeViews)[number] {
