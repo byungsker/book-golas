@@ -6,7 +6,8 @@
       "passThroughEnv": [
         "RESEND_API_KEY",
         "RESEND_FROM_EMAIL",
-        "RESEND_REPLY_TO"
+        "RESEND_REPLY_TO",
+        "WEB_ALLOWED_ORIGINS"
       ]
     }
   }
