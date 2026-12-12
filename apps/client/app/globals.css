@@ -725,7 +725,7 @@
   color: #ef4444;
 }
 
-.bookgolas-book-detail [data-testid="reading-management"] .book-detail-management-action {
+.book-detail-modal[data-testid="reading-management"] .book-detail-management-action {
   min-height: 66px;
   gap: 14px;
   justify-content: flex-start;
@@ -734,19 +734,19 @@
   text-align: left;
 }
 
-.bookgolas-book-detail [data-testid="reading-management"] .book-detail-management-action--pause {
+.book-detail-modal[data-testid="reading-management"] .book-detail-management-action--pause {
   border: 1px solid color-mix(in srgb, var(--blab-color-warning) 20%, transparent);
   background: color-mix(in srgb, var(--blab-color-warning) 8%, transparent);
   color: var(--blab-color-warning);
 }
 
-.bookgolas-book-detail [data-testid="reading-management"] .book-detail-management-action--delete {
+.book-detail-modal[data-testid="reading-management"] .book-detail-management-action--delete {
   border: 1px solid color-mix(in srgb, #ef4444 20%, transparent);
   background: color-mix(in srgb, #ef4444 8%, transparent);
   color: #ef4444;
 }
 
-.bookgolas-book-detail [data-testid="reading-management"] .book-detail-management-action > span[aria-hidden="true"] {
+.book-detail-modal[data-testid="reading-management"] .book-detail-management-action > span[aria-hidden="true"] {
   display: grid;
   width: 36px;
   height: 36px;
@@ -756,13 +756,13 @@
   background: color-mix(in srgb, currentColor 15%, transparent);
 }
 
-.bookgolas-book-detail [data-testid="reading-management"] .book-detail-management-action > span:last-child {
+.book-detail-modal[data-testid="reading-management"] .book-detail-management-action > span:last-child {
   display: flex;
   min-width: 0;
   flex: 1;
 }
 
-.bookgolas-book-detail .book-detail-management-action__content {
+.book-detail-modal .book-detail-management-action__content {
   display: flex;
   width: 100%;
   min-width: 0;
@@ -771,30 +771,30 @@
   gap: 12px;
 }
 
-.bookgolas-book-detail .book-detail-management-action__copy {
+.book-detail-modal .book-detail-management-action__copy {
   display: grid;
   min-width: 0;
   gap: 2px;
   text-align: left;
 }
 
-.bookgolas-book-detail .book-detail-management-action__copy strong {
+.book-detail-modal .book-detail-management-action__copy strong {
   font-size: 15px;
   font-weight: 600;
 }
 
-.bookgolas-book-detail .book-detail-management-action__copy > span {
+.book-detail-modal .book-detail-management-action__copy > span {
   color: #9e9e9e;
   font-size: 12px;
   font-weight: 400;
 }
 
-.bookgolas-book-detail .book-detail-management-action__content > svg {
+.book-detail-modal .book-detail-management-action__content > svg {
   flex: 0 0 auto;
   opacity: 0.6;
 }
 
-.bookgolas-book-detail [data-testid="reading-management"] .book-detail-management-action--cancel {
+.book-detail-modal[data-testid="reading-management"] .book-detail-management-action--cancel {
   min-height: 52px;
   border-color: transparent;
   border-radius: var(--blab-radius-control);
