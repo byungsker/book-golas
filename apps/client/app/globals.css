@@ -850,6 +850,10 @@
   box-shadow: 0 24px 80px rgba(0, 0, 0, 0.55);
 }
 
+.book-detail-modal[data-testid="reading-management"] {
+  max-width: 36rem;
+}
+
 .book-detail-modal[data-slot="dialog-content"] [data-slot="dialog-close"] {
   color: #bdbdbd;
 }
