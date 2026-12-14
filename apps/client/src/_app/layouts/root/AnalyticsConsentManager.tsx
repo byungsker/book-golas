@@ -2,7 +2,7 @@
 
 import Script from "next/script";
 import { useEffect, useState } from "react";
-import { ANALYTICS_CONSENT_SETTINGS_EVENT } from "./analytics-consent-event";
+import { ANALYTICS_CONSENT_SETTINGS_EVENT } from "@/shared/ui";
 
 type AnalyticsConsent = "granted" | "denied" | null;
 

@@ -1,9 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
-import { AnalyticsConsentSettingsButton } from "@/_app/layouts/root/AnalyticsConsentSettingsButton";
 import { isLegalLocale } from "@/shared/config";
-import { LegalDocument } from "@/shared/ui";
+import { AnalyticsConsentSettingsButton, LegalDocument } from "@/shared/ui";
 
 type PrivacyPageProps = {
   params: Promise<{ locale: string }>;

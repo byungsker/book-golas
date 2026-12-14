@@ -18,3 +18,5 @@ export { RefreshButton } from "./RefreshButton";
 
 export { ConsumerDialogContent } from "./ConsumerDialogContent";
 export { useAccessibleModal } from "./use-accessible-modal";
+export { AnalyticsConsentSettingsButton } from "./AnalyticsConsentSettingsButton";
+export { ANALYTICS_CONSENT_SETTINGS_EVENT } from "./analytics-consent-event";
