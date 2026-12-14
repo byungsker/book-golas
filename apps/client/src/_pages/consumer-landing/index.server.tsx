@@ -34,7 +34,7 @@ export async function generateMetadata(
       title: openGraph?.title?.absolute,
       description: openGraph?.description ?? undefined,
       type: "website",
-      siteName: "BookGolas",
+      siteName: "북골라스",
       url: canonical,
       locale: english ? "en_US" : "ko_KR",
       alternateLocale: english ? "ko_KR" : "en_US",

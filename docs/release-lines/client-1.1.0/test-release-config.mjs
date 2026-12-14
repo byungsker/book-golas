@@ -109,7 +109,7 @@ requireIncludes(envExample, ".env.example", [
   "NEXT_PUBLIC_SUPABASE_ANON_KEY=",
   "SUPABASE_SERVICE_ROLE_KEY="
 ]);
-requireIncludes(rootLayout, "root layout", ["metadataBase: new URL(\"https://bookgolas.com\")", "lang={locale}"]);
+requireIncludes(rootLayout, "root layout", ["metadataBase: new URL(\"https://bookgolas.byungsker.com\")", "lang={locale}"]);
 requireIncludes(localizedLayout, "localized layout", ["openGraph", "locale"]);
 requireIncludes(termsPage, "localized terms page", ["generateMetadata", "getTranslations"]);
 requireIncludes(supportPage, "localized support page", ["generateMetadata", "getTranslations"]);

@@ -29,7 +29,8 @@ export async function generateMetadata(): Promise<Metadata> {
   const english = locale === "en";
 
   return {
-    metadataBase: new URL("https://bookgolas.com"),
+    metadataBase: new URL("https://bookgolas.byungsker.com"),
+    applicationName: "북골라스",
     title: {
       default: english ? "Bookgolas" : "북골라스",
       template: english ? "%s | Bookgolas" : "%s | 북골라스",
@@ -48,6 +49,14 @@ export default async function RootLayout({
   const locale = await getLocale();
   const t = await getTranslations({ locale, namespace: "analyticsConsent" });
   const measurementId = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID;
+  const websiteData = {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    name: "북골라스",
+    url: locale === "en"
+      ? "https://bookgolas.byungsker.com/en"
+      : "https://bookgolas.byungsker.com/ko",
+  };
 
   return (
     <html
@@ -57,6 +66,11 @@ export default async function RootLayout({
       className={`${spaceGrotesk.variable} ${plusJakarta.variable}`}
     >
       <head>
+        <script
+          id="bookgolas-website-jsonld"
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteData) }}
+        />
         {process.env.NODE_ENV === "development" && (
           <Script
             src="https://unpkg.com/react-scan/dist/auto.global.js"

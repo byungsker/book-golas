@@ -27,8 +27,8 @@ const socialLinks = [
 
 export function StudioFooter({ labels, locale, privacyHref, termsHref }: StudioFooterProps) {
   const products = [
-    { label: labels.book, href: `https://book-golas.vercel.app/${locale}` },
-    { label: labels.baro, href: "https://baro-landing.vercel.app/" },
+    { label: labels.book, href: `https://bookgolas.byungsker.com/${locale}` },
+    { label: labels.baro, href: "https://baroguni.byungsker.com/" },
     { label: labels.gyeot, href: "https://online-church-six.vercel.app/" },
   ];
 

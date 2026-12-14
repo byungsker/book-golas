@@ -1,6 +1,6 @@
 import { routing } from "./i18n/routing";
 
-export const publicSiteUrl = "https://book-golas.vercel.app";
+export const publicSiteUrl = "https://bookgolas.byungsker.com";
 
 export const landingLanguageUrls = {
   ko: `${publicSiteUrl}/ko`,
