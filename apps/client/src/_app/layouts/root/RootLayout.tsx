@@ -31,6 +31,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     metadataBase: new URL("https://bookgolas.byungsker.com"),
     applicationName: "북골라스",
+    verification: { google: "0NLqsSZKXoRRPIJteuzsusXVa6EYuPed0IPEJpzwVjo" },
     title: {
       default: english ? "Bookgolas" : "북골라스",
       template: english ? "%s | Bookgolas" : "%s | 북골라스",
