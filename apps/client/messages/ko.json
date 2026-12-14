@@ -141,7 +141,7 @@
   },
   "privacy": {
     "title": "개인정보처리방침",
-    "lastUpdated": "최종 업데이트: 2026년 9월",
+    "lastUpdated": "최종 업데이트: 2026년 12월",
     "backHome": "← 홈으로",
     "collectionTitle": "1. 개인정보 수집 및 이용 목적",
     "collectionBody": "Bookgolas은 독서 관리 서비스를 제공하기 위해 다음과 같은 개인정보를 수집합니다.",
@@ -150,6 +150,8 @@
     "collectionName": "사용자 이름: 서비스 내 식별 및 개인화",
     "collectionReading": "독서 기록 데이터: 독서 목표 설정 및 진행률 추적",
     "collectionDevice": "기기 정보: 앱 안정성 및 성능 최적화",
+    "collectionWebAnalytics": "웹 이용 기록: 방문 페이지, 클릭·스크롤 등 상호작용, 브라우저·기기 정보 및 임의 식별자 (분석 동의 시)",
+    "consentSettings": "분석 쿠키 동의 설정 변경",
     "methodTitle": "2. 개인정보 수집 방법",
     "methodDirect": "Web 또는 앱에서 회원가입 시 직접 입력",
     "methodAutomatic": "서비스 이용 과정에서 자동 수집",
@@ -161,11 +163,24 @@
     "entrustSupabase": "Supabase: 데이터 저장 및 관리",
     "entrustRevenueCat": "RevenueCat: 네이티브 앱 구매 관리; Web 결제는 활성화하지 않음",
     "entrustFirebase": "Firebase: 네이티브 앱 푸시 알림",
-    "officerTitle": "5. 개인정보 보호책임자",
+    "entrustGoogleAnalytics": "Google Analytics 4: 동의한 경우 웹 이용 통계를 측정하고 보고서를 생성합니다. 광고 개인화는 사용하지 않습니다.",
+    "transferTitle": "5. 개인정보 국외 이전",
+    "transferBody": "분석 쿠키를 허용한 경우에만 웹 이용 통계에 필요한 정보가 Google Analytics로 전송될 수 있습니다.",
+    "transferRecipient": "수령자: Google LLC 및 계열사. 문의는 Google 개인정보 보호 센터를 이용할 수 있습니다.",
+    "transferBasis": "이전 근거: 이용자가 분석 쿠키를 허용한 경우",
+    "transferItems": "이전 항목: 방문 페이지 URL, 페이지 조회와 클릭·스크롤 등 상호작용, 유입 페이지, 브라우저·기기 정보 및 임의 식별자. Google은 IP 주소를 지역 추정에 사용하지만 기록하거나 저장하지 않는다고 안내합니다.",
+    "transferCountry": "이전 국가: 미국을 포함해 Google이 운영하는 데이터센터 소재 국가. 실제 처리 위치는 접속 위치와 서비스 운영에 따라 달라질 수 있습니다.",
+    "transferMethod": "이전 시점과 방법: 동의 후 웹사이트를 이용할 때 브라우저에서 Google로 네트워크를 통해 자동 전송됩니다.",
+    "transferRetention": "보유 기간: GA4 사용자 수준 데이터는 최대 14개월, 이벤트 데이터는 2개월이며, 사용자 수준 보관 기간은 새 활동 때마다 갱신됩니다. 집계된 표준 보고서는 이 설정의 영향을 받지 않습니다.",
+    "transferRefusal": "거부 방법과 효과: 동의 창에서 거부하거나 이 페이지에서 설정을 변경할 수 있습니다. 거부해도 서비스 이용에는 영향이 없고 분석 데이터는 Google로 전송되지 않습니다.",
+    "googlePrivacyLink": "Google 개인정보 보호 안내",
+    "googleDataCenterLink": "Google 데이터센터 위치",
+    "googleTransferLink": "Google Analytics 국외 이전 안내",
+    "officerTitle": "6. 개인정보 보호책임자",
     "officerNameLabel": "이름",
     "officerName": "이병우",
     "officerEmailLabel": "이메일",
-    "contactTitle": "6. 연락처",
+    "contactTitle": "7. 연락처",
     "contactBody": "개인정보 처리방침과 관련된 문의사항이 있으시면 언제든지 연락주시기 바랍니다.",
     "contactEmailLabel": "이메일",
     "copyright": "© 2026 Bookgolas. All rights reserved."
@@ -1910,5 +1925,12 @@
       },
       "boundariesFootnote": "iOS 위젯, Siri/App Shortcuts, 네이티브 푸시, 카메라/OCR, 공유 시트, RevenueCat 구독은 Web에서 네이티브 기능으로 제공하지 않습니다."
     }
+  },
+  "analyticsConsent": {
+    "title": "선택적 분석 쿠키",
+    "description": "동의하면 Google Analytics 4가 방문 페이지와 상호작용, 브라우저·기기 정보를 수집해 이용 통계를 만듭니다. 광고 개인화에는 사용하지 않으며, 거부해도 Bookgolas 이용에 영향이 없습니다.",
+    "allow": "분석 허용",
+    "reject": "거부",
+    "privacyPolicy": "개인정보 처리방침"
   }
 }

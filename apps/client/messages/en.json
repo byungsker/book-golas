@@ -141,7 +141,7 @@
   },
   "privacy": {
     "title": "Privacy Policy",
-    "lastUpdated": "Last updated: September 2026",
+    "lastUpdated": "Last updated: December 2026",
     "backHome": "← Back to Home",
     "collectionTitle": "1. Purpose of Collection and Use",
     "collectionBody": "Bookgolas collects the following personal information to provide its reading management service.",
@@ -161,14 +161,29 @@
     "entrustSupabase": "Supabase: data storage and management",
     "entrustRevenueCat": "RevenueCat: native app purchase management; Web billing is not enabled",
     "entrustFirebase": "Firebase: native app push notifications",
-    "officerTitle": "5. Privacy Officer",
+    "officerTitle": "6. Privacy Officer",
     "officerNameLabel": "Name",
     "officerName": "Byungwoo Lee",
     "officerEmailLabel": "Email",
-    "contactTitle": "6. Contact",
+    "contactTitle": "7. Contact",
     "contactBody": "Please contact us at any time if you have questions about this Privacy Policy.",
     "contactEmailLabel": "Email",
-    "copyright": "© 2026 Bookgolas. All rights reserved."
+    "copyright": "© 2026 Bookgolas. All rights reserved.",
+    "collectionWebAnalytics": "Web usage data: pages visited, interactions such as clicks and scrolling, browser/device information, and a random identifier (only with analytics consent)",
+    "consentSettings": "Change analytics cookie settings",
+    "entrustGoogleAnalytics": "Google Analytics 4: measures website usage and creates reports only with consent; advertising personalization is disabled.",
+    "transferTitle": "5. International Transfers",
+    "transferBody": "Web usage data may be sent to Google Analytics only when you allow analytics cookies.",
+    "transferRecipient": "Recipient: Google LLC and its affiliates. Contact details are available through the Google Privacy Center.",
+    "transferBasis": "Basis for transfer: your choice to allow analytics cookies",
+    "transferItems": "Data transferred: visited page URLs, page views and interactions such as clicks and scrolling, referrer pages, browser/device information, and a random identifier. Google says it uses IP addresses to estimate location but does not log or store them.",
+    "transferCountry": "Countries: countries where Google operates data centers, including the United States. The processing location may vary based on access location and service operations.",
+    "transferMethod": "Timing and method: automatically sent over the network from your browser to Google when you use the website after consenting.",
+    "transferRetention": "Retention: GA4 user-level data is kept for up to 14 months and event data for 2 months. The user-level retention period resets with new activity. Aggregated standard reports are not affected by this setting.",
+    "transferRefusal": "How to refuse and the effect: choose Reject in the consent prompt or change the setting on this page. Refusal does not affect Bookgolas, and analytics data will not be sent to Google.",
+    "googlePrivacyLink": "Google Privacy Information",
+    "googleDataCenterLink": "Google Data Center Locations",
+    "googleTransferLink": "Google Analytics International Transfers"
   },
   "support": {
     "title": "Support",
@@ -1910,5 +1925,12 @@
       },
       "boundariesFootnote": "iOS widgets, Siri/App Shortcuts, native push, camera/OCR, the native share sheet and RevenueCat subscriptions remain native-only Web boundaries."
     }
+  },
+  "analyticsConsent": {
+    "title": "Optional analytics cookies",
+    "description": "If you agree, Google Analytics 4 collects visited pages, interactions, and browser/device information to create usage statistics. It is not used for advertising personalization, and rejecting has no effect on Bookgolas.",
+    "allow": "Allow analytics",
+    "reject": "Reject",
+    "privacyPolicy": "Privacy policy"
   }
 }
