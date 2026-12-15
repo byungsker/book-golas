@@ -1164,7 +1164,7 @@ function AppStoreButton({ locale }: { locale: string }) {
         width={168}
         height={56}
         unoptimized
-        className="h-14 w-[168px] object-fill"
+        className="h-[52px] w-[168px] object-fill"
       />
     </a>
   );
@@ -1183,13 +1183,15 @@ function GooglePlayDisabled({
 
   return (
     <div className="inline-flex flex-col items-center gap-1" aria-disabled="true">
-      <Image
-        src={`/store-badges/google-play-${badgeLocale}.png`}
-        alt={alt}
-        width={168}
-        height={56}
-        className="h-14 w-[168px] object-fill"
-      />
+      <div className="h-[52px] w-[168px] overflow-hidden">
+        <Image
+          src={`/store-badges/google-play-${badgeLocale}.png`}
+          alt={alt}
+          width={168}
+          height={65}
+          className="-translate-y-[6.5px] block h-[65px] w-[168px] max-w-none"
+        />
+      </div>
       <span className="text-xs text-amber-300">{label}</span>
     </div>
   );
