@@ -4,16 +4,19 @@
   "task": 36,
   "parentIssue": 412,
   "plan": ".omo/plans/bookgolas-web-app-parity.md",
-  "deliveryUnit": "web",
+  "deliveryUnit": "client",
   "targetVersion": "1.1.0",
-  "targetBranch": "version/web/1.1.0",
-  "featureBranch": "codex/feature/web/1.1.0/BOK-448-release-readiness",
+  "targetBranch": "version/client/1.1.0",
+  "featureBranch": null,
   "nextVersion": "16.3.0-preview.8",
   "nodeVersion": "22",
   "runtime": {
-    "buildCommand": "pnpm --filter @bookgolas/client run build",
-    "buildGate": "pnpm --filter @bookgolas/client run test:release-config",
-    "lintCommand": "pnpm --filter @bookgolas/client run lint",
+    "buildCommand": "npm run build",
+    "buildGate": "npm run test:release-config",
+    "releaseGate": "npm run test:release-gate",
+    "lintCommand": "npm run lint",
+    "typecheckCommand": "npm run typecheck",
+    "allBrowserCommand": "npm run test:e2e:all",
     "browserCommands": [
       "pnpm --filter @bookgolas/client run test:e2e -- --project=chromium",
       "pnpm --filter @bookgolas/client run test:e2e -- --project=webkit",
@@ -67,11 +70,11 @@
       "REVENUECAT_WEBHOOK_AUTH_KEY"
     ],
     "migrationOrder": [
-      "supabase db reset --local",
-      "supabase db lint --local --level error",
-      "supabase db push --include-all",
-      "supabase migration list",
-      "pnpm --filter @bookgolas/client run reset:fixtures"
+      "npx --yes supabase@2.108.0 db reset --local",
+      "npx --yes supabase@2.108.0 db lint --local --level error",
+      "npx --yes supabase@2.108.0 db push --include-all",
+      "npx --yes supabase@2.108.0 migration list",
+      "npm run reset:fixtures"
     ],
     "safeEnvironment": "Run hosted Edge URL, CORS, JWT and RLS checks only against an isolated Preview project with disposable data. Do not deploy Production as part of this issue."
   },
@@ -153,16 +156,130 @@
   },
   "verification": {
     "positive": [
-      "pnpm --filter @bookgolas/client run test:release-config",
-      "pnpm --filter @bookgolas/client run lint",
-      "pnpm --filter @bookgolas/client run build",
-      "pnpm --filter @bookgolas/client run test:e2e -- --project=chromium",
-      "pnpm --filter @bookgolas/client run test:e2e -- --project=webkit",
-      "pnpm --filter @bookgolas/client run test:e2e -- --project=firefox"
+      "npm test",
+      "npm run lint",
+      "npm run typecheck",
+      "npm run build",
+      "npm run test:e2e:all"
     ],
     "negative": [
-      "pnpm --filter @bookgolas/client run test:release-config -- --fixture missing-required-env"
+      "npm run test:release-config -- --fixture missing-required-env"
     ],
     "evidence": ".omo/evidence/bookgolas-web-app-parity/task-36-bookgolas-web-app-parity.md"
-  }
+  },
+  "completionPreflight": {
+    "fixtureReset": {
+      "command": "npm run reset:fixtures",
+      "runtimeCheck": "npm run test:fixtures:runtime",
+      "scope": "local Docker-backed Supabase only",
+      "supabaseCli": "npx --yes supabase@2.108.0",
+      "requiredTools": [
+        "Docker daemon",
+        "Supabase CLI",
+        "installed web dependencies"
+      ],
+      "localDockerContext": "colima",
+      "blockedDependency": {
+        "owner": "local Colima operator",
+        "missingDependency": "local Docker daemon/socket",
+        "command": "docker --context colima info --format {{.ServerVersion}}",
+        "timeoutMs": 15000,
+        "nextStep": "Start Colima, wait for the local socket, then rerun npm run test:fixtures:runtime."
+      },
+      "determinism": [
+        "fixed local fixture identifiers",
+        "private storage assets uploaded with upsert",
+        "no hosted project or credential is used"
+      ]
+    },
+    "browser": {
+      "listCommand": "npx playwright test --list",
+      "requiredBinaries": [
+        "chromium",
+        "firefox",
+        "webkit"
+      ],
+      "fixtureServer": "loopback-only",
+      "unavailablePolicy": "A missing local Playwright package or browser binary is preflight-not-available, never a passing browser result."
+    },
+    "preview": {
+      "requiredEnvironment": [
+        "NEXT_PUBLIC_SUPABASE_URL",
+        "NEXT_PUBLIC_SUPABASE_ANON_KEY",
+        "SUPABASE_SERVICE_ROLE_KEY",
+        "WEB_ALLOWED_ORIGINS"
+      ],
+      "credentialsPolicy": "Use only isolated Preview credentials supplied by the deployment secret store; placeholders and Production values fail preflight.",
+      "blockedDependency": {
+        "status": "blocked",
+        "owner": "Bookgolas release owner / Preview environment administrator",
+        "missingDependency": "isolated Preview credentials/origin: NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY, WEB_ALLOWED_ORIGINS",
+        "nextStep": "Provision isolated Preview credentials and origin through the deployment secret store without exposing values, then rerun hosted Preview CORS/JWT/RLS/email/provider-stub checks."
+      },
+      "corsJwtRls": [
+        "CORS OPTIONS reflects only the configured Preview origin",
+        "JWT private access calls auth.getUser",
+        "RLS limits disposable users to auth.uid() owned rows"
+      ],
+      "testIdentities": {
+        "emailPassword": {
+          "email": "fixture-user-a@local.invalid",
+          "passwordSource": "local fixture seed only",
+          "scope": "local Docker-backed Supabase only"
+        },
+        "oauth": {
+          "email": "oauth-reader@local.invalid",
+          "provider": "loopback OAuth fixture server",
+          "scope": "local Playwright only"
+        }
+      }
+    },
+    "providers": {
+      "ai": {
+        "mode": "route fixture stub",
+        "credentialPolicy": "No OpenAI credential is used by deterministic checks."
+      },
+      "ocr": {
+        "mode": "route fixture stub",
+        "credentialPolicy": "No Google Cloud Vision credential is used by deterministic checks."
+      }
+    },
+    "cleanup": {
+      "taskOwned": [
+        "temporary fixture probe files",
+        "task-started loopback servers"
+      ],
+      "preserve": [
+        "externally managed Docker and Supabase services",
+        "Preview credentials and hosted data"
+      ],
+      "rule": "Remove only task-owned temporary files and processes; do not stop shared infrastructure."
+    },
+    "evidence": {
+      "directory": ".omo/evidence/bookgolas-web-completion",
+      "receipt": ".omo/evidence/bookgolas-web-completion/task-5-bookgolas-web-completion.md",
+      "requiredSections": [
+        "SCENARIO",
+        "INVOCATION",
+        "OBSERVABLE",
+        "ARTIFACT"
+      ],
+      "rejectedPathComponents": [
+        "node_modules",
+        ".next",
+        "playwright-report",
+        "test-results",
+        ".cache"
+      ]
+    },
+    "failClosed": {
+      "missingEnvironmentFixture": "missing-required-env",
+      "phase": "before-next-build",
+      "rule": "Missing, blank, placeholder, or cross-scope Preview environment values fail before build or hosted checks."
+    }
+  },
+  "deliveryProfile": "web-release-train",
+  "sourceBranch": "version/web/1.1.0",
+  "seedSha": "d9ce0799414a84acdee9f5a7585ae9cdc1cdf46c",
+  "lineStatus": "planned"
 }

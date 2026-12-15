@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   BarChart3,
   BookOpen,
@@ -22,11 +22,11 @@ import { SignOutButton } from "@/features/auth";
 import {
   Dialog,
   DialogClose,
-  DialogContent,
   DialogDescription,
   DialogHeader,
   DialogTitle,
 } from "@/shared/ui/primitives";
+import { ConsumerDialogContent as DialogContent } from "@/shared/ui";
 import {
   consumerShellTabs,
   getActiveConsumerTab,
@@ -52,7 +52,18 @@ export function ConsumerShell({
   const searchParams = useSearchParams();
   const [searchOpen, setSearchOpen] = useState(false);
   const searchReturnFocusRef = useRef<HTMLButtonElement | null>(null);
+  const prefetchedRoutesRef = useRef(new Set<string>());
   const activeTab = getActiveConsumerTab(pathname);
+
+  useEffect(() => {
+    if (!activeTab || window.matchMedia("(min-width: 1024px)").matches) return;
+    consumerShellTabs.filter((tab) => tab.id !== activeTab).forEach((tab) => {
+      const target = `/${locale}${tab.path}`;
+      if (prefetchedRoutesRef.current.has(target)) return;
+      prefetchedRoutesRef.current.add(target);
+      router.prefetch(target);
+    });
+  }, [activeTab, locale, router]);
 
   if (!activeTab) return children;
 
@@ -86,11 +97,11 @@ export function ConsumerShell({
       : `/${locale}/library?view=records&mode=recall`);
   }
 
-  function toggleSearch() {
+  function toggleSearch(trigger?: HTMLButtonElement) {
     if (!searchOpen) {
-      searchReturnFocusRef.current = document.activeElement instanceof HTMLButtonElement
+      searchReturnFocusRef.current = trigger ?? (document.activeElement instanceof HTMLButtonElement
         ? document.activeElement
-        : null;
+        : null);
     }
     setSearchOpen((open) => !open);
   }
@@ -123,6 +134,8 @@ export function ConsumerShell({
                 key={tab.id}
                 href={`/${locale}${tab.path}`}
                 aria-current={selected ? "page" : undefined}
+                onPointerEnter={() => router.prefetch(`/${locale}${tab.path}`)}
+                onFocus={() => router.prefetch(`/${locale}${tab.path}`)}
                 onClick={(event) => {
                   if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
                   event.preventDefault();
@@ -136,7 +149,7 @@ export function ConsumerShell({
             );
           })}
         </nav>
-        <button type="button" onClick={toggleSearch} className="mt-[var(--blab-space-lg)] flex min-h-12 items-center gap-3 rounded-2xl border border-[var(--blab-glass-border)] px-4 text-sm font-medium text-[var(--blab-text-secondary)] transition hover:bg-[var(--blab-glass-fill)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--blab-color-primary)]" aria-expanded={searchOpen} aria-controls="consumer-search-modes">
+        <button type="button" onClick={(event) => toggleSearch(event.currentTarget)} className="mt-[var(--blab-space-lg)] flex min-h-12 items-center gap-3 rounded-2xl border border-[var(--blab-glass-border)] px-4 text-sm font-medium text-[var(--blab-text-secondary)] transition hover:bg-[var(--blab-glass-fill)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--blab-color-primary)]" aria-expanded={searchOpen} aria-controls="consumer-search-modes">
           <Search aria-hidden="true" size={20} />
           {t("search.open")}
         </button>
@@ -178,17 +191,20 @@ export function ConsumerShell({
       <Dialog open={searchOpen} onOpenChange={setSearchOpen}>
         <DialogContent
           id="consumer-search-modes"
+          data-testid="search-mode-menu"
+          data-parity-actions="choose-book-search choose-ai-record-search"
           showCloseButton={false}
           onCloseAutoFocus={(event) => {
             event.preventDefault();
-            searchReturnFocusRef.current?.focus();
+            const returnFocusTarget = searchReturnFocusRef.current;
             searchReturnFocusRef.current = null;
+            window.requestAnimationFrame(() => returnFocusTarget?.focus());
           }}
           className="w-full rounded-[var(--blab-radius-card)] border-[var(--blab-glass-border)] bg-[var(--blab-surface-elevated)] p-[var(--blab-space-xl)] text-[var(--blab-text-primary)] shadow-[var(--blab-elevation-surface)] sm:max-w-md"
         >
           <DialogHeader className="text-left">
             <p className="text-sm font-medium text-[var(--blab-color-primary)]">{t("search.eyebrow")}</p>
-            <DialogTitle id="consumer-search-title" className="mt-1 text-xl font-semibold">{t("search.title")}</DialogTitle>
+            <DialogTitle className="mt-1 text-xl font-semibold">{t("search.title")}</DialogTitle>
             <DialogDescription className="sr-only">{t("search.description")}</DialogDescription>
           </DialogHeader>
           <DialogClose asChild>

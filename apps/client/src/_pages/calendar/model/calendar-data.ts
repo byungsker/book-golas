@@ -108,7 +108,7 @@ export function buildCalendarData(input: {
     const bookDay = getBookDay(event.day, book, "activity");
     bookDay.events.push(event);
     bookDay.pagesRead += event.pagesRead;
-    bookDay.durationSeconds += event.durationSeconds;
+    bookDay.durationSeconds = Math.min(86_400, bookDay.durationSeconds + event.durationSeconds);
     if (!bookDay.lastActivityAt || Date.parse(event.occurredAt) > Date.parse(bookDay.lastActivityAt)) {
       bookDay.lastActivityAt = event.occurredAt;
     }
@@ -186,7 +186,7 @@ export function buildCalendarData(input: {
       CalendarDaySchema.parse({
         day,
         pagesRead: books.reduce((total, book) => total + book.pagesRead, 0),
-        durationSeconds: books.reduce((total, book) => total + book.durationSeconds, 0),
+        durationSeconds: Math.min(86_400, books.reduce((total, book) => total + book.durationSeconds, 0)),
         eventCount: books.reduce((total, book) => total + book.eventCount, 0),
         books,
       }),

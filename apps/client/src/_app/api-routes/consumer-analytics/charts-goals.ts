@@ -1,12 +1,19 @@
 import { revalidatePath } from "next/cache";
 import { NextRequest, NextResponse } from "next/server";
-import { setChartsGoalsFixtureGoal } from "@/_pages/stats/index.server";
+import {
+  generateChartsGoalsFixtureInsight,
+  setChartsGoalsFixtureGoal,
+  ChartsGoalsMutationRequestSchema,
+  ReadingAnalyticsRequestSchema,
+  MAX_READING_ANALYTICS_INSIGHTS,
+  ReadingAnalyticsInsightSuccessSchema,
+  ReadingAnalyticsInsightsSchema,
+  fetchOwnedReadingAnalyticsData,
+} from "@/_pages/stats/index.server";
 import { getConsumerRouteFixture } from "@/shared/config";
 import { createServerSupabaseClient } from "@/shared/api/supabase/index.server";
-import {
-  ReadingGoalUpdateRequestSchema,
-  ReadingGoalUpdateSuccessSchema,
-} from "@/shared/api/contracts";
+import { ReadingGoalUpdateSuccessSchema } from "@/shared/api/contracts";
+import { generateReadingInsights } from "@/shared/api/product/adapters";
 import {
   consentRequiredError,
   conflictError,
@@ -31,6 +38,19 @@ function privateSuccess(input: { year: number; targetBooks: number; updatedAt: s
   return response;
 }
 
+function privateInsightSuccess(input: { requestKey: string; insights: unknown }): NextResponse {
+  const insights = ReadingAnalyticsInsightsSchema.safeParse(input.insights);
+  if (!insights.success) return privateError(unavailableError("The reading insight response is invalid."));
+  const body = ReadingAnalyticsInsightSuccessSchema.parse({
+    kind: "insight_generated",
+    requestKey: input.requestKey,
+    insights: insights.data,
+  });
+  const response = NextResponse.json(body, { status: 200 });
+  response.headers.set("Cache-Control", "private, no-store");
+  return response;
+}
+
 function fixtureError(fixture: string): ProductError | null {
   if (fixture === "charts-goals-unauthorized") return unauthorizedError();
   if (fixture === "charts-goals-offline") return offlineError("Reading statistics are offline.");
@@ -38,6 +58,42 @@ function fixtureError(fixture: string): ProductError | null {
   if (fixture === "charts-goals-consent") return consentRequiredError("Reading statistics consent is required.");
   if (fixture === "charts-goals-network" || fixture === "charts-goals-error") return unavailableError("Reading statistics are temporarily unavailable.");
   return null;
+}
+
+function positiveInteger(value: string | null): number | null {
+  if (!value || !/^\d+$/.test(value)) return null;
+  const parsed = Number(value);
+  return Number.isSafeInteger(parsed) ? parsed : null;
+}
+
+export async function getConsumerChartsGoals(request: NextRequest) {
+  const params = request.nextUrl.searchParams;
+  const view = params.get("view") ?? "annual";
+  const parsed = ReadingAnalyticsRequestSchema.safeParse({
+    view,
+    year: positiveInteger(params.get("year")),
+    status: params.get("status") ?? "all",
+    ...(view === "monthly" ? { month: positiveInteger(params.get("month")) } : {}),
+    ...(view === "weekly" ? { weekStart: params.get("weekStart") } : {}),
+    ...(view === "custom"
+      ? { customStart: params.get("customStart"), customEnd: params.get("customEnd") }
+      : {}),
+  });
+  if (!parsed.success) return privateError(validationError());
+
+  const result = await fetchOwnedReadingAnalyticsData(parsed.data);
+  if (!result.data || result.code !== "ok") {
+    if (result.errorCode === "unauthorized") return privateError(unauthorizedError());
+    if (result.errorCode === "validation_error") return privateError(validationError());
+    if (result.errorCode === "offline") return privateError(offlineError("Reading statistics are offline."));
+    if (result.errorCode === "consent_required") return privateError(consentRequiredError("Reading statistics consent is required."));
+    if (result.errorCode === "quota_exceeded") return privateError(quotaExceededError("Reading statistics quota is unavailable."));
+    return privateError(unavailableError());
+  }
+
+  const response = NextResponse.json({ data: result.data });
+  response.headers.set("Cache-Control", "private, no-store");
+  return response;
 }
 
 export async function postConsumerChartsGoals(request: NextRequest) {
@@ -48,12 +104,17 @@ export async function postConsumerChartsGoals(request: NextRequest) {
     return privateError(validationError());
   }
 
-  const parsed = ReadingGoalUpdateRequestSchema.safeParse(body);
+  const parsed = ChartsGoalsMutationRequestSchema.safeParse(body);
   if (!parsed.success) return privateError(validationError());
 
   const input = parsed.data;
   const fixture = getConsumerRouteFixture(request.cookies.get("bookgolas-route-fixture")?.value);
   if (fixture?.startsWith("charts-goals-")) {
+    if ("action" in input) {
+      const result = generateChartsGoalsFixtureInsight(fixture);
+      if (!result.ok) return privateError(result.error);
+      return privateInsightSuccess({ requestKey: input.requestKey, insights: result.value });
+    }
     const error = fixtureError(fixture);
     if (error) return privateError(error);
     const result = setChartsGoalsFixtureGoal({ fixture, year: input.year, targetBooks: input.targetBooks });
@@ -75,6 +136,18 @@ export async function postConsumerChartsGoals(request: NextRequest) {
   } = await supabase.auth.getUser();
   if (authError) return privateError(unavailableError());
   if (!user) return privateError(unauthorizedError());
+
+  if ("action" in input) {
+    const result = await generateReadingInsights(input.locale, {
+      factory: () => Promise.resolve(supabase),
+      signal: request.signal,
+    });
+    if (!result.ok) return privateError(result.error);
+    return privateInsightSuccess({
+      requestKey: input.requestKey,
+      insights: result.value.slice(0, MAX_READING_ANALYTICS_INSIGHTS),
+    });
+  }
 
   const now = new Date().toISOString();
   const existing = await supabase

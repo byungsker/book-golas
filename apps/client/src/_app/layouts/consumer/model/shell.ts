@@ -1,3 +1,5 @@
+import { getHomeBookListView, homeBookListViews } from "@/_pages/consumer-home";
+
 export const consumerShellTabs = [
   { id: "home", path: "/home" },
   { id: "library", path: "/library" },
@@ -8,7 +10,7 @@ export const consumerShellTabs = [
 
 export type ConsumerShellTab = (typeof consumerShellTabs)[number]["id"];
 
-export const homeViews = ["reading", "planned", "completed", "paused", "all"] as const;
+export const homeViews = homeBookListViews;
 export const chartViews = ["progress", "pages", "time"] as const;
 
 function isValueInList<T extends string>(value: string | null, values: readonly T[]): value is T {
@@ -16,12 +18,15 @@ function isValueInList<T extends string>(value: string | null, values: readonly 
 }
 
 export function getActiveConsumerTab(pathname: string): ConsumerShellTab | null {
-  const match = pathname.match(/^\/(?:ko|en)\/(home|library|stats|calendar|account)\/?$/);
-  return match ? match[1] as ConsumerShellTab : null;
+  const match = pathname.match(/^\/(?:ko|en)\/(home|library|stats|calendar|account)(?:\/|$)/);
+  if (match) return match[1] as ConsumerShellTab;
+
+  const bookDetail = pathname.match(/^\/(?:ko|en)\/books\/[0-9a-f-]{36}(?:\/(?:review|mind-map))?\/?$/i);
+  return bookDetail ? "library" : null;
 }
 
 export function getHomeView(value: string | null): (typeof homeViews)[number] {
-  return isValueInList(value, homeViews) ? value : homeViews[0];
+  return getHomeBookListView(value);
 }
 
 export function getChartView(value: string | null): (typeof chartViews)[number] {

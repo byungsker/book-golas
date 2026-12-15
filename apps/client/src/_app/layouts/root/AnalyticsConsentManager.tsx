@@ -25,6 +25,7 @@ export function AnalyticsConsentManager({ measurementId }: { measurementId?: str
 
   useEffect(() => {
     if (!measurementId || !pathname || !publicPaths.has(pathname)) return;
+
     const privacySignals = navigator as Navigator & { globalPrivacyControl?: boolean };
     if (privacySignals.globalPrivacyControl === true || privacySignals.doNotTrack === "1") return;
 

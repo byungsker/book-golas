@@ -4,4 +4,14 @@ export {
   fetchOwnedReadingAnalyticsData,
   type ReadingAnalyticsQueryResult,
 } from "./api/fetch-reading-analytics-data";
-export { setChartsGoalsFixtureGoal } from "./model/charts-goals-fixtures";
+export {
+  generateChartsGoalsFixtureInsight,
+  setChartsGoalsFixtureGoal,
+} from "./model/charts-goals-fixtures";
+export {
+  ChartsGoalsMutationRequestSchema,
+  ReadingAnalyticsRequestSchema,
+  MAX_READING_ANALYTICS_INSIGHTS,
+  ReadingAnalyticsInsightSuccessSchema,
+  ReadingAnalyticsInsightsSchema,
+} from "./api/reading-analytics-contracts";

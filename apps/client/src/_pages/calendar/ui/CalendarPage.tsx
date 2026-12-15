@@ -1,10 +1,6 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
-import { getTranslations } from "next-intl/server";
-import { CalendarView } from "./CalendarView";
-import { ConsumerCard, ConsumerErrorState } from "@/shared/ui";
-import { fetchOwnedCalendarData } from "../api/fetch-calendar-data";
-import { getConsumerPath, getConsumerSignInRedirectPath, isConsumerLocale } from "@/shared/routing";
+import { CalendarView, type CalendarSelection } from "./CalendarView";
+import { isConsumerLocale } from "@/shared/routing";
 import { currentCalendarMonth } from "@/shared/api/contracts";
 import { CalendarFilterSchema } from "../api/calendar-contracts";
 
@@ -35,34 +31,6 @@ export default async function CalendarPage({
   const rawFilter = Array.isArray(rawSearchParams?.filter) ? rawSearchParams.filter[0] : rawSearchParams?.filter;
   const filterResult = CalendarFilterSchema.safeParse(rawFilter ?? "all");
   const filter = filterResult.success ? filterResult.data : "all";
-  const result = await fetchOwnedCalendarData({ year, month, filter });
-
-  if (result.code === "unauthenticated") {
-    redirect(getConsumerSignInRedirectPath(locale, getConsumerPath(locale, "/calendar")));
-  }
-
-  const t = await getTranslations("consumer");
-  if (result.code !== "ok" || !result.data) {
-    const errorMessage = result.errorCode === "offline"
-      ? t("calendar.errors.offline")
-      : result.errorCode === "consent_required"
-        ? t("calendar.errors.consent_required")
-        : result.errorCode === "quota_exceeded"
-          ? t("calendar.errors.quota_exceeded")
-          : t("calendar.errors.unavailable");
-    return (
-      <main className="bookgolas-consumer-page min-h-[70dvh] bg-[var(--blab-surface-scaffold)] px-4 py-12 text-[var(--blab-text-primary)] sm:px-6 lg:px-8" data-route-state="error" data-testid="calendar-error" data-calendar-error-code={result.errorCode ?? "unavailable"}>
-        <div className="mx-auto max-w-3xl">
-          <ConsumerCard className="text-center">
-            <ConsumerErrorState title={t("calendar.errorTitle")} message={errorMessage} />
-            <Link href={getConsumerPath(locale, `/calendar?year=${year}&month=${month}&filter=${filter}`)} className="mt-6 inline-flex min-h-11 items-center justify-center rounded-xl bg-[var(--blab-color-primary)] px-5 py-2 text-sm font-semibold text-white hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--blab-color-primary)]" data-testid="calendar-retry">
-              {t("calendar.retry")}
-            </Link>
-          </ConsumerCard>
-        </div>
-      </main>
-    );
-  }
-
-  return <CalendarView locale={locale} initialData={result.data} />;
+  const initialSelection: CalendarSelection = { year, month, filter };
+  return <CalendarView locale={locale} initialSelection={initialSelection} />;
 }

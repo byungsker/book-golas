@@ -8,6 +8,7 @@ export {
 export {
   aiArtifactsFixtureBookId,
   getAiArtifactsFixtureGenerate,
+  getAiArtifactsFixtureProviderCalls,
   getAiArtifactsFixtureRead,
   resetAiArtifactsFixtures,
 } from "./model/ai-artifacts-fixtures";

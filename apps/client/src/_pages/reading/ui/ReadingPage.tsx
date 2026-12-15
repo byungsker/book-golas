@@ -4,6 +4,7 @@ import { getTranslations } from "next-intl/server";
 import { ConsumerHeader } from "@/widgets/consumer-header";
 import { ConsumerNotice } from "@/shared/ui";
 import { ProgressUpdater } from "@/features/reading-progress";
+import { ReadingTimerControl } from "@/features/reading-timer";
 import { getConsumerPath, getConsumerSignInRedirectPath, isConsumerLocale } from "@/shared/routing";
 import { fetchPageBook } from "../api/fetch-page-book";
 import { fetchPageProgressHistory } from "../api/fetch-page-progress-history";
@@ -99,6 +100,7 @@ export default async function ReadingPage({ params }: ReadingPageProps) {
               initialHistoryState={historyResult.code === "ok" ? "ready" : "error"}
             />
           </div>
+          <ReadingTimerControl book={book} />
         </section>
       </main>
     </div>

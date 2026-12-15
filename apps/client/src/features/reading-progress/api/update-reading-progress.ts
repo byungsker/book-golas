@@ -1,5 +1,4 @@
 
-import { revalidatePath } from "next/cache";
 import { createServerSupabaseClient } from "@/shared/api/supabase/index.server";
 import {
   consumerBookSelect,
@@ -28,7 +27,6 @@ export type UpdateReadingProgressResult =
         | "unauthenticated"
         | "not_found"
         | "conflict"
-        | "history_unavailable"
         | "unavailable";
     };
 
@@ -60,6 +58,23 @@ export async function updateReadingProgress(
 
     if (authError || !user) return { ok: false, code: "unauthenticated" };
 
+    const { data: currentBookData, error: bookReadError } = await supabase
+      .from("books")
+      .select(consumerBookSelect)
+      .eq("id", input.bookId)
+      .eq("user_id", user.id)
+      .is("deleted_at", null)
+      .maybeSingle();
+
+    if (bookReadError) return { ok: false, code: "unavailable" };
+    if (!currentBookData || typeof currentBookData !== "object") {
+      return { ok: false, code: "not_found" };
+    }
+
+    if (!parseConsumerBook(currentBookData as Record<string, unknown>)) {
+      return { ok: false, code: "unavailable" };
+    }
+
     const { data: progressData, error: progressError } = await supabase.rpc(
       "update_reading_progress",
       {
@@ -76,31 +91,24 @@ export async function updateReadingProgress(
     }
 
     const progressResult = getProgressResult(progressData);
-    if (!progressResult || typeof progressResult.history_recorded !== "boolean") {
+    if (
+      !progressResult ||
+      typeof progressResult.history_recorded !== "boolean" ||
+      typeof progressResult.current_page !== "number" ||
+      !Number.isSafeInteger(progressResult.current_page) ||
+      typeof progressResult.status !== "string" ||
+      typeof progressResult.updated_at !== "string"
+    ) {
       return { ok: false, code: "unavailable" };
     }
 
-    const { data: updatedBook, error: readError } = await supabase
-      .from("books")
-      .select(consumerBookSelect)
-      .eq("id", input.bookId)
-      .eq("user_id", user.id)
-      .is("deleted_at", null)
-      .maybeSingle();
-
-    if (readError) return { ok: false, code: "unavailable" };
-    if (!updatedBook || typeof updatedBook !== "object") {
-      return { ok: false, code: "not_found" };
-    }
-
-    const book = parseConsumerBook(updatedBook as Record<string, unknown>);
+    const book = parseConsumerBook({
+      ...(currentBookData as Record<string, unknown>),
+      current_page: progressResult.current_page,
+      status: progressResult.status,
+      updated_at: progressResult.updated_at,
+    });
     if (!book) return { ok: false, code: "unavailable" };
-
-    revalidateReadingProgressPaths(input);
-
-    if (input.currentPage > input.expectedCurrentPage && !progressResult.history_recorded) {
-      return { ok: false, code: "history_unavailable" };
-    }
 
     return {
       ok: true,
@@ -129,10 +137,4 @@ function mapProgressError(error: { code?: string; message?: string }) {
   if (error.code === "P0001") return "conflict" as const;
   if (error.code === "22023") return "invalid_input" as const;
   return "unavailable" as const;
-}
-
-function revalidateReadingProgressPaths(input: UpdateReadingProgressInput) {
-  revalidatePath(`/${input.locale}/home`);
-  revalidatePath(`/${input.locale}/books/${input.bookId}`);
-  revalidatePath(`/${input.locale}/reading/${input.bookId}`);
 }

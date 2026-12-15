@@ -68,6 +68,52 @@ function makeSupabase(query: ReturnType<typeof makeQuery>) {
   };
 }
 
+function makeConcurrentDeleteSupabase() {
+  const revision = "2026-08-01T00:00:00.000Z";
+  let deleted = false;
+  const from = vi.fn(() => {
+    let operation: "select" | "update" = "select";
+    let expectedRevision: string | undefined;
+    const response = () => {
+      if (operation === "update") {
+        if (deleted || expectedRevision !== revision) {
+          return Promise.resolve({ data: null, error: null });
+        }
+        deleted = true;
+        return Promise.resolve({ data: { id: bookId }, error: null });
+      }
+      return Promise.resolve({ data: null, error: null });
+    };
+    const query = {
+      select: vi.fn(() => query),
+      update: vi.fn(() => {
+        operation = "update";
+        return query;
+      }),
+      eq: vi.fn((column: string, value: string) => {
+        if (column === "updated_at") expectedRevision = value;
+        return query;
+      }),
+      is: vi.fn(() => query),
+      maybeSingle: vi.fn(() => response()),
+      then: (resolve: (value: QueryResponse) => unknown, reject?: (reason: unknown) => unknown) => response().then(resolve, reject),
+    };
+    return query;
+  });
+  return {
+    revision,
+    supabase: {
+      auth: {
+        getUser: vi.fn().mockResolvedValue({
+          data: { user: { id: userId } },
+          error: null,
+        }),
+      },
+      from,
+    },
+  };
+}
+
 const createRequest = {
   title: "Created book",
   author: "Author",
@@ -187,5 +233,20 @@ describe("book entity writes", () => {
     );
     expect(query.eq).toHaveBeenCalledWith("user_id", userId);
     expect(query.is).toHaveBeenCalledWith("deleted_at", null);
+  });
+
+  it("lets only the compare-and-set winner soft-delete the book", async () => {
+    const setup = makeConcurrentDeleteSupabase();
+    const factory = () => Promise.resolve(setup.supabase as never);
+
+    const results = await Promise.all([
+      deleteBook(bookId, factory, setup.revision),
+      deleteBook(bookId, factory, setup.revision),
+    ]);
+
+    expect(results.filter((result) => result.ok)).toHaveLength(1);
+    expect(results.filter((result) => !result.ok)).toEqual([
+      expect.objectContaining({ error: expect.objectContaining({ code: "conflict", status: 409 }) }),
+    ]);
   });
 });

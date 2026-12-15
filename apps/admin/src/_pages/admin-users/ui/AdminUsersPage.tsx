@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Input } from "@/shared/ui/primitives";
 import { Badge } from "@/shared/ui/primitives";
 import { Button } from "@/shared/ui/primitives";
@@ -49,16 +49,7 @@ export default function AdminUsersPage() {
   }>({ open: false, user: null, newRole: null });
   const [updating, setUpdating] = useState(false);
 
-  useEffect(() => {
-    async function init() {
-      const { data: { user } } = await supabase.auth.getUser();
-      setCurrentUserId(user?.id || null);
-    }
-    init();
-    fetchUsers();
-  }, []);
-
-  async function fetchUsers() {
+  const fetchUsers = useCallback(async () => {
     setLoading(true);
     try {
       const res = await fetch("/api/admin/users");
@@ -69,7 +60,17 @@ export default function AdminUsersPage() {
     } finally {
       setLoading(false);
     }
-  }
+  }, []);
+
+  useEffect(() => {
+    async function init() {
+      const { data: { user } } = await supabase.auth.getUser();
+      setCurrentUserId(user?.id || null);
+    }
+    void init();
+    const timer = window.setTimeout(() => void fetchUsers(), 0);
+    return () => window.clearTimeout(timer);
+  }, [fetchUsers]);
 
   function handleRoleChange(user: UserProfile, newRole: UserRole) {
     if (newRole === user.role) return;

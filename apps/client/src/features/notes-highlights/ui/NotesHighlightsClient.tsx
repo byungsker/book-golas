@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { BookOpen, Highlighter, ImagePlus, Pencil, Plus, RefreshCw, StickyNote, Trash2 } from "lucide-react";
 import {
   ConsumerButton,
@@ -13,13 +14,14 @@ import {
 } from "@/shared/ui";
 import {
   Dialog,
-  DialogContent,
   DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/shared/ui/primitives";
+import { ConsumerDialogContent as DialogContent } from "@/shared/ui";
 import type { ConsumerLocale } from "@/shared/routing";
+import { consumerQueryKeys, requestConsumerApi, useConsumerMutation } from "@/shared/api";
 import {
   NotesHighlightsResponseSchema,
   type ConsumerRecord,
@@ -87,8 +89,28 @@ function trustedSourceHref(value: string | null, locale: ConsumerLocale, bookId:
 
 export function NotesHighlightsClient({ locale, bookId, totalPages }: NotesHighlightsClientProps) {
   const t = useTranslations("consumer.notesHighlights");
-  const [records, setRecords] = useState<ConsumerRecord[]>([]);
-  const [loadState, setLoadState] = useState<LoadState>({ phase: "loading" });
+  const queryClient = useQueryClient();
+  const queryKey = consumerQueryKeys.notesHighlights(bookId, locale);
+  const recordsQuery = useQuery({
+    queryKey,
+    queryFn: async ({ signal }) => {
+      const response = await requestConsumerApi({
+        url: `/api/consumer/notes-highlights?bookId=${encodeURIComponent(bookId)}&locale=${locale}`,
+        init: { cache: "no-store" },
+      }, signal);
+      if (!response.ok) throw Object.assign(new Error("Notes and highlights are unavailable."), { code: errorCode(response.body, response.status) });
+      const parsed = NotesHighlightsResponseSchema.safeParse(response.body);
+      if (!parsed.success || parsed.data.kind !== "list") throw Object.assign(new Error("Notes and highlights are unavailable."), { code: "unavailable" });
+      return parsed.data.records;
+    },
+  });
+  const recordMutation = useConsumerMutation();
+  const records = recordsQuery.data ?? [];
+  const loadState: LoadState = recordsQuery.isPending
+    ? { phase: "loading" }
+    : recordsQuery.isError
+      ? { phase: "error", code: (recordsQuery.error as Error & { code?: string }).code ?? "offline" }
+      : { phase: "ready" };
   const [activeTab, setActiveTab] = useState<RecordTab>("all");
   const [dialogMode, setDialogMode] = useState<DialogMode>(null);
   const [editingRecord, setEditingRecord] = useState<ConsumerRecord | null>(null);
@@ -97,33 +119,14 @@ export function NotesHighlightsClient({ locale, bookId, totalPages }: NotesHighl
   const [error, setError] = useState<string | null>(null);
   const [validationError, setValidationError] = useState<string | null>(null);
 
-  const loadRecords = useCallback(async () => {
-    setLoadState({ phase: "loading" });
+  function loadRecords() {
     setError(null);
-    try {
-      const response = await fetch(`/api/consumer/notes-highlights?bookId=${encodeURIComponent(bookId)}&locale=${locale}`, {
-        cache: "no-store",
-      });
-      const body: unknown = await response.json().catch(() => null);
-      if (!response.ok) {
-        setLoadState({ phase: "error", code: errorCode(body, response.status) });
-        return;
-      }
-      const parsed = NotesHighlightsResponseSchema.safeParse(body);
-      if (!parsed.success || parsed.data.kind !== "list") {
-        setLoadState({ phase: "error", code: "unavailable" });
-        return;
-      }
-      setRecords(parsed.data.records);
-      setLoadState({ phase: "ready" });
-    } catch {
-      setLoadState({ phase: "error", code: "offline" });
-    }
-  }, [bookId, locale]);
+    void recordsQuery.refetch();
+  }
 
-  useEffect(() => {
-    void loadRecords();
-  }, [loadRecords]);
+  function updateRecords(updater: (current: ConsumerRecord[]) => ConsumerRecord[]) {
+    queryClient.setQueryData<ConsumerRecord[]>(queryKey, (current) => updater(current ?? []));
+  }
 
   const visibleRecords = useMemo(
     () => activeTab === "all" ? records : records.filter((record) => record.recordType === activeTab),
@@ -194,11 +197,13 @@ export function NotesHighlightsClient({ locale, bookId, totalPages }: NotesHighl
     setValidationError(null);
     setError(null);
     try {
-      const response = await fetch("/api/consumer/notes-highlights", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        cache: "no-store",
-        body: JSON.stringify({
+      const response = await recordMutation.mutateAsync({
+        url: "/api/consumer/notes-highlights",
+        init: {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          cache: "no-store",
+          body: JSON.stringify({
           action: dialogMode === "edit" ? "update" : "create",
           locale,
           bookId,
@@ -213,20 +218,20 @@ export function NotesHighlightsClient({ locale, bookId, totalPages }: NotesHighl
           sourceHref: editingRecord?.sourceHref ?? null,
           aiConsent: form.aiConsent,
           idempotencyKey: requestId(),
-        }),
+          }),
+        },
       });
-      const body: unknown = await response.json().catch(() => null);
       if (!response.ok) {
-        setError(errorCode(body, response.status));
+        setError(errorCode(response.body, response.status));
         return;
       }
-      const parsed = NotesHighlightsResponseSchema.safeParse(body);
+      const parsed = NotesHighlightsResponseSchema.safeParse(response.body);
       if (!parsed.success || parsed.data.kind === "list" || parsed.data.kind === "deleted") {
         setError("unavailable");
         return;
       }
       const savedRecord = parsed.data.record;
-      setRecords((previous) => dialogMode === "create"
+      updateRecords((previous) => dialogMode === "create"
         ? [savedRecord, ...previous]
         : previous.map((record) => record.id === savedRecord.id ? savedRecord : record));
       setDialogMode(null);
@@ -243,24 +248,26 @@ export function NotesHighlightsClient({ locale, bookId, totalPages }: NotesHighl
     setSaving(true);
     setError(null);
     try {
-      const response = await fetch("/api/consumer/notes-highlights", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        cache: "no-store",
-        body: JSON.stringify({
+      const response = await recordMutation.mutateAsync({
+        url: "/api/consumer/notes-highlights",
+        init: {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          cache: "no-store",
+          body: JSON.stringify({
           action: "delete",
           locale,
           bookId,
           recordId: editingRecord.id,
           idempotencyKey: requestId(),
-        }),
+          }),
+        },
       });
-      const body: unknown = await response.json().catch(() => null);
       if (!response.ok) {
-        setError(errorCode(body, response.status));
+        setError(errorCode(response.body, response.status));
         return;
       }
-      setRecords((previous) => previous.filter((record) => record.id !== editingRecord.id));
+      updateRecords((previous) => previous.filter((record) => record.id !== editingRecord.id));
       setDialogMode(null);
       setEditingRecord(null);
     } catch {
@@ -275,31 +282,33 @@ export function NotesHighlightsClient({ locale, bookId, totalPages }: NotesHighl
     setSaving(true);
     setError(null);
     try {
-      const response = await fetch("/api/consumer/notes-highlights", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        cache: "no-store",
-        body: JSON.stringify({
+      const response = await recordMutation.mutateAsync({
+        url: "/api/consumer/notes-highlights",
+        init: {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          cache: "no-store",
+          body: JSON.stringify({
           action: "retry",
           locale,
           bookId,
           recordId: record.id,
           aiConsent: true,
           idempotencyKey: requestId(),
-        }),
+          }),
+        },
       });
-      const body: unknown = await response.json().catch(() => null);
       if (!response.ok) {
-        setError(errorCode(body, response.status));
+        setError(errorCode(response.body, response.status));
         return;
       }
-      const parsed = NotesHighlightsResponseSchema.safeParse(body);
+      const parsed = NotesHighlightsResponseSchema.safeParse(response.body);
       if (!parsed.success || parsed.data.kind === "list" || parsed.data.kind === "deleted") {
         setError("unavailable");
         return;
       }
       const savedRecord = parsed.data.record;
-      setRecords((previous) => previous.map((candidate) => candidate.id === savedRecord.id ? savedRecord : candidate));
+      updateRecords((previous) => previous.map((candidate) => candidate.id === savedRecord.id ? savedRecord : candidate));
     } catch {
       setError("offline");
     } finally {
@@ -362,7 +371,7 @@ export function NotesHighlightsClient({ locale, bookId, totalPages }: NotesHighl
             type="button"
             role="tab"
             aria-selected={activeTab === tab}
-            className={`inline-flex min-h-9 items-center gap-2 rounded-lg px-3 py-1.5 text-sm transition ${activeTab === tab ? "bg-[var(--blab-color-primary)] text-white" : "text-[var(--blab-text-secondary)] hover:bg-white/10"}`}
+            className={`inline-flex min-h-11 items-center gap-2 rounded-lg px-3 py-1.5 text-sm transition ${activeTab === tab ? "bg-[var(--blab-color-primary)] text-white" : "text-[var(--blab-text-secondary)] hover:bg-white/10"}`}
             onClick={() => setActiveTab(tab)}
             data-testid={`notes-highlights-tab-${tab.replace("_", "-")}`}
           >
@@ -403,7 +412,7 @@ export function NotesHighlightsClient({ locale, bookId, totalPages }: NotesHighl
       )}
 
       <Dialog open={dialogMode !== null} onOpenChange={(open) => { if (!open && !saving) { setDialogMode(null); setEditingRecord(null); } }}>
-        <DialogContent data-testid="notes-highlights-dialog">
+        <DialogContent className="book-detail-modal book-detail-note-dialog" data-testid="notes-highlights-dialog">
           {dialogMode === "delete" ? (
             <>
               <DialogHeader><DialogTitle>{t("deleteTitle")}</DialogTitle><DialogDescription>{t("deleteDescription")}</DialogDescription></DialogHeader>
@@ -413,12 +422,12 @@ export function NotesHighlightsClient({ locale, bookId, totalPages }: NotesHighl
             <>
               <DialogHeader><DialogTitle>{dialogMode === "edit" ? t("editTitle") : t("createTitle")}</DialogTitle><DialogDescription>{t("formDescription")}</DialogDescription></DialogHeader>
               <div className="mt-2 grid gap-4" data-testid="notes-highlights-form">
-                <label className="grid gap-2 text-sm text-[var(--blab-text-secondary)]">{t("form.type")}<select className="min-h-10 rounded-xl border border-[var(--blab-glass-border)] bg-black/20 px-3 text-[var(--blab-text-primary)]" value={form.recordType} onChange={(event) => setForm((previous) => ({ ...previous, recordType: event.target.value as ConsumerRecordType }))} data-testid="notes-highlights-type"><option value="note">{typeLabel("note")}</option><option value="highlight">{typeLabel("highlight")}</option><option value="memorable_page">{typeLabel("memorable_page")}</option></select></label>
-                <label className="grid gap-2 text-sm text-[var(--blab-text-secondary)]">{t("form.page")}<input type="number" min={1} max={totalPages} className="min-h-10 rounded-xl border border-[var(--blab-glass-border)] bg-black/20 px-3 text-[var(--blab-text-primary)]" value={form.pageNumber} onChange={(event) => setForm((previous) => ({ ...previous, pageNumber: event.target.value }))} data-testid="notes-highlights-page" /></label>
+                <label className="grid gap-2 text-sm text-[var(--blab-text-secondary)]">{t("form.type")}<select className="min-h-11 rounded-xl border border-[var(--blab-glass-border)] bg-black/20 px-3 text-[var(--blab-text-primary)]" value={form.recordType} onChange={(event) => setForm((previous) => ({ ...previous, recordType: event.target.value as ConsumerRecordType }))} data-testid="notes-highlights-type"><option value="note">{typeLabel("note")}</option><option value="highlight">{typeLabel("highlight")}</option><option value="memorable_page">{typeLabel("memorable_page")}</option></select></label>
+                <label className="grid gap-2 text-sm text-[var(--blab-text-secondary)]">{t("form.page")}<input type="number" min={1} max={totalPages} className="min-h-11 rounded-xl border border-[var(--blab-glass-border)] bg-black/20 px-3 text-[var(--blab-text-primary)]" value={form.pageNumber} onChange={(event) => setForm((previous) => ({ ...previous, pageNumber: event.target.value }))} data-testid="notes-highlights-page" /></label>
                 <label className="grid gap-2 text-sm text-[var(--blab-text-secondary)]">{t("form.text")}<textarea rows={4} className="rounded-xl border border-[var(--blab-glass-border)] bg-black/20 px-3 py-2 text-[var(--blab-text-primary)]" value={form.contentText} onChange={(event) => setForm((previous) => ({ ...previous, contentText: event.target.value }))} data-testid="notes-highlights-text" /></label>
-                <label className="grid gap-2 text-sm text-[var(--blab-text-secondary)]">{t("form.caption")}<input className="min-h-10 rounded-xl border border-[var(--blab-glass-border)] bg-black/20 px-3 text-[var(--blab-text-primary)]" value={form.caption} onChange={(event) => setForm((previous) => ({ ...previous, caption: event.target.value }))} data-testid="notes-highlights-caption" /></label>
-                {form.recordType === "memorable_page" ? <label className="grid gap-2 text-sm text-[var(--blab-text-secondary)]">{t("form.imageUrl")}<input type="url" className="min-h-10 rounded-xl border border-[var(--blab-glass-border)] bg-black/20 px-3 text-[var(--blab-text-primary)]" value={form.imageUrl} onChange={(event) => setForm((previous) => ({ ...previous, imageUrl: event.target.value }))} data-testid="notes-highlights-image-url" /></label> : null}
-                {form.recordType === "highlight" ? <fieldset className="grid gap-3 rounded-xl border border-[var(--blab-glass-border)] p-3"><legend className="px-1 text-sm text-[var(--blab-text-secondary)]">{t("form.rectangle")}</legend><div className="grid grid-cols-2 gap-3 sm:grid-cols-4">{(["x", "y", "width", "height"] as const).map((key) => <label key={key} className="grid gap-1 text-xs text-[var(--blab-text-tertiary)]">{key}<input type="number" step="0.01" min={0} max={1} className="min-h-9 rounded-lg border border-[var(--blab-glass-border)] bg-black/20 px-2 text-sm text-[var(--blab-text-primary)]" value={form[key]} onChange={(event) => setForm((previous) => ({ ...previous, [key]: event.target.value }))} data-testid={`notes-highlights-rect-${key}`} /></label>)}</div></fieldset> : null}
+                <label className="grid gap-2 text-sm text-[var(--blab-text-secondary)]">{t("form.caption")}<input className="min-h-11 rounded-xl border border-[var(--blab-glass-border)] bg-black/20 px-3 text-[var(--blab-text-primary)]" value={form.caption} onChange={(event) => setForm((previous) => ({ ...previous, caption: event.target.value }))} data-testid="notes-highlights-caption" /></label>
+                {form.recordType === "memorable_page" ? <label className="grid gap-2 text-sm text-[var(--blab-text-secondary)]">{t("form.imageUrl")}<input type="url" className="min-h-11 rounded-xl border border-[var(--blab-glass-border)] bg-black/20 px-3 text-[var(--blab-text-primary)]" value={form.imageUrl} onChange={(event) => setForm((previous) => ({ ...previous, imageUrl: event.target.value }))} data-testid="notes-highlights-image-url" /></label> : null}
+                {form.recordType === "highlight" ? <fieldset className="grid gap-3 rounded-xl border border-[var(--blab-glass-border)] p-3"><legend className="px-1 text-sm text-[var(--blab-text-secondary)]">{t("form.rectangle")}</legend><div className="grid grid-cols-2 gap-3 sm:grid-cols-4">{(["x", "y", "width", "height"] as const).map((key) => <label key={key} className="grid gap-1 text-xs text-[var(--blab-text-tertiary)]">{key}<input type="number" step="0.01" min={0} max={1} className="min-h-11 rounded-lg border border-[var(--blab-glass-border)] bg-black/20 px-2 text-sm text-[var(--blab-text-primary)]" value={form[key]} onChange={(event) => setForm((previous) => ({ ...previous, [key]: event.target.value }))} data-testid={`notes-highlights-rect-${key}`} /></label>)}</div></fieldset> : null}
                 <label className="flex items-start gap-3 rounded-xl border border-[var(--blab-glass-border)] bg-black/10 p-3 text-sm text-[var(--blab-text-secondary)]"><input type="checkbox" checked={form.aiConsent} onChange={(event) => setForm((previous) => ({ ...previous, aiConsent: event.target.checked }))} className="mt-1" data-testid="notes-highlights-consent" /><span>{t("form.aiConsent")}</span></label>
                 {validationError ? <p className="text-sm text-red-200" role="alert" data-testid="notes-highlights-validation-error">{validationError}</p> : null}
                 {error ? <p className="text-sm text-red-200" role="alert">{errorMessage(error)}</p> : null}

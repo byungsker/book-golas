@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { useQueryClient, useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { CircleAlert } from "lucide-react";
 import {
@@ -9,6 +10,7 @@ import {
   ConsumerErrorState,
   ConsumerLoadingState,
 } from "@/shared/ui";
+import { consumerQueryKeys, requestConsumerApi, useConsumerMutation } from "@/shared/api";
 
 const consentKinds = ["notifications", "camera", "share", "ocr"] as const;
 type ConsentKind = (typeof consentKinds)[number];
@@ -25,47 +27,36 @@ const initialState: ConsentState = {
 
 export function ConsentSettings() {
   const t = useTranslations("consumer.consent");
-  const [consents, setConsents] = useState<ConsentState>(initialState);
-  const [isLoading, setIsLoading] = useState(true);
+  const queryClient = useQueryClient();
+  const consentQuery = useQuery({
+    queryKey: consumerQueryKeys.consent,
+    queryFn: async ({ signal }) => {
+      const response = await requestConsumerApi({
+        url: "/api/consumer/consent",
+        init: { headers: { Accept: "application/json" }, cache: "no-store" },
+      }, signal);
+      if (!response.ok) throw new Error("load");
+      const body = response.body;
+      if (!body || typeof body !== "object" || !Array.isArray((body as { consents?: unknown }).consents)) {
+        throw new Error("load");
+      }
+      const next = { ...initialState };
+      for (const value of (body as { consents: unknown[] }).consents) {
+        if (!value || typeof value !== "object") continue;
+        const record = value as { kind?: unknown; status?: unknown };
+        if (consentKinds.includes(record.kind as ConsentKind) && (record.status === "granted" || record.status === "denied")) {
+          next[record.kind as ConsentKind] = record.status;
+        }
+      }
+      return next;
+    },
+  });
+  const consentMutation = useConsumerMutation();
+  const consents = consentQuery.data ?? initialState;
+  const isLoading = consentQuery.isPending;
   const [pendingKind, setPendingKind] = useState<ConsentKind | null>(null);
   const [errorKey, setErrorKey] = useState<"load" | "save" | "offline" | null>(null);
-
-  useEffect(() => {
-    let active = true;
-
-    async function loadConsents() {
-      try {
-        const response = await fetch("/api/consumer/consent", {
-          headers: { Accept: "application/json" },
-          cache: "no-store",
-        });
-        if (!response.ok) throw new Error("load");
-        const body: unknown = await response.json();
-        if (!body || typeof body !== "object" || !Array.isArray((body as { consents?: unknown }).consents)) {
-          throw new Error("load");
-        }
-
-        const next = { ...initialState };
-        for (const value of (body as { consents: unknown[] }).consents) {
-          if (!value || typeof value !== "object") continue;
-          const record = value as { kind?: unknown; status?: unknown };
-          if (consentKinds.includes(record.kind as ConsentKind) && (record.status === "granted" || record.status === "denied")) {
-            next[record.kind as ConsentKind] = record.status;
-          }
-        }
-        if (active) setConsents(next);
-      } catch {
-        if (active) setErrorKey(window.navigator.onLine ? "load" : "offline");
-      } finally {
-        if (active) setIsLoading(false);
-      }
-    }
-
-    void loadConsents();
-    return () => {
-      active = false;
-    };
-  }, []);
+  const visibleErrorKey = errorKey ?? (consentQuery.isError ? (typeof navigator !== "undefined" && !navigator.onLine ? "offline" : "load") : null);
 
   async function updateConsent(kind: ConsentKind) {
     if (!window.navigator.onLine) {
@@ -77,13 +68,16 @@ export function ConsentSettings() {
     setPendingKind(kind);
     setErrorKey(null);
     try {
-      const response = await fetch("/api/consumer/consent", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Accept: "application/json" },
-        body: JSON.stringify({ kind, status, version: "2026-09" }),
+      const response = await consentMutation.mutateAsync({
+        url: "/api/consumer/consent",
+        init: {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Accept: "application/json" },
+          body: JSON.stringify({ kind, status, version: "2026-09" }),
+        },
       });
       if (!response.ok) throw new Error("save");
-      setConsents((current) => ({ ...current, [kind]: status }));
+      queryClient.setQueryData<ConsentState>(consumerQueryKeys.consent, (current) => ({ ...(current ?? initialState), [kind]: status }));
     } catch {
       setErrorKey(window.navigator.onLine ? "save" : "offline");
     } finally {
@@ -97,11 +91,11 @@ export function ConsentSettings() {
 
   return (
     <div className="space-y-4" aria-busy={pendingKind !== null}>
-      {errorKey ? (
+      {visibleErrorKey ? (
         <ConsumerCard role="alert">
           <ConsumerErrorState
             title={t("errorTitle")}
-            message={t(`errors.${errorKey}`)}
+            message={t(`errors.${visibleErrorKey}`)}
             icon={<CircleAlert aria-hidden="true" />}
           />
         </ConsumerCard>

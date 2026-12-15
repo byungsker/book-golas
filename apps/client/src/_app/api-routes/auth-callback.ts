@@ -12,11 +12,16 @@ function callbackErrorResponse(
 ) {
   const errorUrl = new URL(getConsumerPath(locale, "/auth/sign-in"), request.url);
   errorUrl.searchParams.set("error", error);
-  errorUrl.searchParams.set("next", nextPath);
+  errorUrl.searchParams.set("returnTo", nextPath);
   const response = NextResponse.redirect(errorUrl);
   response.headers.set("Cache-Control", "private, no-store");
   for (const cookie of sessionResponse?.cookies.getAll() ?? []) response.cookies.set(cookie);
   return response;
+}
+
+function getSafeOAuthErrorCode(value: string | null): string {
+  const normalized = value?.toLowerCase();
+  return normalized && /^[a-z0-9_-]{1,80}$/.test(normalized) ? normalized : "unrecognized";
 }
 
 export async function getAuthCallback(
@@ -25,14 +30,19 @@ export async function getAuthCallback(
 ) {
   const { locale: rawLocale } = await context.params;
   const locale = isConsumerLocale(rawLocale) ? rawLocale : "ko";
+  const returnTargets = request.nextUrl.searchParams.getAll("returnTo");
   const nextPath = getSafeNextPath(
     locale,
-    request.nextUrl.searchParams.get("returnTo") ??
-      request.nextUrl.searchParams.get("next") ??
-      undefined,
+    returnTargets.length === 1 ? returnTargets[0] : undefined,
   );
   const providerError = request.nextUrl.searchParams.get("error");
   if (providerError) {
+    const provider = request.nextUrl.searchParams.get("provider");
+    console.warn("OAuth provider callback failed", {
+      provider: provider === "google" || provider === "apple" ? provider : "unknown",
+      error: getSafeOAuthErrorCode(providerError),
+      errorCode: getSafeOAuthErrorCode(request.nextUrl.searchParams.get("error_code")),
+    });
     return callbackErrorResponse(
       request,
       locale,
@@ -51,7 +61,14 @@ export async function getAuthCallback(
   );
   response.headers.set("Cache-Control", "private, no-store");
 
-  const { url, anonKey } = getSupabasePublicConfig();
+  let publicConfig: ReturnType<typeof getSupabasePublicConfig>;
+  try {
+    publicConfig = getSupabasePublicConfig();
+  } catch {
+    return callbackErrorResponse(request, locale, nextPath, "oauth_provider", response);
+  }
+
+  const { url, anonKey } = publicConfig;
   const supabase = createServerClient(url, anonKey, {
     auth: {
       autoRefreshToken: true,

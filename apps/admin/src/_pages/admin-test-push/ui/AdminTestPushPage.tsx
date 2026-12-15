@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import Image from "next/image";
 import { supabase } from "@/shared/api/supabase";
 import type { PushTemplate } from "@/entities/push";
@@ -44,24 +44,12 @@ export default function AdminTestPushPage() {
     percent: "85",
   });
 
-  useEffect(() => {
-    fetchData();
-  }, []);
-
-  async function fetchData() {
+  const fetchData = useCallback(async () => {
     setLoading(true);
 
-    const { data: templatesData, error: templatesError } = await supabase
-      .from("push_templates")
-      .select("*")
-      .eq("is_active", true)
-      .order("priority");
-
-    console.log("Templates:", templatesData, templatesError);
-
-    if (templatesData) {
-      setTemplates(templatesData);
-    }
+    const templatesResponse = await fetch("/api/admin/push-templates");
+    const templatesData = await templatesResponse.json();
+    if (templatesResponse.ok) setTemplates((templatesData.templates || []).filter((template: PushTemplate) => template.is_active));
 
     try {
       const response = await fetch("/api/admin/fcm-tokens");
@@ -77,7 +65,12 @@ export default function AdminTestPushPage() {
     }
 
     setLoading(false);
-  }
+  }, []);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => void fetchData(), 0);
+    return () => window.clearTimeout(timer);
+  }, [fetchData]);
 
   function replaceVariables(text: string): string {
     let result = text;

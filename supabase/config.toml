@@ -149,11 +149,15 @@ max_indexes = 5
 
 [auth]
 enabled = true
-# The base URL of your website. Used as an allow-list for redirects and for constructing URLs used
-# in emails.
-site_url = "bookgolas://"
-# A list of *exact* URLs that auth providers are permitted to redirect to post authentication.
-additional_redirect_urls = ["bookgolas://login-callback", "bookgolas://reset-callback"]
+site_url = "https://bookgolas.byungsker.com"
+additional_redirect_urls = [
+  "https://bookgolas.byungsker.com/**",
+  "https://book-golas.vercel.app/**",
+  "https://*-lbo728s-projects.vercel.app/**",
+  "http://localhost:3000/**",
+  "bookgolas://login-callback",
+  "bookgolas://reset-callback",
+]
 # How long tokens are valid for, in seconds. Defaults to 3600 (1 hour), maximum 604,800 (1 week).
 jwt_expiry = 3600
 # JWT issuer URL. If not set, defaults to the local API URL (http://127.0.0.1:<port>/auth/v1).
@@ -386,6 +390,9 @@ verify_jwt = false
 [functions.reading-insights]
 verify_jwt = false
 
+[functions.vision-ocr]
+verify_jwt = false
+
 [functions.recommend-next-books]
 verify_jwt = false
 
@@ -408,6 +415,9 @@ verify_jwt = false
 verify_jwt = false
 
 [functions.revenuecat-webhook]
+verify_jwt = false
+
+[functions.control-plane-metrics]
 verify_jwt = false
 
 [analytics]

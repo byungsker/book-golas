@@ -1,77 +1,128 @@
-name: Deploy Edge Functions
+name: Supabase Production Deploy
 
 on:
   workflow_dispatch:
     inputs:
-      target:
-        description: 'Target environment'
+      source_sha:
+        description: 40-character commit SHA from the current main branch
         required: true
-        default: 'dev'
-        type: choice
-        options:
-          - dev
-          - prod
-      function_name:
-        description: 'Function name (leave empty for all)'
-        required: false
-        default: ''
         type: string
 
+permissions:
+  contents: read
+
+concurrency:
+  group: supabase-production-deploy
+  cancel-in-progress: false
+
 jobs:
-  deploy:
+  validate-source:
+    name: Validate production source
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout repository
+      - name: Check out main
         uses: actions/checkout@v4
+        with:
+          ref: main
 
-      - name: Setup Supabase CLI
+      - name: Verify source SHA and branch
+        env:
+          SOURCE_SHA: ${{ inputs.source_sha }}
+        run: |
+          if [[ "$GITHUB_REF" != "refs/heads/main" ]]; then
+            echo "::error::Production deployment can only run from main."
+            exit 1
+          fi
+
+          if [[ ! "$SOURCE_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::source_sha must be a 40-character lowercase commit SHA."
+            exit 1
+          fi
+
+          if [[ "$SOURCE_SHA" != "$GITHUB_SHA" ]]; then
+            echo "::error::source_sha must match the workflow dispatch commit."
+            exit 1
+          fi
+
+          main_sha="$(git ls-remote origin refs/heads/main | awk '{print $1}')"
+          if [[ -z "$main_sha" || "$SOURCE_SHA" != "$main_sha" ]]; then
+            echo "::error::source_sha is not the current main branch head."
+            exit 1
+          fi
+
+  deploy-production:
+    name: Deploy Supabase to Production
+    needs: validate-source
+    runs-on: ubuntu-latest
+    environment:
+      name: Production
+    permissions:
+      contents: read
+    steps:
+      - name: Check out approved source
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.source_sha }}
+
+      - name: Set up Supabase CLI
         uses: supabase/setup-cli@v1
         with:
           version: latest
 
-      - name: Link to Project
+      - name: Verify production project
+        env:
+          SUPABASE_PROJECT_REF_PROD: ${{ secrets.SUPABASE_PROJECT_REF_PROD }}
         run: |
-          if [ "${{ inputs.target }}" = "prod" ]; then
-            echo "Linking to Production..."
-            supabase link --project-ref ${{ secrets.SUPABASE_PROJECT_REF_PROD }}
-          else
-            echo "Linking to Dev..."
-            supabase link --project-ref ${{ secrets.SUPABASE_PROJECT_REF_DEV }}
+          if [[ "$SUPABASE_PROJECT_REF_PROD" != "enyxrgxixrnoazzgqyyd" ]]; then
+            echo "::error::Production project reference does not match the approved project."
+            exit 1
           fi
+
+      - name: Link production project
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_PROJECT_REF_PROD: ${{ secrets.SUPABASE_PROJECT_REF_PROD }}
+        run: supabase link --project-ref "$SUPABASE_PROJECT_REF_PROD"
 
-      - name: Configure RevenueCat Webhook Secret
+      - name: Configure RevenueCat webhook secret
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          REVENUECAT_WEBHOOK_AUTH_KEY: ${{ secrets.REVENUECAT_WEBHOOK_AUTH_KEY_PROD }}
         run: |
-          if [ "${{ inputs.target }}" = "prod" ]; then
-            REVENUECAT_WEBHOOK_AUTH_KEY="$REVENUECAT_WEBHOOK_AUTH_KEY_PROD"
-          else
-            REVENUECAT_WEBHOOK_AUTH_KEY="$REVENUECAT_WEBHOOK_AUTH_KEY_DEV"
-          fi
           test -n "$REVENUECAT_WEBHOOK_AUTH_KEY"
           supabase secrets set REVENUECAT_WEBHOOK_AUTH_KEY="$REVENUECAT_WEBHOOK_AUTH_KEY"
+
+      - name: Reconcile legacy production migration history
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
-          REVENUECAT_WEBHOOK_AUTH_KEY_DEV: ${{ secrets.REVENUECAT_WEBHOOK_AUTH_KEY_DEV }}
-          REVENUECAT_WEBHOOK_AUTH_KEY_PROD: ${{ secrets.REVENUECAT_WEBHOOK_AUTH_KEY_PROD }}
+        run: |
+          supabase migration repair --status reverted 20260419123544 20260419130941 || \
+            echo "::warning::Migration repair returned a non-zero status; verifying remote history."
+          migration_status="$(supabase migration list)"
+          echo "$migration_status"
+          if echo "$migration_status" | grep -Eq '20260419123544|20260419130941'; then
+            echo "::error::Legacy production migration versions remain in the remote history."
+            exit 1
+          fi
+
+      - name: Apply database migrations
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        run: supabase db push --include-all
 
       - name: Deploy Edge Functions
-        run: |
-          TARGET="${{ inputs.target }}"
-          FUNCTION="${{ inputs.function_name }}"
-
-          if [ -n "$FUNCTION" ]; then
-            echo "Deploying single function: $FUNCTION to $TARGET"
-            supabase functions deploy "$FUNCTION"
-          else
-            echo "Deploying all functions to $TARGET..."
-            for fn in supabase/functions/*/; do
-              fn_name=$(basename "$fn")
-              [ ! -f "$fn/index.ts" ] && echo "  Skipping: $fn_name (no index.ts)" && continue
-              echo "  Deploying: $fn_name"
-              supabase functions deploy "$fn_name"
-            done
-          fi
-          echo "✅ Deployment complete"
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        run: |
+          for fn in supabase/functions/*/; do
+            fn_name="$(basename "$fn")"
+            if [[ ! -f "$fn/index.ts" ]]; then
+              continue
+            fi
+            supabase functions deploy "$fn_name"
+          done
+
+      - name: Verify migration status
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        run: supabase migration list

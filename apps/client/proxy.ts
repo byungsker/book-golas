@@ -101,6 +101,7 @@ export async function proxy(request: NextRequest) {
       routeFixture?.startsWith("ai-consent-") ||
       routeFixture?.startsWith("account-settings-") ||
       routeFixture?.startsWith("account-deletion-") ||
+      routeFixture?.startsWith("announcements-") ||
       routeFixture?.startsWith("web-push-") ||
       routeFixture?.startsWith("export-") ||
       routeFixture?.startsWith("recall-")) &&

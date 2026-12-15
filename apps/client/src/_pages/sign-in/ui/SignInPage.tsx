@@ -1,11 +1,11 @@
 import { redirect } from "next/navigation";
 import { AuthForm, getOAuthCallbackErrorKey } from "@/features/auth";
+import { getCurrentConsumerUser } from "@/shared/auth/index.server";
 import { getSafeNextPath } from "@/shared/routing";
 
 export type SignInPageProps = {
   params: Promise<{ locale: string }>;
   searchParams: Promise<{
-    next?: string | string[];
     returnTo?: string | string[];
     error?: string | string[];
   }>;
@@ -19,16 +19,20 @@ export default async function SignInPage({
   if (locale !== "ko" && locale !== "en") redirect("/ko/auth/sign-in");
 
   const query = await searchParams;
-  const rawCandidate = query.returnTo ?? query.next;
-  const candidate = Array.isArray(rawCandidate) ? rawCandidate[0] : rawCandidate;
+  const rawCandidate = query.returnTo;
+  const candidate = Array.isArray(rawCandidate) ? undefined : rawCandidate;
   const rawError = query.error;
-  const error = Array.isArray(rawError) ? rawError[0] : rawError;
+  const error = Array.isArray(rawError) ? undefined : rawError;
+  const nextPath = getSafeNextPath(locale, candidate);
+
+  const { user } = await getCurrentConsumerUser();
+  if (user) redirect(nextPath);
 
   return (
     <AuthForm
       mode="sign-in"
       locale={locale}
-      nextPath={getSafeNextPath(locale, candidate)}
+      nextPath={nextPath}
       initialErrorKey={getOAuthCallbackErrorKey(error)}
     />
   );

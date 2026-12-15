@@ -15,3 +15,7 @@ export {
 } from "./BLabPrimitives";
 export { ConsumerNotice } from "./ConsumerNotice";
 export { RefreshButton } from "./RefreshButton";
+
+export { ConsumerDialogContent } from "./ConsumerDialogContent";
+export { useAccessibleModal } from "./use-accessible-modal";
+export { ANALYTICS_CONSENT_SETTINGS_EVENT } from "./analytics-consent-event";

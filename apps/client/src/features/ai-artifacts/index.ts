@@ -23,3 +23,11 @@ export {
   type AiMindMap,
   type AiRecommendations,
 } from "./api/ai-artifacts-contracts";
+
+export { AiArtifactContent } from "./ui/AiArtifactContent";
+export {
+  aiArtifactErrorMessageKey,
+  aiArtifactSafeActionForError,
+  aiArtifactStateForError,
+  type AiArtifactSafeAction,
+} from "./model/ai-artifact-state";

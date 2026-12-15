@@ -1,16 +1,47 @@
 import { appLocales, isAppLocale, type AppLocale } from "@/shared/config";
-import { getConsumerPath } from "./consumer";
 
 export const consumerLocales = appLocales;
 
 export type ConsumerLocale = AppLocale;
 
+export type ConsumerBookDeepLink =
+  | { kind: "search" }
+  | { kind: "detail" | "record" | "scan"; bookId: string };
+
+const consumerBookIdPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
 const consumerRoutePattern = /^\/(?:auth\/(?:sign-in|sign-up|reset-password|callback)|announcements|onboarding|home|library|stats|reading-insights|calendar|account(?:\/notifications)?|account-deleted|book-list|books\/(?:new|scan|[0-9a-f-]{36}(?:\/(?:review|mind-map))?)|reading\/[0-9a-f-]{36}|subscription)(?:[/?#]|$)/i;
 const protectedConsumerRoutePattern = /^\/(?:announcements|onboarding|home|library|stats|reading-insights|calendar|account(?:\/notifications)?|book-list|books\/(?:new|scan|[0-9a-f-]{36}(?:\/(?:review|mind-map))?)|reading\/[0-9a-f-]{36}|subscription)(?:[/?#]|$)/i;
 
 export const isConsumerLocale = isAppLocale;
-export { getConsumerPath };
+export function getConsumerPath(
+  locale: ConsumerLocale | string,
+  path: string,
+): string {
+  const normalizedPath = path.startsWith("/") ? path : `/${path}`;
+  return `/${locale}${normalizedPath}`;
+}
 
+export function getCanonicalBookDeepLinkPath(
+  locale: ConsumerLocale,
+  link: ConsumerBookDeepLink,
+): string | null {
+  if (link.kind === "search") return getConsumerPath(locale, "/books/new");
+  if (!consumerBookIdPattern.test(link.bookId)) return null;
+
+  const detailPath = getConsumerPath(locale, `/books/${link.bookId}`);
+  if (link.kind === "record") return `${detailPath}?tab=history`;
+  if (link.kind === "scan") return `${detailPath}?scan=1`;
+  return detailPath;
+}
+
+/**
+ * Build the only consumer auth handoff used for a private route.
+ *
+ * The destination is normalized before it is serialized so a stale session
+ * can never turn the sign-in page into an open redirect or a cross-locale
+ * handoff.
+ */
 export function getConsumerSignInRedirectPath(
   locale: ConsumerLocale | string,
   candidate: string | undefined,

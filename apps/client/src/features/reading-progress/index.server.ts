@@ -3,6 +3,7 @@ import "server-only";
 export * from "./api/progress-ui-contracts";
 export {
   applyProgressFixture,
+  applyProgressScheduleFixture,
   getProgressFixtureConsumerBook,
   getProgressFixtureSnapshot,
 } from "./model/progress-fixtures";

@@ -6,17 +6,22 @@ import {
   CalendarSourceSessionSchema,
   calendarDateFromDayKey,
   calendarDayKeyFromDate,
-  BookIdSchema,
-  IsoDateSchema,
 } from "@/shared/api/contracts";
+import { InsightSchema } from "@/shared/api/contracts";
+import { BookIdSchema, IsoDateSchema, LocaleSchema, RequestIdSchema } from "@/shared/api/contracts";
 
 export const CHARTS_GOALS_TIME_ZONE = CALENDAR_TIME_ZONE;
+export const MAX_READING_ANALYTICS_RANGE_DAYS = 366;
+export const MAX_READING_ANALYTICS_INSIGHTS = 3;
 
 export const ReadingAnalyticsViewSchema = z.enum(["annual", "monthly", "weekly", "custom"]);
 export type ReadingAnalyticsView = z.infer<typeof ReadingAnalyticsViewSchema>;
 
 export const ReadingAnalyticsStatusSchema = z.enum(["all", "reading", "completed"]);
 export type ReadingAnalyticsStatus = z.infer<typeof ReadingAnalyticsStatusSchema>;
+
+export const ReadingAnalyticsTabSchema = z.enum(["overview", "analysis", "activity"]);
+export type ReadingAnalyticsTab = z.infer<typeof ReadingAnalyticsTabSchema>;
 
 export const ReadingAnalyticsBookStatusSchema = z.enum([
   "planned",
@@ -90,6 +95,11 @@ export const ReadingAnalyticsRequestSchema = z
         }
         if (request.customEnd > today) {
           context.addIssue({ code: "custom", path: ["customEnd"], message: "The custom range cannot include future dates." });
+        }
+        const start = calendarDateFromDayKey(request.customStart).getTime();
+        const end = calendarDateFromDayKey(request.customEnd).getTime();
+        if (Math.floor((end - start) / 86_400_000) + 1 > MAX_READING_ANALYTICS_RANGE_DAYS) {
+          context.addIssue({ code: "custom", path: ["customEnd"], message: "The custom range cannot exceed 366 days." });
         }
       }
     }
@@ -205,12 +215,50 @@ export const ReadingAnalyticsDataSchema = z
     status: ReadingAnalyticsStatusSchema,
     period: ReadingAnalyticsPeriodSchema,
     metrics: ReadingAnalyticsMetricsSchema,
-    periods: z.array(ReadingAnalyticsPeriodPointSchema),
-    daily: z.array(ReadingAnalyticsDailyPointSchema),
+     periods: z.array(ReadingAnalyticsPeriodPointSchema).max(MAX_READING_ANALYTICS_RANGE_DAYS),
+     daily: z.array(ReadingAnalyticsDailyPointSchema).max(MAX_READING_ANALYTICS_RANGE_DAYS),
     monthlyBookCounts: z.array(ReadingAnalyticsMonthlyBookCountSchema).length(12),
-    genreDistribution: z.array(ReadingAnalyticsGenreCountSchema),
-    heatmap: z.array(ReadingAnalyticsDailyPointSchema),
+     genreDistribution: z.array(ReadingAnalyticsGenreCountSchema).max(100),
+     heatmap: z.array(ReadingAnalyticsDailyPointSchema).max(MAX_READING_ANALYTICS_RANGE_DAYS),
     goal: ReadingAnalyticsGoalProgressSchema,
   })
   .strict();
 export type ReadingAnalyticsData = z.infer<typeof ReadingAnalyticsDataSchema>;
+
+export const ReadingGoalUpdateRequestSchema = z
+  .object({
+    locale: LocaleSchema,
+    year: z.number().int().min(2000).max(2100),
+    targetBooks: z.number().int().min(1).max(999),
+  })
+  .strict();
+export type ReadingGoalUpdateRequest = z.infer<typeof ReadingGoalUpdateRequestSchema>;
+
+export const ReadingAnalyticsInsightRequestSchema = z
+  .object({
+    action: z.literal("generate_insight"),
+    locale: LocaleSchema,
+    requestKey: RequestIdSchema,
+  })
+  .strict();
+export type ReadingAnalyticsInsightRequest = z.infer<typeof ReadingAnalyticsInsightRequestSchema>;
+
+export const ChartsGoalsMutationRequestSchema = z.union([
+  ReadingGoalUpdateRequestSchema,
+  ReadingAnalyticsInsightRequestSchema,
+]);
+
+export const ReadingAnalyticsInsightsSchema = z
+  .array(InsightSchema.extend({
+    description: z.string().trim().min(1).max(2000),
+    relatedBooks: z.array(BookIdSchema).max(20),
+  }).strict())
+  .max(MAX_READING_ANALYTICS_INSIGHTS);
+
+export const ReadingAnalyticsInsightSuccessSchema = z
+  .object({
+    kind: z.literal("insight_generated"),
+    requestKey: RequestIdSchema,
+    insights: ReadingAnalyticsInsightsSchema,
+  })
+  .strict();

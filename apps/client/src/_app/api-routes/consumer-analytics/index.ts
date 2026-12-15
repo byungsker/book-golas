@@ -1,1 +1,1 @@
-export { postConsumerChartsGoals } from "./charts-goals";
+export { getConsumerChartsGoals, postConsumerChartsGoals } from "./charts-goals";

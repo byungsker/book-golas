@@ -1,27 +1,20 @@
-import { getTranslations } from "next-intl/server";
+import { redirect } from "next/navigation";
+import { BookDiscoveryClient } from "@/features/book-discovery";
 import { ConsumerHeader } from "@/widgets/consumer-header";
-import { ConsumerCard, ConsumerEmptyState } from "@/shared/ui";
-import type { ConsumerLocale } from "@/shared/routing";
+import { isConsumerLocale, type ConsumerLocale } from "@/shared/routing";
 
-export type BookScanPageProps = {
-  params: Promise<{ locale: ConsumerLocale }>;
-};
+export type BookScanPageProps = { params: Promise<{ locale: string }> };
+
+export const dynamic = "force-dynamic";
 
 export default async function BookScanPage({ params }: BookScanPageProps) {
   const { locale } = await params;
-  const t = await getTranslations("consumer.routes");
+  if (!isConsumerLocale(locale)) redirect("/ko/auth/sign-in");
 
   return (
     <div className="bookgolas-consumer-page min-h-screen bg-[var(--blab-surface-scaffold)] text-[var(--blab-text-primary)]">
-      <ConsumerHeader locale={locale} authenticated />
-      <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8 lg:py-12">
-        <ConsumerCard data-testid="consumer-route-scan">
-          <ConsumerEmptyState
-            title={t("scan.title")}
-            message={t("scan.description")}
-          />
-        </ConsumerCard>
-      </main>
+      <ConsumerHeader locale={locale as ConsumerLocale} authenticated />
+      <BookDiscoveryClient locale={locale as ConsumerLocale} autoOpenScanner />
     </div>
   );
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { useConsumerMutation } from "@/shared/api";
 import { supabase } from "@/shared/api/supabase";
 import { browserLogoutEvent } from "@/shared/auth";
 import type { Book } from "@/shared/api/contracts";
@@ -79,6 +80,7 @@ export function ConsumerTimerProvider({
   const [errorCode, setErrorCode] = useState<TimerErrorCode | null>(null);
   const [lastResult, setLastResult] = useState<TimerStopResult | null>(null);
   const stoppingPromise = useRef<Promise<TimerStopResult> | null>(null);
+  const { mutateAsync: finishTimer } = useConsumerMutation();
 
   const clearTimer = useCallback(() => {
     clearBrowserTimerState();
@@ -111,9 +113,12 @@ export function ConsumerTimerProvider({
 
   useEffect(() => {
     if (!timer || !isHydrated) return;
-    setNow(Date.now());
+    const initialTick = window.setTimeout(() => setNow(Date.now()), 0);
     const interval = window.setInterval(() => setNow(Date.now()), 1000);
-    return () => window.clearInterval(interval);
+    return () => {
+      window.clearTimeout(initialTick);
+      window.clearInterval(interval);
+    };
   }, [isHydrated, timer]);
 
   const elapsed = timer ? elapsedMilliseconds(timer, now) : 0;
@@ -167,6 +172,11 @@ export function ConsumerTimerProvider({
       setErrorCode(null);
 
       try {
+        if (!window.navigator.onLine) {
+          const code = "offline" as const;
+          setErrorCode(code);
+          return { kind: "error", code };
+        }
         const endedAt = new Date().toISOString();
         const request = TimerFinishRequestSchema.parse({
           action: "finish",
@@ -177,13 +187,19 @@ export function ConsumerTimerProvider({
           durationSeconds: durationSeconds(elapsedMilliseconds(current, Date.now())),
           idempotencyKey: current.sessionId,
         });
-        const response = await fetch("/api/consumer/timer", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(request),
-          cache: "no-store",
+        const response = await finishTimer({
+          url: "/api/consumer/timer",
+          init: {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "X-Bookgolas-Action-Key": `${current.bookId}:finish:${current.sessionId}`,
+            },
+            body: JSON.stringify(request),
+            cache: "no-store",
+          },
         });
-        const body: unknown = await response.json().catch(() => null);
+        const body: unknown = response.body;
         const parsed = TimerResponseSchema.safeParse(body);
         if (!response.ok || !parsed.success || "error" in parsed.data) {
           const code = parsed.success && "error" in parsed.data
@@ -212,7 +228,7 @@ export function ConsumerTimerProvider({
     };
     void operation.then(clearStoppingPromise, clearStoppingPromise);
     return operation;
-  }, [locale, timer]);
+  }, [finishTimer, locale, timer]);
 
   useEffect(() => {
     if (!timer || elapsed < timerMaximumMilliseconds) return;

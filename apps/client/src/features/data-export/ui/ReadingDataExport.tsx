@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import type { FormEvent } from "react";
+import { useConsumerMutation } from "@/shared/api";
 import {
   ConsumerButton,
   ConsumerCard,
@@ -30,15 +31,7 @@ function yearOptions(): number[] {
   return Array.from({ length: latest - 2019 }, (_, index) => latest - index);
 }
 
-async function readJson(response: Response): Promise<unknown> {
-  try {
-    return await response.json();
-  } catch {
-    return null;
-  }
-}
-
-function responseError(response: Response, payload: unknown): RequestError {
+function responseError(status: number, payload: unknown): RequestError {
   const error = new Error("The export request failed.") as RequestError;
   if (typeof payload === "object" && payload !== null && "error" in payload) {
     const value = (payload as { error?: unknown }).error;
@@ -46,7 +39,7 @@ function responseError(response: Response, payload: unknown): RequestError {
       error.code = (value as { code: string }).code;
     }
   }
-  if (response.status === 401) error.code = "unauthorized";
+  if (status === 401) error.code = "unauthorized";
   return error;
 }
 
@@ -60,6 +53,7 @@ function stateForError(error: RequestError): ExportState {
 
 export function ReadingDataExport({ locale, initialEmail = "" }: { locale: ConsumerLocale; initialEmail?: string }) {
   const t = useTranslations("consumer.export");
+  const exportMutation = useConsumerMutation();
   const [year, setYear] = useState(String(currentYear()));
   const [email, setEmail] = useState(initialEmail);
   const [format, setFormat] = useState<"json" | "csv">("csv");
@@ -92,15 +86,17 @@ export function ReadingDataExport({ locale, initialEmail = "" }: { locale: Consu
     setResult(null);
     setMessage(null);
     try {
-      const response = await fetch("/api/consumer/export", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        credentials: "same-origin",
-        body: JSON.stringify(parsed.data),
+      const response = await exportMutation.mutateAsync({
+        url: "/api/consumer/export",
+        init: {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          credentials: "same-origin",
+          body: JSON.stringify(parsed.data),
+        },
       });
-      const payload = await readJson(response);
-      if (!response.ok) throw responseError(response, payload);
-      const next = ExportReadingDataResultSchema.safeParse(payload);
+      if (!response.ok) throw responseError(response.status, response.body);
+      const next = ExportReadingDataResultSchema.safeParse(response.body);
       if (!next.success) throw new Error("The export response is malformed.");
       setResult(next.data);
       if (next.data.recordCount === 0) {
@@ -108,7 +104,11 @@ export function ReadingDataExport({ locale, initialEmail = "" }: { locale: Consu
         setMessage(null);
       } else {
         setState("ready");
-        setMessage(t("success", { year: next.data.year }));
+        setMessage(
+          next.data.downloadUrl
+            ? t("successDownload", { year: next.data.year })
+            : t("successUnverified", { year: next.data.year, recordCount: next.data.recordCount }),
+        );
       }
     } catch (caught) {
       const error = caught instanceof Error ? caught as RequestError : new Error("The export request failed.");
@@ -126,7 +126,7 @@ export function ReadingDataExport({ locale, initialEmail = "" }: { locale: Consu
   const description = state === "unauthorized" ? t("unauthorizedDescription") : state === "consent" ? t("consentDescription") : state === "quota" ? t("quotaDescription") : state === "offline" ? t("offlineDescription") : t("errorDescription");
 
   return (
-    <div className="grid gap-6" data-testid="reading-data-export" data-export-state={state} data-export-locale={locale} aria-busy={state === "loading"}>
+    <div className="grid gap-6" data-testid="reading-data-export" data-export-state={state} data-export-locale={locale} data-export-delivery={result?.downloadUrl ? "download-ready" : result ? "unverified" : undefined} aria-busy={state === "loading"}>
       <ConsumerCard>
         <h2 className="text-xl font-semibold">{t("title")}</h2>
         <p className="mt-2 max-w-2xl text-sm leading-6 text-[var(--blab-text-tertiary)]">{t("description")}</p>
@@ -145,6 +145,7 @@ export function ReadingDataExport({ locale, initialEmail = "" }: { locale: Consu
           <label className="flex min-h-11 items-center gap-3 rounded-xl border border-[var(--blab-glass-border)] px-4 py-3 text-sm font-semibold"><input type="checkbox" checked={includeImages} disabled={state === "loading"} onChange={(event) => setIncludeImages(event.target.checked)} data-testid="export-include-images" /><span>{t("includeImages")}</span></label>
           <ConsumerButton type="submit" variant="primary" text={state === "loading" ? t("submitting") : t("submit")} loading={state === "loading"} loadingLabel={t("submitting")} data-testid="export-submit" />
           {message ? <p role="status" className="text-sm text-[var(--blab-color-success)]" data-testid="export-success">{message}</p> : null}
+          {result?.downloadUrl ? <a className="text-sm font-semibold text-[var(--blab-color-primary)] underline underline-offset-4" href={result.downloadUrl} data-testid="export-download">{t("download")}</a> : null}
         </form>
       </ConsumerCard>
     </div>

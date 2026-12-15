@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
+import { pathToFileURL } from "node:url";
 
 const root = process.cwd();
 const fixtureMode = process.argv[2] === "--fixture" ? process.argv[3] : null;
@@ -63,7 +64,7 @@ requireCondition(source.signOut.includes("signOutUser") && source.signOut.includ
 requireCondition(source.consumerLayout.includes('data-route-state="unavailable"'), "bootstrap auth failure must expose an unavailable route state");
 for (const name of ["bookLoading", "readingLoading"]) requireCondition(source[name].includes('data-route-state="pending"'), `${name} must expose pending route state`);
 for (const name of ["bookError", "readingError"]) requireCondition(source[name].includes('data-route-state="error"'), `${name} must expose error route state`);
-requireCondition(source.bookPage.includes('data-route-state={result.code === "unavailable" ? "unavailable" : "not-found-or-forbidden"}') && source.bookPageRoute.includes('dynamic = "force-dynamic"') && source.bookPageRoute.includes('from "@/_pages/book-detail"'), "book detail must keep one safe not-found policy through its FSD route");
+requireCondition(source.bookPage.includes('data-route-state={result.code === "unavailable" ? "unavailable" : "not-found-or-forbidden"}') && source.bookPageRoute.includes('dynamic = "force-dynamic"') && source.bookPageRoute.includes('from "@/_pages/book-detail/index.server"'), "book detail must keep one safe not-found policy through its server FSD route");
 requireCondition(source.e2e.includes("expired and invalid sessions") && source.e2e.includes("foreign book IDs") && source.e2e.includes("deleted books"), "browser failure coverage must name expired, foreign and deleted cases");
 requireCondition(source.e2e.includes("return-to") && source.e2e.includes("Foreign private title") && source.e2e.includes("Deleted private title"), "browser coverage must assert return-to and private-data absence");
 requireCondition(fixture.unsafeReturnTargets.length >= 5, "negative fixture must cover five unsafe return targets");
@@ -79,8 +80,17 @@ if (failures.length > 0) {
   process.exit(1);
 }
 
-console.log(
-  fixtureMode === "unsafe-return"
-    ? `session lifecycle negative fixture passed: ${fixture.unsafeReturnTargets.length} unsafe targets rejected by the shared boundary`
-    : "session lifecycle contract passed: fail-closed auth, safe return-to, owner-scoped not-found and aligned route states",
-);
+if (fixtureMode === "unsafe-return") {
+  const { getSafeNextPath } = await import(pathToFileURL(paths.paths).href);
+  const acceptedTargets = fixture.unsafeReturnTargets.filter(
+    (target) => getSafeNextPath("ko", target) !== fixture.expectedFallback.path,
+  );
+  if (acceptedTargets.length === 0) {
+    console.error(`session lifecycle unsafe-return fixture rejected: ${fixture.unsafeReturnTargets.length} targets`);
+    process.exit(1);
+  }
+  console.log(`session lifecycle unsafe-return fixture unexpectedly accepted: ${acceptedTargets.join(",")}`);
+  process.exit(0);
+}
+
+console.log("session lifecycle contract passed: fail-closed auth, safe return-to, owner-scoped not-found and aligned route states");

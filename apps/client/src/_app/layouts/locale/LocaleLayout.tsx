@@ -25,6 +25,7 @@ export async function generateMetadata({
     description,
     openGraph: {
       title,
+      siteName: "북골라스",
       description: english
         ? "Reading goals, progress tracking, and smart reminders. Free on iOS."
         : "독서 목표 설정, 진행률 추적, 스마트 알림. iOS 무료.",
