@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Script from "next/script";
 import { Space_Grotesk, Plus_Jakarta_Sans } from "next/font/google";
-import { getLocale, getTranslations } from "next-intl/server";
+import { getLocale } from "next-intl/server";
 import "@byungsker/blab-design-system/styles.css";
 import { ConsumerQueryProvider } from "@/_app/layouts/locale";
 import { AnalyticsConsentManager } from "./AnalyticsConsentManager";
@@ -48,7 +48,6 @@ export default async function RootLayout({
   children: React.ReactNode;
 }) {
   const locale = await getLocale();
-  const t = await getTranslations({ locale, namespace: "analyticsConsent" });
   const measurementId = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID;
   const websiteData = {
     "@context": "https://schema.org",
@@ -100,17 +99,7 @@ export default async function RootLayout({
       >
         <ConsumerQueryProvider>
           {children}
-          <AnalyticsConsentManager
-            measurementId={measurementId}
-            privacyHref={`/${locale}/privacy`}
-            labels={{
-              title: t("title"),
-              description: t("description"),
-              allow: t("allow"),
-              reject: t("reject"),
-              privacyPolicy: t("privacyPolicy"),
-            }}
-          />
+          <AnalyticsConsentManager measurementId={measurementId} />
         </ConsumerQueryProvider>
       </body>
     </html>

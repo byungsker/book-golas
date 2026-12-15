@@ -2,15 +2,13 @@
   "nav": {
     "appName": "Bookgolas",
     "download": "Download App",
-    "waitlist": "Get Notified",
-    "signIn": "Sign in"
+    "signIn": "Enjoy on the web"
   },
   "lang": {
     "ko": "한국어",
     "en": "English"
   },
   "hero": {
-    "badge": "AI Reading Partner · Coming Soon on iOS",
     "headline1": "Finish the books you",
     "headline2": "actually want to remember",
     "sub": "Bookgolas sets your daily reading pace and lets AI recall every highlight you made. Not just finished — truly remembered.",
@@ -23,8 +21,7 @@
     "appStore": "App Store",
     "appStoreSubtitle": "Download on the",
     "androidComingSoon": "Coming Soon",
-    "iosComingSoon": "Coming Soon",
-    "webAppCta": "Start reading on web"
+    "webAppCta": "Enjoy on the web"
   },
   "features": {
     "label": "4 Pillars",
@@ -73,7 +70,7 @@
   },
   "cta": {
     "title": "Make every book truly yours",
-    "sub": "We'll email you the moment Bookgolas hits the App Store. Don't miss the feeling of *truly* finishing a book ✨"
+    "sub": "Download Bookgolas for iOS on the App Store, or start reading right away on the web ✨"
   },
   "waitlist": {
     "title": "Get Launch Notification",
@@ -155,7 +152,7 @@
     "methodAutomatic": "Collected automatically while using the service",
     "methodSupport": "Provided when contacting customer support",
     "thirdPartyTitle": "3. Provision to Third Parties",
-    "thirdPartyBody": "Bookgolas does not provide users' personal information to third parties, except with prior consent or when required by law.",
+    "thirdPartyBody": "Bookgolas does not provide users' personal information to third parties, except when required by law.",
     "entrustTitle": "4. Processing Delegation",
     "entrustBody": "Bookgolas delegates personal information processing to the following providers to deliver the service:",
     "entrustSupabase": "Supabase: data storage and management",
@@ -169,18 +166,17 @@
     "contactBody": "Please contact us at any time if you have questions about this Privacy Policy.",
     "contactEmailLabel": "Email",
     "copyright": "© 2026 Bookgolas. All rights reserved.",
-    "collectionWebAnalytics": "Web usage data: pages visited, interactions such as clicks and scrolling, browser/device information, and a random identifier (only with analytics consent)",
-    "consentSettings": "Change analytics cookie settings",
-    "entrustGoogleAnalytics": "Google Analytics 4: measures website usage and creates reports only with consent; advertising personalization is disabled.",
+    "collectionWebAnalytics": "Web usage data: pages visited, page views and interactions such as clicks and scrolling, referrer pages, browser/device information, and a random identifier",
+    "entrustGoogleAnalytics": "Google Analytics 4: measures website usage and creates reports. Advertising personalization signals are disabled.",
     "transferTitle": "5. International Transfers",
-    "transferBody": "Web usage data may be sent to Google Analytics only when you allow analytics cookies.",
+    "transferBody": "Web usage data may be sent to Google Analytics to measure website usage.",
     "transferRecipient": "Recipient: Google LLC and its affiliates. Contact details are available through the Google Privacy Center.",
-    "transferBasis": "Basis for transfer: your choice to allow analytics cookies",
-    "transferItems": "Data transferred: visited page URLs, page views and interactions such as clicks and scrolling, referrer pages, browser/device information, and a random identifier. Google says it uses IP addresses to estimate location but does not log or store them.",
-    "transferCountry": "Countries: countries where Google operates data centers, including the United States. The processing location may vary based on access location and service operations.",
-    "transferMethod": "Timing and method: automatically sent over the network from your browser to Google when you use the website after consenting.",
-    "transferRetention": "Retention: GA4 user-level data is kept for up to 14 months and event data for 2 months. The user-level retention period resets with new activity. Aggregated standard reports are not affected by this setting.",
-    "transferRefusal": "How to refuse and the effect: choose Reject in the consent prompt or change the setting on this page. Refusal does not affect Bookgolas, and analytics data will not be sent to Google.",
+    "transferBasis": "Purpose of transfer: measuring website usage",
+    "transferItems": "Data transferred: visited page URLs, page views and interactions such as clicks and scrolling, referrer pages, browser/device information, and a random identifier. Google Analytics may use IP addresses to estimate location.",
+    "transferCountry": "Countries: countries where Google operates data centers, including the United States. Processing location may vary based on service operations.",
+    "transferMethod": "Timing and method: automatically sent over the network from your browser to Google while you use the website.",
+    "transferRetention": "Retention: GA4 user-level data is retained for up to 14 months and event data for 2 months. Aggregated standard reports are not affected by this setting.",
+    "transferRefusal": "If you do not want this collection, you can block cookies in your browser or use Google's Analytics opt-out feature. This does not affect use of the service.",
     "googlePrivacyLink": "Google Privacy Information",
     "googleDataCenterLink": "Google Data Center Locations",
     "googleTransferLink": "Google Analytics International Transfers"
@@ -1925,12 +1921,5 @@
       },
       "boundariesFootnote": "iOS widgets, Siri/App Shortcuts, native push, camera/OCR, the native share sheet and RevenueCat subscriptions remain native-only Web boundaries."
     }
-  },
-  "analyticsConsent": {
-    "title": "Optional analytics cookies",
-    "description": "If you agree, Google Analytics 4 collects visited pages, interactions, and browser/device information to create usage statistics. It is not used for advertising personalization, and rejecting has no effect on Bookgolas.",
-    "allow": "Allow analytics",
-    "reject": "Reject",
-    "privacyPolicy": "Privacy policy"
   }
 }

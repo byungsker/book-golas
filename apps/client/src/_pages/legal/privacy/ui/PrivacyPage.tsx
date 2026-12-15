@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { isLegalLocale } from "@/shared/config";
-import { AnalyticsConsentSettingsButton, LegalDocument } from "@/shared/ui";
+import { LegalDocument } from "@/shared/ui";
 
 type PrivacyPageProps = {
   params: Promise<{ locale: string }>;
@@ -34,9 +34,6 @@ export default async function PrivacyPage({ params }: PrivacyPageProps) {
         {t("collectionTitle")}
       </h2>
       <p className="mb-4 text-gray-300">{t("collectionBody")}</p>
-      <div className="mb-4">
-        <AnalyticsConsentSettingsButton label={t("consentSettings")} />
-      </div>
       <h3 className="mb-2 mt-4 text-lg font-medium text-gray-200">
         {t("collectionHeading")}
       </h3>

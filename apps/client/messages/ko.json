@@ -2,15 +2,13 @@
   "nav": {
     "appName": "북골라스",
     "download": "앱 다운로드",
-    "waitlist": "출시 알림 받기",
-    "signIn": "로그인"
+    "signIn": "웹으로 즐기기"
   },
   "lang": {
     "ko": "한국어",
     "en": "English"
   },
   "hero": {
-    "badge": "AI 독서 파트너 · iOS 곧 출시",
     "headline1": "읽었는데 기억이",
     "headline2": "안 나는 책, 이제 끝",
     "sub": "북골라스가 매일 읽을 양을 계산해주고, 당신이 남긴 모든 하이라이트를 AI가 기억합니다. 단순한 완독이 아닌, 머리에 새기는 진짜 완독.",
@@ -23,8 +21,7 @@
     "appStore": "App Store",
     "appStoreSubtitle": "Download on the",
     "androidComingSoon": "개발 중",
-    "iosComingSoon": "곧 출시",
-    "webAppCta": "웹에서 시작하기"
+    "webAppCta": "웹으로 즐기기"
   },
   "features": {
     "label": "4 Pillars",
@@ -73,7 +70,7 @@
   },
   "cta": {
     "title": "읽은 내용을 진짜 내 것으로",
-    "sub": "북골라스가 iOS App Store에 출시되는 순간, 가장 먼저 알려드릴게요. 진짜 완독의 경험, 놓치지 마세요 ✨"
+    "sub": "이미 App Store에서 다운로드할 수 있고, 웹에서도 바로 시작할 수 있어요 ✨"
   },
   "waitlist": {
     "title": "iOS 출시 알림 받기",
@@ -150,29 +147,28 @@
     "collectionName": "사용자 이름: 서비스 내 식별 및 개인화",
     "collectionReading": "독서 기록 데이터: 독서 목표 설정 및 진행률 추적",
     "collectionDevice": "기기 정보: 앱 안정성 및 성능 최적화",
-    "collectionWebAnalytics": "웹 이용 기록: 방문 페이지, 클릭·스크롤 등 상호작용, 브라우저·기기 정보 및 임의 식별자 (분석 동의 시)",
-    "consentSettings": "분석 쿠키 동의 설정 변경",
+    "collectionWebAnalytics": "웹 이용 기록: 방문 페이지, 페이지 조회와 클릭·스크롤 등 상호작용, 유입 페이지, 브라우저·기기 정보 및 임의 식별자",
     "methodTitle": "2. 개인정보 수집 방법",
     "methodDirect": "Web 또는 앱에서 회원가입 시 직접 입력",
     "methodAutomatic": "서비스 이용 과정에서 자동 수집",
     "methodSupport": "고객 지원 시 제공",
     "thirdPartyTitle": "3. 개인정보 제3자 제공",
-    "thirdPartyBody": "Bookgolas은 사용자의 개인정보를 제3자에게 제공하지 않습니다. 단, 사용자의 사전 동의가 있는 경우 또는 법령의 규정에 따른 경우를 제외하고는 제3자에게 제공하지 않습니다.",
+    "thirdPartyBody": "북골라스는 법령에 따른 경우를 제외하고 이용자의 개인정보를 제3자에게 제공하지 않습니다.",
     "entrustTitle": "4. 개인정보 처리 위탁",
     "entrustBody": "Bookgolas은 서비스 제공을 위해 다음과 같은 업체에 개인정보 처리를 위탁합니다:",
     "entrustSupabase": "Supabase: 데이터 저장 및 관리",
     "entrustRevenueCat": "RevenueCat: 네이티브 앱 구매 관리; Web 결제는 활성화하지 않음",
     "entrustFirebase": "Firebase: 네이티브 앱 푸시 알림",
-    "entrustGoogleAnalytics": "Google Analytics 4: 동의한 경우 웹 이용 통계를 측정하고 보고서를 생성합니다. 광고 개인화는 사용하지 않습니다.",
+    "entrustGoogleAnalytics": "Google Analytics 4: 웹사이트 이용 통계를 측정하고 보고서를 생성합니다. 광고 개인화 신호는 사용하지 않습니다.",
     "transferTitle": "5. 개인정보 국외 이전",
-    "transferBody": "분석 쿠키를 허용한 경우에만 웹 이용 통계에 필요한 정보가 Google Analytics로 전송될 수 있습니다.",
+    "transferBody": "웹사이트 이용 통계를 측정하기 위해 웹 이용 정보가 Google Analytics로 전송될 수 있습니다.",
     "transferRecipient": "수령자: Google LLC 및 계열사. 문의는 Google 개인정보 보호 센터를 이용할 수 있습니다.",
-    "transferBasis": "이전 근거: 이용자가 분석 쿠키를 허용한 경우",
-    "transferItems": "이전 항목: 방문 페이지 URL, 페이지 조회와 클릭·스크롤 등 상호작용, 유입 페이지, 브라우저·기기 정보 및 임의 식별자. Google은 IP 주소를 지역 추정에 사용하지만 기록하거나 저장하지 않는다고 안내합니다.",
-    "transferCountry": "이전 국가: 미국을 포함해 Google이 운영하는 데이터센터 소재 국가. 실제 처리 위치는 접속 위치와 서비스 운영에 따라 달라질 수 있습니다.",
-    "transferMethod": "이전 시점과 방법: 동의 후 웹사이트를 이용할 때 브라우저에서 Google로 네트워크를 통해 자동 전송됩니다.",
-    "transferRetention": "보유 기간: GA4 사용자 수준 데이터는 최대 14개월, 이벤트 데이터는 2개월이며, 사용자 수준 보관 기간은 새 활동 때마다 갱신됩니다. 집계된 표준 보고서는 이 설정의 영향을 받지 않습니다.",
-    "transferRefusal": "거부 방법과 효과: 동의 창에서 거부하거나 이 페이지에서 설정을 변경할 수 있습니다. 거부해도 서비스 이용에는 영향이 없고 분석 데이터는 Google로 전송되지 않습니다.",
+    "transferBasis": "이전 목적: 웹사이트 이용 통계 측정",
+    "transferItems": "이전 항목: 방문 페이지 URL, 페이지 조회와 클릭·스크롤 등 상호작용, 유입 페이지, 브라우저·기기 정보 및 임의 식별자. Google Analytics는 IP 주소를 지역 추정에 사용할 수 있습니다.",
+    "transferCountry": "이전 국가: 미국을 포함해 Google이 운영하는 데이터센터 소재 국가. 실제 처리 위치는 서비스 운영에 따라 달라질 수 있습니다.",
+    "transferMethod": "이전 시점과 방법: 웹사이트 이용 중 브라우저에서 Google로 네트워크를 통해 자동 전송됩니다.",
+    "transferRetention": "보유 기간: GA4 사용자 수준 데이터는 최대 14개월, 이벤트 데이터는 2개월 보관합니다. 집계된 표준 보고서는 이 설정의 영향을 받지 않습니다.",
+    "transferRefusal": "수집을 원하지 않는 경우 브라우저에서 쿠키를 차단하거나 Google Analytics 차단 기능을 이용할 수 있습니다. 이 경우에도 서비스 이용에는 영향이 없습니다.",
     "googlePrivacyLink": "Google 개인정보 보호 안내",
     "googleDataCenterLink": "Google 데이터센터 위치",
     "googleTransferLink": "Google Analytics 국외 이전 안내",
@@ -1925,12 +1921,5 @@
       },
       "boundariesFootnote": "iOS 위젯, Siri/App Shortcuts, 네이티브 푸시, 카메라/OCR, 공유 시트, RevenueCat 구독은 Web에서 네이티브 기능으로 제공하지 않습니다."
     }
-  },
-  "analyticsConsent": {
-    "title": "선택적 분석 쿠키",
-    "description": "동의하면 Google Analytics 4가 방문 페이지와 상호작용, 브라우저·기기 정보를 수집해 이용 통계를 만듭니다. 광고 개인화에는 사용하지 않으며, 거부해도 Bookgolas 이용에 영향이 없습니다.",
-    "allow": "분석 허용",
-    "reject": "거부",
-    "privacyPolicy": "개인정보 처리방침"
   }
 }

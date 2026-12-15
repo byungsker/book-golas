@@ -6,11 +6,11 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { useTranslations, useLocale } from "next-intl";
 import { useRouter, usePathname } from "@/shared/config/i18n";
 import { getConsumerSignInRedirectPath } from "@/shared/routing";
-import { WaitlistModal } from "./WaitlistModal";
 import { StudioFooter } from "./StudioFooter";
 import "./StudioFooter.css";
 
 const FEATURED_BOOK_COUNT = 3;
+const BOOKGOLAS_APP_STORE_URL = "https://apps.apple.com/app/id6757021809";
 
 function useReveal(threshold = 0.15) {
   const ref = useRef<HTMLDivElement>(null);
@@ -1145,18 +1145,14 @@ function Step({
   );
 }
 
-function AppStoreWaitlistButton({
+function AppStoreButton({
   size = "default",
-  label,
   subtitle,
   ctaLabel,
-  onClick,
 }: {
   size?: "default" | "lg";
-  label: string;
   subtitle: string;
   ctaLabel: string;
-  onClick: () => void;
 }) {
   const Icon = (
     <svg width="22" height="22" viewBox="0 0 24 24" fill="white">
@@ -1167,19 +1163,21 @@ function AppStoreWaitlistButton({
   return (
     <div className="relative">
       {size === "lg" ? (
-        <button
-          type="button"
-          onClick={onClick}
+        <a
+          href={BOOKGOLAS_APP_STORE_URL}
+          target="_blank"
+          rel="noopener noreferrer"
           className="flex items-center justify-center gap-3 px-8 py-4 rounded-2xl font-semibold text-white btn-primary cursor-pointer"
           style={{ fontFamily: "var(--font-display)" }}
         >
           {Icon}
           {ctaLabel}
-        </button>
+        </a>
       ) : (
-        <button
-          type="button"
-          onClick={onClick}
+        <a
+          href={BOOKGOLAS_APP_STORE_URL}
+          target="_blank"
+          rel="noopener noreferrer"
           className="flex items-center gap-3 px-5 py-3 rounded-2xl transition-all hover:scale-105 hover:-translate-y-0.5 cursor-pointer"
           style={{
             background: "rgba(28,31,50,0.85)",
@@ -1197,18 +1195,8 @@ function AppStoreWaitlistButton({
               {ctaLabel}
             </div>
           </div>
-        </button>
+        </a>
       )}
-      <span
-        className="absolute -top-2 -right-2 text-[9px] font-bold px-2 py-0.5 rounded-full"
-        style={{
-          background: "rgba(255,150,50,0.9)",
-          color: "white",
-          fontFamily: "var(--font-display)",
-        }}
-      >
-        {label}
-      </span>
     </div>
   );
 }
@@ -1269,13 +1257,6 @@ export default function ConsumerLandingPage() {
   const [ctaRef, ctaVisible] = useReveal();
   const [shotsRef, shotsVisible] = useReveal();
   const [hero, setHero] = useState(false);
-  const [waitlistOpen, setWaitlistOpen] = useState(false);
-  const [waitlistSource, setWaitlistSource] = useState<string>("nav");
-
-  const openWaitlist = (source: string) => {
-    setWaitlistSource(source);
-    setWaitlistOpen(true);
-  };
 
   useEffect(() => {
     const timer = setTimeout(() => setHero(true), 80);
@@ -1326,13 +1307,14 @@ export default function ConsumerLandingPage() {
           >
             {t("nav.signIn")}
           </Link>
-          <button
-            type="button"
-            onClick={() => openWaitlist("nav")}
+          <a
+            href={BOOKGOLAS_APP_STORE_URL}
+            target="_blank"
+            rel="noopener noreferrer"
             className="hidden sm:flex items-center gap-2 px-5 py-2 rounded-full font-medium text-sm text-white btn-primary cursor-pointer"
             style={{ fontFamily: "var(--font-display)" }}
           >
-            {t("nav.waitlist")}
+            {t("nav.download")}
             <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
               <path
                 d="M3 7h8M7 3l4 4-4 4"
@@ -1342,7 +1324,7 @@ export default function ConsumerLandingPage() {
                 strokeLinejoin="round"
               />
             </svg>
-          </button>
+          </a>
         </div>
       </nav>
 
@@ -1366,19 +1348,6 @@ export default function ConsumerLandingPage() {
 
         <div className="max-w-6xl mx-auto grid md:grid-cols-2 gap-12 items-center">
           <div className="order-2 md:order-1 text-center md:text-left">
-            <div
-              className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-sm mb-6"
-              style={{
-                ...trans(),
-                background: "rgba(91,127,255,0.1)",
-                border: "1px solid rgba(91,127,255,0.22)",
-                color: "#6B8AFF",
-              }}
-            >
-              <LiveDot />
-              {t("hero.badge")}
-            </div>
-
             <h1
               className="font-bold leading-[1.1] mb-5"
               style={{
@@ -1454,12 +1423,10 @@ export default function ConsumerLandingPage() {
               className="flex flex-col sm:flex-row gap-3 justify-center md:justify-start"
               style={trans(400)}
             >
-              <AppStoreWaitlistButton
+              <AppStoreButton
                 size="default"
-                label={t("hero.iosComingSoon")}
                 subtitle={t("hero.appStoreSubtitle")}
                 ctaLabel={t("hero.appStore")}
-                onClick={() => openWaitlist("hero")}
               />
 
               <GooglePlayDisabled label={t("hero.androidComingSoon")} />
@@ -1839,12 +1806,10 @@ export default function ConsumerLandingPage() {
           </p>
 
           <div className="flex flex-col sm:flex-row gap-4 justify-center items-center">
-            <AppStoreWaitlistButton
+            <AppStoreButton
               size="lg"
-              label={t("hero.iosComingSoon")}
               subtitle={t("hero.appStoreSubtitle")}
               ctaLabel={t("hero.appStore")}
-              onClick={() => openWaitlist("cta")}
             />
             <GooglePlayDisabled label={t("hero.androidComingSoon")} />
           </div>
@@ -1868,12 +1833,6 @@ export default function ConsumerLandingPage() {
         }}
       />
 
-      <WaitlistModal
-        open={waitlistOpen}
-        onOpenChange={setWaitlistOpen}
-        source={waitlistSource}
-        locale={locale}
-      />
     </div>
   );
 }
