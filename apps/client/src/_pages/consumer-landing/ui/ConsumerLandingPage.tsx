@@ -1188,8 +1188,8 @@ function GooglePlayDisabled({
           src={`/store-badges/google-play-${badgeLocale}.png`}
           alt={alt}
           width={168}
-          height={65}
-          className="-translate-y-[6.5px] block h-[65px] w-[168px] max-w-none"
+          height={68}
+          className="-translate-y-[8px] block h-[68px] w-[168px] max-w-none"
         />
       </div>
       <span className="text-xs text-amber-300">{label}</span>
