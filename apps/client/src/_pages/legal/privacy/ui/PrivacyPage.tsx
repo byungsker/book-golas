@@ -42,6 +42,7 @@ export default async function PrivacyPage({ params }: PrivacyPageProps) {
         <li>{t("collectionName")}</li>
         <li>{t("collectionReading")}</li>
         <li>{t("collectionDevice")}</li>
+        <li>{t("collectionWebAnalytics")}</li>
       </ul>
 
       <h2 className="mb-4 mt-8 text-xl font-semibold text-gray-100">
@@ -66,6 +67,34 @@ export default async function PrivacyPage({ params }: PrivacyPageProps) {
         <li>{t("entrustSupabase")}</li>
         <li>{t("entrustRevenueCat")}</li>
         <li>{t("entrustFirebase")}</li>
+        <li>{t("entrustGoogleAnalytics")}</li>
+      </ul>
+
+      <h2 className="mb-4 mt-8 text-xl font-semibold text-gray-100">
+        {t("transferTitle")}
+      </h2>
+      <p className="mb-4 text-gray-300">{t("transferBody")}</p>
+      <ul className="mb-4 list-disc pl-6 text-gray-300">
+        <li>{t("transferRecipient")}</li>
+        <li>{t("transferBasis")}</li>
+        <li>{t("transferItems")}</li>
+        <li>{t("transferCountry")}</li>
+        <li>{t("transferMethod")}</li>
+        <li>{t("transferRetention")}</li>
+        <li>{t("transferRefusal")}</li>
+        <li>
+          <a className="text-blue-400 underline underline-offset-2" href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">
+            {t("googlePrivacyLink")}
+          </a>
+          {" · "}
+          <a className="text-blue-400 underline underline-offset-2" href="https://www.google.com/about/datacenters/locations/" target="_blank" rel="noopener noreferrer">
+            {t("googleDataCenterLink")}
+          </a>
+          {" · "}
+          <a className="text-blue-400 underline underline-offset-2" href="https://business.safety.google/adsdatatransfers/" target="_blank" rel="noopener noreferrer">
+            {t("googleTransferLink")}
+          </a>
+        </li>
       </ul>
 
       <h2 className="mb-4 mt-8 text-xl font-semibold text-gray-100">
