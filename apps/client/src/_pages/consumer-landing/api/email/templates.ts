@@ -6,7 +6,7 @@ type Template = {
   text: string;
 };
 
-const SITE_URL = "https://book-golas.vercel.app";
+const SITE_URL = "https://bookgolas.byungsker.com";
 
 export function waitlistWelcomeTemplate(locale: Locale): Template {
   return locale === "en" ? enTemplate() : koTemplate();

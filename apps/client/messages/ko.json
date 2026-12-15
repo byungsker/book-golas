@@ -2,7 +2,10 @@
   "nav": {
     "appName": "북골라스",
     "download": "앱 다운로드",
-    "signIn": "웹으로 즐기기"
+    "signIn": "웹으로 즐기기",
+    "start": "시작해요",
+    "webEnjoy": "웹으로 즐기기",
+    "iosEnjoy": "iOS 앱으로 즐기기"
   },
   "lang": {
     "ko": "한국어",
@@ -92,13 +95,31 @@
     "privacy": "개인정보처리방침",
     "terms": "이용약관",
     "tagline": "Made with ❤️ for book lovers",
-    "home": "병스커랩 홈",
+    "home": "병스커랩",
     "services": "우리가 만든 서비스",
     "contact": "연락",
     "policies": "정책",
+    "companyTagline": "아이디어를 쓸 수 있는 제품으로 만듭니다.",
+    "capabilities": "할 수 있는 것",
+    "offeringIdea": "기획 아이디어 서비스 구현",
+    "offeringAi": "AI 웹앱 기능 연결",
+    "offeringApps": "iOS·Android 앱 제작",
+    "offeringAutomation": "매장·쇼핑몰 업무 자동화",
+    "offeringWebsites": "반응형 기업 홈페이지 제작",
+    "studio": "스튜디오",
+    "developer": "개발자 소개",
+    "portfolio": "포트폴리오",
+    "insights": "인사이트",
+    "process": "진행 방식",
+    "inquiry": "문의하기",
+    "personalPortfolio": "개인 포트폴리오 ↗",
+    "devBlog": "개발 블로그 ↗",
     "book": "북골라스",
     "baro": "바로구니",
-    "gyeot": "곁"
+    "jsonViewer": "json-animation-viewer",
+    "gyeot": "곁",
+    "carouselMaker": "Instagram Carousel Maker",
+    "social": "병스커랩 소셜 채널"
   },
   "terms": {
     "title": "이용약관",
