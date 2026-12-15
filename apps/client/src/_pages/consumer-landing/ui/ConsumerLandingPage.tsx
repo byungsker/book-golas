@@ -1,12 +1,16 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useTranslations, useLocale } from "next-intl";
 import { useRouter, usePathname } from "@/shared/config/i18n";
-import { WaitlistModal } from "./WaitlistModal";
+import { getConsumerSignInRedirectPath } from "@/shared/routing";
+import { StudioFooter } from "./StudioFooter";
+import "./StudioFooter.css";
 
 const FEATURED_BOOK_COUNT = 3;
+const BOOKGOLAS_APP_STORE_URL = "https://apps.apple.com/app/id6757021809";
 
 function useReveal(threshold = 0.15) {
   const ref = useRef<HTMLDivElement>(null);
@@ -1141,18 +1145,14 @@ function Step({
   );
 }
 
-function AppStoreWaitlistButton({
+function AppStoreButton({
   size = "default",
-  label,
   subtitle,
   ctaLabel,
-  onClick,
 }: {
   size?: "default" | "lg";
-  label: string;
   subtitle: string;
   ctaLabel: string;
-  onClick: () => void;
 }) {
   const Icon = (
     <svg width="22" height="22" viewBox="0 0 24 24" fill="white">
@@ -1163,19 +1163,21 @@ function AppStoreWaitlistButton({
   return (
     <div className="relative">
       {size === "lg" ? (
-        <button
-          type="button"
-          onClick={onClick}
+        <a
+          href={BOOKGOLAS_APP_STORE_URL}
+          target="_blank"
+          rel="noopener noreferrer"
           className="flex items-center justify-center gap-3 px-8 py-4 rounded-2xl font-semibold text-white btn-primary cursor-pointer"
           style={{ fontFamily: "var(--font-display)" }}
         >
           {Icon}
           {ctaLabel}
-        </button>
+        </a>
       ) : (
-        <button
-          type="button"
-          onClick={onClick}
+        <a
+          href={BOOKGOLAS_APP_STORE_URL}
+          target="_blank"
+          rel="noopener noreferrer"
           className="flex items-center gap-3 px-5 py-3 rounded-2xl transition-all hover:scale-105 hover:-translate-y-0.5 cursor-pointer"
           style={{
             background: "rgba(28,31,50,0.85)",
@@ -1193,18 +1195,8 @@ function AppStoreWaitlistButton({
               {ctaLabel}
             </div>
           </div>
-        </button>
+        </a>
       )}
-      <span
-        className="absolute -top-2 -right-2 text-[9px] font-bold px-2 py-0.5 rounded-full"
-        style={{
-          background: "rgba(255,150,50,0.9)",
-          color: "white",
-          fontFamily: "var(--font-display)",
-        }}
-      >
-        {label}
-      </span>
     </div>
   );
 }
@@ -1265,13 +1257,6 @@ export default function ConsumerLandingPage() {
   const [ctaRef, ctaVisible] = useReveal();
   const [shotsRef, shotsVisible] = useReveal();
   const [hero, setHero] = useState(false);
-  const [waitlistOpen, setWaitlistOpen] = useState(false);
-  const [waitlistSource, setWaitlistSource] = useState<string>("nav");
-
-  const openWaitlist = (source: string) => {
-    setWaitlistSource(source);
-    setWaitlistOpen(true);
-  };
 
   useEffect(() => {
     const timer = setTimeout(() => setHero(true), 80);
@@ -1286,6 +1271,7 @@ export default function ConsumerLandingPage() {
 
   const localePath = (path: string) =>
     `/${locale}${path}`;
+  const webAppEntryPath = getConsumerSignInRedirectPath(locale, localePath("/home"));
 
   return (
     <div className="mesh-gradient min-h-screen">
@@ -1314,13 +1300,21 @@ export default function ConsumerLandingPage() {
         </div>
         <div className="flex items-center gap-3">
           <LanguageSwitcher />
-          <button
-            type="button"
-            onClick={() => openWaitlist("nav")}
+          <Link
+            href={webAppEntryPath}
+            className="inline-flex items-center rounded-full border border-white/20 px-4 py-2 text-sm font-medium text-white transition-colors hover:border-white/40 hover:bg-white/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6B8AFF]"
+            style={{ fontFamily: "var(--font-display)" }}
+          >
+            {t("nav.signIn")}
+          </Link>
+          <a
+            href={BOOKGOLAS_APP_STORE_URL}
+            target="_blank"
+            rel="noopener noreferrer"
             className="hidden sm:flex items-center gap-2 px-5 py-2 rounded-full font-medium text-sm text-white btn-primary cursor-pointer"
             style={{ fontFamily: "var(--font-display)" }}
           >
-            {t("nav.waitlist")}
+            {t("nav.download")}
             <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
               <path
                 d="M3 7h8M7 3l4 4-4 4"
@@ -1330,7 +1324,7 @@ export default function ConsumerLandingPage() {
                 strokeLinejoin="round"
               />
             </svg>
-          </button>
+          </a>
         </div>
       </nav>
 
@@ -1354,19 +1348,6 @@ export default function ConsumerLandingPage() {
 
         <div className="max-w-6xl mx-auto grid md:grid-cols-2 gap-12 items-center">
           <div className="order-2 md:order-1 text-center md:text-left">
-            <div
-              className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-sm mb-6"
-              style={{
-                ...trans(),
-                background: "rgba(91,127,255,0.1)",
-                border: "1px solid rgba(91,127,255,0.22)",
-                color: "#6B8AFF",
-              }}
-            >
-              <LiveDot />
-              {t("hero.badge")}
-            </div>
-
             <h1
               className="font-bold leading-[1.1] mb-5"
               style={{
@@ -1417,15 +1398,29 @@ export default function ConsumerLandingPage() {
             </div>
 
             <div
-              className="flex flex-col sm:flex-row gap-3 justify-center md:justify-start"
+              className="mb-4 flex justify-center md:justify-start"
               style={trans(320)}
             >
-              <AppStoreWaitlistButton
+              <Link
+                href={webAppEntryPath}
+                className="btn-primary inline-flex w-full items-center justify-center gap-2 rounded-full px-6 py-3 text-sm font-semibold text-white transition-colors hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white sm:w-auto"
+                style={{ fontFamily: "var(--font-display)" }}
+              >
+                {t("hero.webAppCta")}
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                  <path d="M3.5 8h9M8.5 4l4 4-4 4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              </Link>
+            </div>
+
+            <div
+              className="flex flex-col sm:flex-row gap-3 justify-center md:justify-start"
+              style={trans(400)}
+            >
+              <AppStoreButton
                 size="default"
-                label={t("hero.iosComingSoon")}
                 subtitle={t("hero.appStoreSubtitle")}
                 ctaLabel={t("hero.appStore")}
-                onClick={() => openWaitlist("hero")}
               />
 
               <GooglePlayDisabled label={t("hero.androidComingSoon")} />
@@ -1805,119 +1800,33 @@ export default function ConsumerLandingPage() {
           </p>
 
           <div className="flex flex-col sm:flex-row gap-4 justify-center items-center">
-            <AppStoreWaitlistButton
+            <AppStoreButton
               size="lg"
-              label={t("hero.iosComingSoon")}
               subtitle={t("hero.appStoreSubtitle")}
               ctaLabel={t("hero.appStore")}
-              onClick={() => openWaitlist("cta")}
             />
             <GooglePlayDisabled label={t("hero.androidComingSoon")} />
           </div>
         </div>
       </section>
 
-      <footer
-        className="px-6 md:px-12 py-10"
-        style={{ borderTop: "1px solid rgba(91,127,255,0.08)" }}
-      >
-        <div className="max-w-6xl mx-auto flex flex-col gap-6">
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
-            <div className="flex items-center gap-2.5">
-              <Image
-                src="/logo.png"
-                alt={t("nav.appName")}
-                width={24}
-                height={24}
-                className="rounded-[4px]"
-              />
-              <span
-                className="font-semibold text-sm"
-                style={{
-                  fontFamily: "var(--font-display)",
-                  color: "rgba(255,255,255,0.65)",
-                }}
-              >
-                {t("footer.copyright")}{" "}
-                <a
-                  href="https://github.com/byungsker"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="hover:text-white/70 transition-colors underline underline-offset-2"
-                  style={{ color: "rgba(107,138,255,0.8)" }}
-                >
-                  {t("footer.developerName")}
-                </a>
-              </span>
-            </div>
-            <div className="flex items-center gap-4">
-              <a
-                href="https://github.com/byungsker"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="hover:text-white/55 transition-colors"
-                style={{ color: "rgba(255,255,255,0.38)" }}
-                title="GitHub"
-              >
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
-                  <path d="M12 0C5.374 0 0 5.373 0 12c0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23A11.509 11.509 0 0 1 12 5.803c1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576C20.566 21.797 24 17.3 24 12c0-6.627-5.373-12-12-12z" />
-                </svg>
-              </a>
-              <a
-                href="mailto:extreme0728@gmail.com"
-                className="hover:text-white/55 transition-colors"
-                style={{ color: "rgba(255,255,255,0.38)" }}
-                title="Email"
-              >
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <rect width="20" height="16" x="2" y="4" rx="2" />
-                  <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
-                </svg>
-              </a>
-            </div>
-          </div>
-
-          <div
-            style={{
-              height: 1,
-              background: "rgba(91,127,255,0.08)",
-            }}
-          />
-
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
-            <p
-              className="text-xs"
-              style={{ color: "rgba(255,255,255,0.22)" }}
-            >
-              {t("footer.tagline")}
-            </p>
-            <div
-              className="flex gap-5 text-xs"
-              style={{ color: "rgba(255,255,255,0.35)" }}
-            >
-              <a
-                href={localePath("/privacy")}
-                className="hover:text-white/55 transition-colors"
-              >
-                {t("footer.privacy")}
-              </a>
-              <a
-                href={localePath("/terms")}
-                className="hover:text-white/55 transition-colors"
-              >
-                {t("footer.terms")}
-              </a>
-            </div>
-          </div>
-        </div>
-      </footer>
-
-      <WaitlistModal
-        open={waitlistOpen}
-        onOpenChange={setWaitlistOpen}
-        source={waitlistSource}
-        locale={locale}
+      <StudioFooter
+        locale={locale === "en" ? "en" : "ko"}
+        privacyHref={localePath("/privacy")}
+        termsHref={localePath("/terms")}
+        labels={{
+          home: t("footer.home"),
+          services: t("footer.services"),
+          contact: t("footer.contact"),
+          policies: t("footer.policies"),
+          book: t("footer.book"),
+          baro: t("footer.baro"),
+          gyeot: t("footer.gyeot"),
+          privacy: t("footer.privacy"),
+          terms: t("footer.terms"),
+        }}
       />
+
     </div>
   );
 }

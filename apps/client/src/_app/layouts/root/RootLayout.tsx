@@ -3,6 +3,7 @@ import Script from "next/script";
 import { Space_Grotesk, Plus_Jakarta_Sans } from "next/font/google";
 import { getLocale } from "next-intl/server";
 import "@byungsker/blab-design-system/styles.css";
+import { AnalyticsConsentManager } from "./AnalyticsConsentManager";
 
 const spaceGrotesk = Space_Grotesk({
   subsets: ["latin"],
@@ -80,6 +81,7 @@ export default async function RootLayout({
         }}
       >
         {children}
+        <AnalyticsConsentManager measurementId={process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID} />
       </body>
     </html>
   );
