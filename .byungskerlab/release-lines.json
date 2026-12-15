@@ -205,6 +205,15 @@
             ]
           }
         }
+      },
+      "promotion_sources": {
+        "release": {
+          "1.1.0": {
+            "branch": "version/client/1.1.0",
+            "sha": "95f58a4fa2e38a4913960ccbb7b1041f23d0cfde"
+          }
+        },
+        "hotfix": {}
       }
     },
     "admin": {
