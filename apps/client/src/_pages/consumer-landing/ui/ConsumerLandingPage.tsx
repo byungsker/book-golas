@@ -1161,10 +1161,10 @@ function AppStoreButton({ locale }: { locale: string }) {
       <Image
         src={`/store-badges/app-store-${badgeLocale}.svg`}
         alt={alt}
-        width={130}
-        height={40}
+        width={168}
+        height={56}
         unoptimized
-        className="h-[52px] w-auto"
+        className="h-14 w-[168px] object-fill"
       />
     </a>
   );
@@ -1186,9 +1186,9 @@ function GooglePlayDisabled({
       <Image
         src={`/store-badges/google-play-${badgeLocale}.png`}
         alt={alt}
-        width={646}
-        height={250}
-        className="h-[52px] w-auto"
+        width={168}
+        height={56}
+        className="h-14 w-[168px] object-fill"
       />
       <span className="text-xs text-amber-300">{label}</span>
     </div>
