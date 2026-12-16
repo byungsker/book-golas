@@ -1,5 +1,6 @@
 import hashlib
 import json
+from pathlib import Path
 import unittest
 
 from validate_target_version_pr import (
@@ -10,6 +11,21 @@ from validate_target_version_pr import (
     validate_prospective_policy_files,
     validate_release_line_registry,
 )
+
+
+class TargetVersionGateWorkflowTests(unittest.TestCase):
+    def test_passes_pull_request_base_sha_to_validator(self):
+        workflow_path = (
+            Path(__file__).resolve().parents[1]
+            / "workflows"
+            / "target-version-gate.yml"
+        )
+        workflow = workflow_path.read_text(encoding="utf-8")
+
+        self.assertIn(
+            "PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}",
+            workflow,
+        )
 
 
 class DeliveryUnitNameTests(unittest.TestCase):
