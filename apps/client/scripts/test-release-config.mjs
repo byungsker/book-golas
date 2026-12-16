@@ -116,7 +116,8 @@ requireIncludes(localizedLayout, "localized layout", [
   "openGraph",
   "locale",
   '"Bookgolas - Reading Tracker App"',
-  '"북골라스 - 독서 기록 앱"'
+  '"북골라스 - 독서 기록 앱"',
+  'template: english ? "%s | Bookgolas" : "%s | 북골라스"'
 ]);
 requireIncludes(appRootPage, "app root page", ["@/_pages/consumer-landing"]);
 requireIncludes(rootLandingPage, "root landing page", [

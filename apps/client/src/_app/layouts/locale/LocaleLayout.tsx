@@ -22,7 +22,10 @@ export async function generateMetadata({
     : "독서 목표와 진행률을 관리하고, 책 속 문장을 OCR로 저장해 AI 검색으로 다시 찾는 독서 기록 앱입니다.";
 
   return {
-    title: { absolute: title },
+    title: {
+      default: title,
+      template: english ? "%s | Bookgolas" : "%s | 북골라스",
+    },
     description,
     openGraph: {
       title,
