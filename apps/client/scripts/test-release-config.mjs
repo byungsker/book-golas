@@ -63,6 +63,7 @@ const rootLayout = readText(path.join(webRoot, "src", "_app", "layouts", "root",
 const localizedLayout = readText(path.join(webRoot, "src", "_app", "layouts", "locale", "LocaleLayout.tsx"));
 const appRootPage = readText(path.join(webRoot, "app", "page.tsx"));
 const rootLandingPage = readText(path.join(webRoot, "src", "_pages", "consumer-landing", "root.server.tsx"));
+const localizedLandingPage = readText(path.join(webRoot, "src", "_pages", "consumer-landing", "index.server.ts"));
 const rootProxy = readText(path.join(webRoot, "proxy.ts"));
 const landingSeo = readText(path.join(webRoot, "src", "shared", "config", "landing-seo.ts"));
 const faviconPath = path.join(webRoot, "public", "favicon.png");
@@ -112,15 +113,28 @@ requireIncludes(envExample, ".env.example", [
   "SUPABASE_SERVICE_ROLE_KEY="
 ]);
 requireIncludes(rootLayout, "root layout", ["metadataBase: new URL(publicSiteUrl)", "lang={locale}"]);
-requireIncludes(localizedLayout, "localized layout", ["openGraph", "locale"]);
+requireIncludes(localizedLayout, "localized layout", [
+  "openGraph",
+  "locale",
+  '"Bookgolas - Reading Tracker App"',
+  '"북골라스 - 매일의 독서가 목표가 되는 곳"',
+  'template: english ? "%s | Bookgolas" : "%s | 북골라스"'
+]);
 requireIncludes(appRootPage, "app root page", ["@/_pages/consumer-landing"]);
 requireIncludes(rootLandingPage, "root landing page", [
   "applicationName: \"북골라스\"",
+  'const title = "북골라스 - 매일의 독서가 목표가 되는 곳"',
   "canonical: landingLanguageUrls.ko",
   "siteName: \"북골라스\"",
   "\"@type\": \"WebSite\"",
   "url: landingLanguageUrls.ko",
   "alternateName: \"Bookgolas\""
+]);
+requireIncludes(localizedLandingPage, "localized landing page", [
+  "title: {",
+  "absolute:",
+  '"Bookgolas - Reading Tracker App"',
+  '"북골라스 - 매일의 독서가 목표가 되는 곳"'
 ]);
 requireIncludes(rootProxy, "client root routing", [
   "if (pathname === \"/\") return NextResponse.next({ request });"

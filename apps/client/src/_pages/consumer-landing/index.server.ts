@@ -16,6 +16,12 @@ export async function generateMetadata({
 
   return {
     metadataBase: new URL(publicSiteUrl),
+    title: {
+      absolute:
+        locale === "en"
+          ? "Bookgolas - Reading Tracker App"
+          : "북골라스 - 매일의 독서가 목표가 되는 곳",
+    },
     alternates: {
       canonical: landingLanguageUrls[locale],
       languages: landingLanguageUrls,
