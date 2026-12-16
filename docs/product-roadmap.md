@@ -61,8 +61,8 @@ attestation으로 등록할 때까지 `planned` 상태로 둔다.
 기존 `web` 라인은 대응하는 대체 라인이 계획·활성화되는 동안 유지한다. 대체
 라인이 활성화되고 소스 코드가 `apps/client/` 또는 `apps/admin/`으로 이동한 뒤,
 해당 기존 `web` 라인만 닫고 활성 승격 출처를 제거한다. 기존 브랜치와 이력은
-그대로 보존한다. Target Version Gate는 기존 `mobile`·`web` 라인에 현행 정책을
-유지하고, 새 `client`·`admin` 라인에는 attestation이 포함된 schema v2를 적용한다.
+그대로 보존한다. 새 `client`·`admin` 라인에는 attestation이 포함된 schema v2를
+적용한다.
 
 루트 workspace 설정은 `governance` delivery unit이 소유한다. 각 앱의 FSD
 `shared/` 레이어는 해당 앱에 속한다. 현재 앱 간 공유 패키지는 없다. `packages/`를
