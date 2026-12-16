@@ -4,6 +4,7 @@ import { Space_Grotesk, Plus_Jakarta_Sans } from "next/font/google";
 import { getLocale } from "next-intl/server";
 import "@byungsker/blab-design-system/styles.css";
 import { AnalyticsConsentManager } from "./AnalyticsConsentManager";
+import { publicSiteUrl } from "@/shared/config";
 
 const spaceGrotesk = Space_Grotesk({
   subsets: ["latin"],
@@ -28,7 +29,12 @@ export async function generateMetadata(): Promise<Metadata> {
   const english = locale === "en";
 
   return {
-    metadataBase: new URL("https://bookgolas.com"),
+    metadataBase: new URL(publicSiteUrl),
+    applicationName: english ? "Bookgolas" : "북골라스",
+    icons: {
+      icon: [{ url: "/favicon.png", type: "image/png" }],
+      apple: [{ url: "/favicon.png", type: "image/png" }],
+    },
     title: {
       default: english ? "Bookgolas" : "북골라스",
       template: english ? "%s | Bookgolas" : "%s | 북골라스",

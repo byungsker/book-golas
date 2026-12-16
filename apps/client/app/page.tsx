@@ -1,1 +1,1 @@
-export { default } from "@/_pages/root-redirect";
+export { RootLandingPage as default, generateRootMetadata as generateMetadata } from "@/_pages/consumer-landing";
