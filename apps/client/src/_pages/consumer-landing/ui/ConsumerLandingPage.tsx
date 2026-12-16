@@ -1182,7 +1182,7 @@ function GooglePlayDisabled({
     locale === "en" ? "Get it on Google Play" : "Google Play에서 다운로드";
 
   return (
-    <div className="inline-flex flex-col items-center gap-1" aria-disabled="true">
+    <div className="inline-flex items-center gap-2" aria-disabled="true">
       <div className="h-[52px] w-[168px] overflow-hidden">
         <Image
           src={`/store-badges/google-play-${badgeLocale}.png`}
@@ -1192,7 +1192,7 @@ function GooglePlayDisabled({
           className="-translate-y-[8px] block h-[68px] w-[168px] max-w-none"
         />
       </div>
-      <span className="text-xs text-amber-300">{label}</span>
+      <span className="shrink-0 whitespace-nowrap text-xs text-amber-300">{label}</span>
     </div>
   );
 }
