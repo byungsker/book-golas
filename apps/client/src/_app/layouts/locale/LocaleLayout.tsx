@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { NextIntlClientProvider } from "next-intl";
 import { getMessages } from "next-intl/server";
+import { landingLanguageUrls } from "@/shared/config";
 import { routing } from "@/shared/config/i18n";
 import { hasLocale } from "next-intl";
 import { notFound } from "next/navigation";
@@ -25,6 +26,7 @@ export async function generateMetadata({
     description,
     openGraph: {
       title,
+      url: english ? landingLanguageUrls.en : landingLanguageUrls.ko,
       siteName: english ? "Bookgolas" : "북골라스",
       description: english
         ? "Set reading goals, save book quotes with OCR, and use AI to find your highlights and notes."
