@@ -16,7 +16,7 @@ export async function generateMetadata({
   const english = locale === "en";
   const title = english
     ? "Bookgolas - Reading Tracker App"
-    : "북골라스 - 독서 기록 앱";
+    : "북골라스 - 매일의 독서가 목표가 되는 곳";
   const description = english
     ? "Bookgolas is a reading tracker app for daily book goals, OCR-saved quotes, and AI search across saved highlights and notes."
     : "독서 목표와 진행률을 관리하고, 책 속 문장을 OCR로 저장해 AI 검색으로 다시 찾는 독서 기록 앱입니다.";
