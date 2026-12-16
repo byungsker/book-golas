@@ -67,6 +67,12 @@ const environmentName = environmentIndex >= 0 ? args[environmentIndex + 1] : "";
 const envExample = readText(path.join(webRoot, ".env.example"));
 const rootLayout = readText(path.join(webRoot, "src", "_app", "layouts", "root", "RootLayout.tsx"));
 const localizedLayout = readText(path.join(webRoot, "src", "_app", "layouts", "locale", "LocaleLayout.tsx"));
+const appRootPage = readText(path.join(webRoot, "app", "page.tsx"));
+const rootLandingPage = readText(path.join(webRoot, "src", "_pages", "consumer-landing", "root.server.tsx"));
+const localizedLandingPage = readText(path.join(webRoot, "src", "_pages", "consumer-landing", "index.server.tsx"));
+const rootProxy = readText(path.join(webRoot, "proxy.ts"));
+const landingSeo = readText(path.join(webRoot, "src", "shared", "config", "landing-seo.ts"));
+const faviconPath = path.join(webRoot, "public", "favicon.png");
 const termsPage = readText(path.join(webRoot, "src", "_pages", "legal", "terms", "ui", "TermsPage.tsx"));
 const supportPage = readText(path.join(webRoot, "src", "_pages", "legal", "support", "ui", "SupportPage.tsx"));
 const privacyPage = readText(path.join(webRoot, "src", "_pages", "legal", "privacy", "ui", "PrivacyPage.tsx"));
@@ -145,8 +151,34 @@ requireIncludes(envExample, ".env.example", [
   "NEXT_PUBLIC_SUPABASE_ANON_KEY=",
   "SUPABASE_SERVICE_ROLE_KEY="
 ]);
-requireIncludes(rootLayout, "root layout", ["metadataBase: new URL(\"https://bookgolas.byungsker.com\")", "lang={locale}"]);
+requireIncludes(rootLayout, "root layout", ["metadataBase: new URL(publicSiteUrl)", "lang={locale}"]);
 requireIncludes(localizedLayout, "localized layout", ["openGraph", "locale"]);
+requireIncludes(appRootPage, "app root page", ["@/_pages/consumer-landing"]);
+requireIncludes(rootLandingPage, "root landing page", [
+  "applicationName: \"북골라스\"",
+  "canonical: landingLanguageUrls.ko",
+  "siteName: \"북골라스\"",
+  "\"@type\": \"WebSite\"",
+  "url: landingLanguageUrls.ko",
+  "alternateName: \"Bookgolas\""
+]);
+requireIncludes(localizedLandingPage, "localized landing SEO", [
+  "alternates: { canonical, languages: landingLanguageUrls }",
+  "siteName: english ? \"Bookgolas\" : \"북골라스\""
+]);
+requireCondition(
+  !fs.existsSync(path.join(webRoot, "src", "_pages", "consumer-landing", "index.server.ts")),
+  "duplicate localized landing module shadows the active TSX page"
+);
+requireIncludes(rootProxy, "client root routing", [
+  "if (pathname === \"/\") return NextResponse.next({ request });"
+]);
+requireIncludes(landingSeo, "landing SEO URLs", [
+  "ko: `${publicSiteUrl}/`",
+  "en: `${publicSiteUrl}/en`",
+  "\"x-default\": `${publicSiteUrl}/`"
+]);
+requireCondition(fs.existsSync(faviconPath), "public favicon is missing");
 requireIncludes(termsPage, "localized terms page", ["generateMetadata", "getTranslations"]);
 requireIncludes(supportPage, "localized support page", ["generateMetadata", "getTranslations"]);
 requireIncludes(privacyPage, "localized privacy page", ["generateMetadata", "getTranslations"]);

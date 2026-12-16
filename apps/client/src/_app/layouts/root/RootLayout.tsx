@@ -5,6 +5,7 @@ import { getLocale } from "next-intl/server";
 import "@byungsker/blab-design-system/styles.css";
 import { ConsumerQueryProvider } from "@/_app/layouts/locale";
 import { AnalyticsConsentManager } from "./AnalyticsConsentManager";
+import { publicSiteUrl } from "@/shared/config";
 
 const spaceGrotesk = Space_Grotesk({
   subsets: ["latin"],
@@ -29,9 +30,13 @@ export async function generateMetadata(): Promise<Metadata> {
   const english = locale === "en";
 
   return {
-    metadataBase: new URL("https://bookgolas.byungsker.com"),
-    applicationName: "북골라스",
+    metadataBase: new URL(publicSiteUrl),
+    applicationName: english ? "Bookgolas" : "북골라스",
     verification: { google: "0NLqsSZKXoRRPIJteuzsusXVa6EYuPed0IPEJpzwVjo" },
+    icons: {
+      icon: [{ url: "/favicon.png", type: "image/png" }],
+      apple: [{ url: "/favicon.png", type: "image/png" }],
+    },
     title: {
       default: english ? "Bookgolas" : "북골라스",
       template: english ? "%s | Bookgolas" : "%s | 북골라스",
@@ -49,14 +54,6 @@ export default async function RootLayout({
 }) {
   const locale = await getLocale();
   const measurementId = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID;
-  const websiteData = {
-    "@context": "https://schema.org",
-    "@type": "WebSite",
-    name: "북골라스",
-    url: locale === "en"
-      ? "https://bookgolas.byungsker.com/en"
-      : "https://bookgolas.byungsker.com/ko",
-  };
 
   return (
     <html
@@ -66,11 +63,6 @@ export default async function RootLayout({
       className={`${spaceGrotesk.variable} ${plusJakarta.variable}`}
     >
       <head>
-        <script
-          id="bookgolas-website-jsonld"
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteData) }}
-        />
         {process.env.NODE_ENV === "development" && (
           <Script
             src="https://unpkg.com/react-scan/dist/auto.global.js"
