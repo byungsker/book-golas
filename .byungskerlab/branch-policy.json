@@ -1,8 +1,5 @@
 {
   "schema_version": 2,
-  "allowed_actor_prefixes": [
-    "codex"
-  ],
   "delivery_units": {
     "governance": {
       "profile": "package-or-local",
@@ -27,9 +24,6 @@
         ".byungskerlab/release-lines.json",
         ".github/CODEOWNERS",
         ".github/PULL_REQUEST_TEMPLATE.md",
-        ".github/scripts/test_validate_target_version_pr.py",
-        ".github/scripts/validate_target_version_pr.py",
-        ".github/workflows/target-version-gate.yml",
         ".github/workflows/quality.yml",
         ".github/workflows/schema-check.yml",
         "AGENTS.md",
