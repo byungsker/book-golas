@@ -152,10 +152,17 @@ requireIncludes(envExample, ".env.example", [
   "SUPABASE_SERVICE_ROLE_KEY="
 ]);
 requireIncludes(rootLayout, "root layout", ["metadataBase: new URL(publicSiteUrl)", "lang={locale}"]);
-requireIncludes(localizedLayout, "localized layout", ["openGraph", "locale"]);
+requireIncludes(localizedLayout, "localized layout", [
+  "openGraph",
+  "locale",
+  '"Bookgolas - Reading Tracker App"',
+  '"북골라스 - 매일의 독서가 목표가 되는 곳"',
+  'template: english ? "%s | Bookgolas" : "%s | 북골라스"'
+]);
 requireIncludes(appRootPage, "app root page", ["@/_pages/consumer-landing"]);
 requireIncludes(rootLandingPage, "root landing page", [
   "applicationName: \"북골라스\"",
+  'const title = "북골라스 - 매일의 독서가 목표가 되는 곳"',
   "canonical: landingLanguageUrls.ko",
   "siteName: \"북골라스\"",
   "\"@type\": \"WebSite\"",
@@ -163,6 +170,10 @@ requireIncludes(rootLandingPage, "root landing page", [
   "alternateName: \"Bookgolas\""
 ]);
 requireIncludes(localizedLandingPage, "localized landing SEO", [
+  "title: {",
+  "absolute:",
+  '"Bookgolas - Reading Tracker App"',
+  '"북골라스 - 매일의 독서가 목표가 되는 곳"',
   "alternates: { canonical, languages: landingLanguageUrls }",
   "siteName: english ? \"Bookgolas\" : \"북골라스\""
 ]);
