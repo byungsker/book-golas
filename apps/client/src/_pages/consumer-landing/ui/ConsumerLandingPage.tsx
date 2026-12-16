@@ -1156,7 +1156,7 @@ function AppStoreButton({ locale }: { locale: string }) {
       target="_blank"
       rel="noopener noreferrer"
       aria-label={alt}
-      className="inline-flex items-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+      className="inline-flex shrink-0 items-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
     >
       <Image
         src={`/store-badges/app-store-${badgeLocale}.svg`}
@@ -1164,7 +1164,7 @@ function AppStoreButton({ locale }: { locale: string }) {
         width={168}
         height={56}
         unoptimized
-        className="h-[52px] w-[168px] object-fill"
+        className="block h-[52px] w-[168px] max-w-none shrink-0 object-fill"
       />
     </a>
   );
@@ -1182,17 +1182,17 @@ function GooglePlayDisabled({
     locale === "en" ? "Get it on Google Play" : "Google Play에서 다운로드";
 
   return (
-    <div className="inline-flex flex-col items-center gap-1" aria-disabled="true">
-      <div className="h-[52px] w-[168px] overflow-hidden">
+    <div className="inline-flex shrink-0 items-center gap-2" aria-disabled="true">
+      <div className="h-[52px] w-[168px] shrink-0 overflow-hidden">
         <Image
           src={`/store-badges/google-play-${badgeLocale}.png`}
           alt={alt}
           width={168}
           height={68}
-          className="-translate-y-[8px] block h-[68px] w-[168px] max-w-none"
+          className="-translate-y-[8px] block h-[68px] w-[168px] max-w-none shrink-0"
         />
       </div>
-      <span className="text-xs text-amber-300">{label}</span>
+      <span className="shrink-0 whitespace-nowrap text-xs text-amber-300">{label}</span>
     </div>
   );
 }
@@ -1262,17 +1262,35 @@ export default function ConsumerLandingPage() {
             <div className="absolute right-0 top-full z-50 mt-3 grid min-w-52 gap-1 rounded-2xl border border-white/10 bg-[#151726] p-2 shadow-2xl">
               <Link
                 href={webAppEntryPath}
-                className="rounded-xl px-4 py-3 text-sm text-white/85 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6B8AFF]"
+                className="flex items-center gap-3 rounded-xl px-4 py-3 text-sm text-white/85 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6B8AFF]"
               >
-                {t("nav.webEnjoy")}
+                <Image
+                  src="/logo-bookgolas.png"
+                  alt=""
+                  width={20}
+                  height={20}
+                  className="h-5 w-5 shrink-0 rounded-md"
+                />
+                <span>{t("nav.webEnjoy")}</span>
               </Link>
               <a
                 href={BOOKGOLAS_APP_STORE_URL}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="rounded-xl px-4 py-3 text-sm text-white/85 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6B8AFF]"
+                className="flex items-center gap-3 rounded-xl px-4 py-3 text-sm text-white/85 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6B8AFF]"
               >
-                {t("nav.iosEnjoy")}
+                <svg
+                  width="20"
+                  height="20"
+                  viewBox="8 8 21 24"
+                  fill="currentColor"
+                  aria-hidden="true"
+                  className="shrink-0"
+                >
+                  <path d="M24.76888,20.30068a4.94881,4.94881,0,0,1,2.35656-4.15206,5.06566,5.06566,0,0,0-3.99116-2.15768c-1.67924-.17626-3.30719,1.00483-4.1629,1.00483-.87227,0-2.18977-.98733-3.6085-.95814a5.31529,5.31529,0,0,0-4.47292,2.72787c-1.934,3.34842-.49141,8.26947,1.3612,10.97608.9269,1.32535,2.01018,2.8058,3.42763,2.7533,1.38706-.05753,1.9051-.88448,3.5794-.88448,1.65876,0,2.14479.88448,3.591.8511,1.48838-.02416,2.42613-1.33124,3.32051-2.66914a10.962,10.962,0,0,0,1.51842-3.09251A4.78205,4.78205,0,0,1,24.76888,20.30068Z" />
+                  <path d="M22.03725,12.21089a4.87248,4.87248,0,0,0,1.11452-3.49062,4.95746,4.95746,0,0,0-3.20758,1.65961,4.63634,4.63634,0,0,0-1.14371,3.36139A4.09905,4.09905,0,0,0,22.03725,12.21089Z" />
+                </svg>
+                <span>{t("nav.iosEnjoy")}</span>
               </a>
             </div>
           </details>
