@@ -1145,105 +1145,54 @@ function Step({
   );
 }
 
-function AppStoreButton({
-  size = "default",
-  subtitle,
-  ctaLabel,
-}: {
-  size?: "default" | "lg";
-  subtitle: string;
-  ctaLabel: string;
-}) {
-  const Icon = (
-    <svg width="22" height="22" viewBox="0 0 24 24" fill="white">
-      <path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.8-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M13 3.5c.73-.83 1.94-1.46 2.94-1.5.13 1.17-.34 2.35-1.04 3.19-.69.85-1.83 1.51-2.95 1.42-.15-1.15.41-2.35 1.05-3.11z" />
-    </svg>
-  );
+function AppStoreButton({ locale }: { locale: string }) {
+  const badgeLocale = locale === "en" ? "en" : "ko";
+  const alt =
+    locale === "en" ? "Download on the App Store" : "App Store에서 다운로드";
 
   return (
-    <div className="relative">
-      {size === "lg" ? (
-        <a
-          href={BOOKGOLAS_APP_STORE_URL}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="flex items-center justify-center gap-3 px-8 py-4 rounded-2xl font-semibold text-white btn-primary cursor-pointer"
-          style={{ fontFamily: "var(--font-display)" }}
-        >
-          {Icon}
-          {ctaLabel}
-        </a>
-      ) : (
-        <a
-          href={BOOKGOLAS_APP_STORE_URL}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="flex items-center gap-3 px-5 py-3 rounded-2xl transition-all hover:scale-105 hover:-translate-y-0.5 cursor-pointer"
-          style={{
-            background: "rgba(28,31,50,0.85)",
-            border: "1px solid rgba(255,255,255,0.1)",
-            boxShadow: "0 4px 20px rgba(0,0,0,0.4)",
-          }}
-        >
-          {Icon}
-          <div className="text-left">
-            <div className="text-white/45 text-[9px]">{subtitle}</div>
-            <div
-              className="text-white font-semibold text-sm"
-              style={{ fontFamily: "var(--font-display)" }}
-            >
-              {ctaLabel}
-            </div>
-          </div>
-        </a>
-      )}
-    </div>
+    <a
+      href={BOOKGOLAS_APP_STORE_URL}
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label={alt}
+      className="inline-flex items-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+    >
+      <Image
+        src={`/store-badges/app-store-${badgeLocale}.svg`}
+        alt={alt}
+        width={168}
+        height={56}
+        unoptimized
+        className="h-[52px] w-[168px] object-fill"
+      />
+    </a>
   );
 }
 
-function GooglePlayDisabled({ label }: { label: string }) {
+function GooglePlayDisabled({
+  locale,
+  label,
+}: {
+  locale: string;
+  label: string;
+}) {
+  const badgeLocale = locale === "en" ? "en" : "ko";
+  const alt =
+    locale === "en" ? "Get it on Google Play" : "Google Play에서 다운로드";
+
   return (
-    <div className="relative">
-      <div
-        className="flex items-center gap-3 px-5 py-3 rounded-2xl opacity-50 cursor-not-allowed select-none"
-        style={{
-          background: "rgba(28,31,50,0.85)",
-          border: "1px solid rgba(255,255,255,0.1)",
-          boxShadow: "0 4px 20px rgba(0,0,0,0.4)",
-        }}
-      >
-        <svg width="20" height="20" viewBox="0 0 24 24">
-          <path
-            d="M3 20.5v-17c0-.83.95-1.3 1.6-.8l14 8.5c.6.37.6 1.23 0 1.6l-14 8.5c-.65.5-1.6.03-1.6-.8z"
-            fill="url(#gp2)"
-          />
-          <defs>
-            <linearGradient id="gp2" x1="3" y1="3" x2="21" y2="21">
-              <stop stopColor="#10B981" />
-              <stop offset="1" stopColor="#5B7FFF" />
-            </linearGradient>
-          </defs>
-        </svg>
-        <div className="text-left">
-          <div className="text-white/45 text-[9px]">Get it on</div>
-          <div
-            className="text-white font-semibold text-sm"
-            style={{ fontFamily: "var(--font-display)" }}
-          >
-            Google Play
-          </div>
-        </div>
+    <div className="inline-flex items-center gap-2" aria-disabled="true">
+      <div className="h-[52px] w-[168px] overflow-hidden">
+        <Image
+          src={`/store-badges/google-play-${badgeLocale}.png`}
+          alt={alt}
+          width={168}
+          height={68}
+          className="-translate-y-[8px] block h-[68px] w-[168px] max-w-none"
+        />
       </div>
-      <span
-        className="absolute -top-2 -right-2 text-[9px] font-bold px-2 py-0.5 rounded-full"
-        style={{
-          background: "rgba(255,150,50,0.9)",
-          color: "white",
-          fontFamily: "var(--font-display)",
-        }}
-      >
-        {label}
-      </span>
+      <span className="shrink-0 whitespace-nowrap text-xs text-amber-300">{label}</span>
     </div>
   );
 }
@@ -1300,31 +1249,33 @@ export default function ConsumerLandingPage() {
         </div>
         <div className="flex items-center gap-3">
           <LanguageSwitcher />
-          <Link
-            href={webAppEntryPath}
-            className="inline-flex items-center rounded-full border border-white/20 px-4 py-2 text-sm font-medium text-white transition-colors hover:border-white/40 hover:bg-white/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6B8AFF]"
-            style={{ fontFamily: "var(--font-display)" }}
-          >
-            {t("nav.signIn")}
-          </Link>
-          <a
-            href={BOOKGOLAS_APP_STORE_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="hidden sm:flex items-center gap-2 px-5 py-2 rounded-full font-medium text-sm text-white btn-primary cursor-pointer"
-            style={{ fontFamily: "var(--font-display)" }}
-          >
-            {t("nav.download")}
-            <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
-              <path
-                d="M3 7h8M7 3l4 4-4 4"
-                stroke="white"
-                strokeWidth="1.5"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
-          </a>
+          <details className="relative">
+            <summary
+              className="list-none [&::-webkit-details-marker]:hidden inline-flex cursor-pointer items-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold text-white btn-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+              style={{ fontFamily: "var(--font-display)" }}
+            >
+              {t("nav.start")}
+              <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
+                <path d="m3 5 4 4 4-4" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            </summary>
+            <div className="absolute right-0 top-full z-50 mt-3 grid min-w-52 gap-1 rounded-2xl border border-white/10 bg-[#151726] p-2 shadow-2xl">
+              <Link
+                href={webAppEntryPath}
+                className="rounded-xl px-4 py-3 text-sm text-white/85 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6B8AFF]"
+              >
+                {t("nav.webEnjoy")}
+              </Link>
+              <a
+                href={BOOKGOLAS_APP_STORE_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="rounded-xl px-4 py-3 text-sm text-white/85 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6B8AFF]"
+              >
+                {t("nav.iosEnjoy")}
+              </a>
+            </div>
+          </details>
         </div>
       </nav>
 
@@ -1417,13 +1368,11 @@ export default function ConsumerLandingPage() {
               className="flex flex-col sm:flex-row gap-3 justify-center md:justify-start"
               style={trans(400)}
             >
-              <AppStoreButton
-                size="default"
-                subtitle={t("hero.appStoreSubtitle")}
-                ctaLabel={t("hero.appStore")}
+              <AppStoreButton locale={locale} />
+              <GooglePlayDisabled
+                locale={locale}
+                label={t("hero.androidComingSoon")}
               />
-
-              <GooglePlayDisabled label={t("hero.androidComingSoon")} />
             </div>
           </div>
 
@@ -1800,12 +1749,11 @@ export default function ConsumerLandingPage() {
           </p>
 
           <div className="flex flex-col sm:flex-row gap-4 justify-center items-center">
-            <AppStoreButton
-              size="lg"
-              subtitle={t("hero.appStoreSubtitle")}
-              ctaLabel={t("hero.appStore")}
+            <AppStoreButton locale={locale} />
+            <GooglePlayDisabled
+              locale={locale}
+              label={t("hero.androidComingSoon")}
             />
-            <GooglePlayDisabled label={t("hero.androidComingSoon")} />
           </div>
         </div>
       </section>
@@ -1819,9 +1767,27 @@ export default function ConsumerLandingPage() {
           services: t("footer.services"),
           contact: t("footer.contact"),
           policies: t("footer.policies"),
+          capabilities: t("footer.capabilities"),
+          offeringIdea: t("footer.offeringIdea"),
+          offeringAi: t("footer.offeringAi"),
+          offeringApps: t("footer.offeringApps"),
+          offeringAutomation: t("footer.offeringAutomation"),
+          offeringWebsites: t("footer.offeringWebsites"),
+          studio: t("footer.studio"),
+          developer: t("footer.developer"),
+          portfolio: t("footer.portfolio"),
+          insights: t("footer.insights"),
+          process: t("footer.process"),
+          inquiry: t("footer.inquiry"),
+          personalPortfolio: t("footer.personalPortfolio"),
+          devBlog: t("footer.devBlog"),
           book: t("footer.book"),
           baro: t("footer.baro"),
+          jsonViewer: t("footer.jsonViewer"),
           gyeot: t("footer.gyeot"),
+          carouselMaker: t("footer.carouselMaker"),
+          social: t("footer.social"),
+          companyTagline: t("footer.companyTagline"),
           privacy: t("footer.privacy"),
           terms: t("footer.terms"),
         }}

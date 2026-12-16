@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
@@ -34,8 +35,28 @@ type AuthFormProps = {
   initialErrorKey?: OAuthErrorKey | null;
 };
 
+function OAuthProviderMark({ provider }: { provider: OAuthProvider }) {
+  if (provider === "google") {
+    return (
+      <svg aria-hidden="true" className="size-5 shrink-0" viewBox="0 0 48 48" focusable="false">
+        <path fill="#4285F4" d="M43.6 24.5c0-1.6-.1-3.2-.4-4.8H24v9h11a9.4 9.4 0 0 1-4.1 6.2v5.1h6.6c3.8-3.5 6.1-8.7 6.1-15.5Z" />
+        <path fill="#34A853" d="M24 44c5.5 0 10.1-1.8 13.5-4.9l-6.6-5.1c-1.8 1.2-4.1 2-6.9 2-5.3 0-9.8-3.6-11.4-8.5h-6.8v5.3C9.3 39.6 16.1 44 24 44Z" />
+        <path fill="#FBBC05" d="M12.6 27.5a12 12 0 0 1 0-7v-5.2H5.8a20 20 0 0 0 0 17.4l6.8-5.2Z" />
+        <path fill="#EA4335" d="M24 11.9c3 0 5.8 1 7.9 3.1l5.9-5.8C34.1 5.9 29.5 4 24 4 16.1 4 9.3 8.4 5.8 15.3l6.8 5.2c1.6-4.9 6.1-8.6 11.4-8.6Z" />
+      </svg>
+    );
+  }
+
+  return (
+    <svg aria-hidden="true" className="h-5 w-[15px] shrink-0" viewBox="0 0 384 512" focusable="false">
+      <path fill="currentColor" d="M318.7 268.7c-.2-36.7 16.4-64.4 50-84.8-18.8-26.9-47.2-41.7-84.8-44.6-35.6-2.8-74.5 20.8-89.5 20.8-15.8 0-50-19.8-77-19.8C61 141.4 0 184.2 0 273.5c0 27.3 5 55.5 14.9 84.5 13.2 36.7 60.6 126.6 110.1 125.1 26-.6 44.4-18.4 77.2-18.4 31.8 0 48.8 18.4 77.1 18.4 49.9-.7 92.7-82.4 105.3-119.3-67.5-31.8-66-93.1-65.9-95.1ZM262.5 105.4c27.4-32.5 24.9-62.2 24.1-72.9-24.2 1.4-52.2 16.5-68.2 35.3-17.7 19.9-28.1 44.5-25.9 72.2 26.2 2 50.1-11.4 70-34.6Z" />
+    </svg>
+  );
+}
+
 export function AuthForm({ mode, locale, nextPath, initialErrorKey = null }: AuthFormProps) {
   const t = useTranslations("consumer.auth");
+  const tConsumer = useTranslations("consumer");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmation, setConfirmation] = useState("");
@@ -260,9 +281,10 @@ export function AuthForm({ mode, locale, nextPath, initialErrorKey = null }: Aut
       <div className="mb-8 text-center">
         <Link
           href={getConsumerPath(locale, "")}
-          className="text-sm text-[var(--blab-text-tertiary)] transition hover:text-[var(--blab-text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--blab-color-primary)]"
+          className="mx-auto inline-flex items-center gap-2 rounded-xl text-[var(--blab-text-primary)] transition hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--blab-color-primary)]"
         >
-          {t("backToSite")}
+          <Image src="/logo-bookgolas.png" alt="" width={36} height={36} className="rounded-xl" />
+          <span className="font-semibold">{tConsumer("brand")}</span>
         </Link>
         <h1 className="mt-6 text-3xl font-semibold tracking-tight text-[var(--blab-text-primary)]">{title}</h1>
         <p className="mt-3 text-sm leading-6 text-[var(--blab-text-tertiary)]">{description}</p>
@@ -409,7 +431,10 @@ export function AuthForm({ mode, locale, nextPath, initialErrorKey = null }: Aut
                   disabled={isPending}
                   onClick={() => startOAuth(provider)}
                 >
-                  {provider === "google" ? t("continueWithGoogle") : t("continueWithApple")}
+                  <span className="inline-flex items-center justify-center gap-2">
+                    <OAuthProviderMark provider={provider} />
+                    {provider === "google" ? t("continueWithGoogle") : t("continueWithApple")}
+                  </span>
                 </ConsumerButton>
               ))}
             </div>
