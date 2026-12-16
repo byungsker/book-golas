@@ -2,7 +2,10 @@
   "nav": {
     "appName": "Bookgolas",
     "download": "Download App",
-    "signIn": "Enjoy on the web"
+    "signIn": "Enjoy on the web",
+    "start": "Get started",
+    "webEnjoy": "Enjoy on the web",
+    "iosEnjoy": "Enjoy on the iOS app"
   },
   "lang": {
     "ko": "한국어",
@@ -11,7 +14,7 @@
   "hero": {
     "headline1": "Finish the books you",
     "headline2": "actually want to remember",
-    "sub": "Bookgolas sets your daily reading pace and lets AI recall every highlight you made. Not just finished — truly remembered.",
+    "sub": "Bookgolas is a reading tracker app for daily book goals, OCR-saved quotes, and AI search across saved highlights and notes.",
     "stat1Value": "500p",
     "stat1Label": "done at 20p/day",
     "stat2Value": "AI",
@@ -87,15 +90,36 @@
     "privacy": "We'll only email you about the launch — nothing else."
   },
   "footer": {
-    "home": "Byungskerlab home",
+    "home": "ByungskerLab",
     "services": "Our products",
     "contact": "Contact",
     "policies": "Legal",
-    "book": "BookGolas",
+    "book": "Bookgolas",
     "baro": "Baroguni",
     "gyeot": "Gyeot",
     "privacy": "Privacy policy",
-    "terms": "Terms of use"
+    "terms": "Terms of use",
+    "copyright": "© 2026 Bookgolas · Made by",
+    "developerName": "byungsker",
+    "tagline": "Made with ❤️ for book lovers",
+    "companyTagline": "We turn ideas into useful products.",
+    "capabilities": "What we do",
+    "offeringIdea": "Turn plans into a service",
+    "offeringAi": "AI web app integrations",
+    "offeringApps": "iOS and Android app development",
+    "offeringAutomation": "Store and ecommerce automation",
+    "offeringWebsites": "Responsive company websites",
+    "studio": "Studio",
+    "developer": "About the developer",
+    "portfolio": "Portfolio",
+    "insights": "Insights",
+    "process": "How we work",
+    "inquiry": "Contact us",
+    "personalPortfolio": "Personal portfolio ↗",
+    "devBlog": "Development blog ↗",
+    "jsonViewer": "json-animation-viewer",
+    "carouselMaker": "Instagram Carousel Maker",
+    "social": "ByungskerLab social channels"
   },
   "terms": {
     "title": "Terms of Service",
@@ -355,7 +379,8 @@
         "planned": "To read",
         "completed": "Finished",
         "willRetry": "Paused",
-        "all": "All"
+        "all": "All",
+        "paused": "Paused"
       },
       "statusEmpty": {
         "reading": {
@@ -371,6 +396,10 @@
           "description": "Books you finish will be recorded here."
         },
         "will_retry": {
+          "title": "No paused books",
+          "description": "Books you pause can be managed in this list."
+        },
+        "paused": {
           "title": "No paused books",
           "description": "Books you pause can be managed in this list."
         }
@@ -1171,7 +1200,8 @@
         "offline": "You are offline. Reconnect and try saving again.",
         "generic": "We could not save reading time. The timer is still running.",
         "activeOther": "A timer for another book is running."
-      }
+      },
+      "mount": "Preparing your reading timer"
     },
     "notesHighlights": {
       "eyebrow": "Saved reading moments",
@@ -1562,7 +1592,8 @@
       "quotaDescription": "The export limit has been reached. Try again later.",
       "unauthorizedTitle": "Sign-in required",
       "unauthorizedDescription": "Sign in to export your reading data.",
-      "invalidRequest": "Check the year and account email."
+      "invalidRequest": "Check the year and account email.",
+      "success": "Your {year} reading data was sent by email."
     },
     "notifications": {
       "loading": "Loading notification settings...",

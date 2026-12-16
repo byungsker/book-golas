@@ -1,3 +1,1 @@
-export { default } from "@/_pages/root-redirect";
-
-export const dynamic = "force-dynamic";
+export { RootLandingPage as default, generateRootMetadata as generateMetadata } from "@/_pages/consumer-landing";

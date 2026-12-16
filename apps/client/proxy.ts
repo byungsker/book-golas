@@ -64,6 +64,8 @@ function finishAuthenticatedResponse(sessionResponse: NextResponse, response: Ne
 
 export async function proxy(request: NextRequest) {
   const pathname = request.nextUrl.pathname;
+  if (pathname === "/") return NextResponse.next({ request });
+
   const isConsumerRoute =
     isConsumerRoutePath(pathname) || isUnprefixedConsumerRoutePath(pathname);
   const sessionClient = isConsumerRoute ? createSessionClient(request) : null;

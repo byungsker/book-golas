@@ -46,12 +46,14 @@ function subscribeToNetworkStatus(onChange: () => void) {
 
 function getNetworkIsOffline() {
   return !window.navigator.onLine;
+
 }
 
 export function AuthForm({ mode, locale, nextPath, initialErrorKey = null }: AuthFormProps) {
   const t = useTranslations("consumer.auth");
   const tConsumer = useTranslations("consumer");
   const pendingRef = useRef(false);
+
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmation, setConfirmation] = useState("");
@@ -311,9 +313,10 @@ export function AuthForm({ mode, locale, nextPath, initialErrorKey = null }: Aut
       <div className="mb-8 text-center">
         <Link
           href={getConsumerPath(locale, "")}
-          className="text-sm text-[var(--blab-text-tertiary)] transition hover:text-[var(--blab-text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--blab-color-primary)]"
+          className="mx-auto inline-flex items-center gap-2 rounded-xl text-[var(--blab-text-primary)] transition hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--blab-color-primary)]"
         >
-          {t("backToSite")}
+          <Image src="/logo-bookgolas.png" alt="" width={36} height={36} className="rounded-xl" />
+          <span className="font-semibold">{tConsumer("brand")}</span>
         </Link>
         <Image
           src="/logo-bookgolas.png"
@@ -492,6 +495,7 @@ export function AuthForm({ mode, locale, nextPath, initialErrorKey = null }: Aut
                       {provider === "google" ? t("continueWithGoogle") : t("continueWithApple")}
                     </span>
                     <span aria-hidden="true" />
+
                   </span>
                 </ConsumerButton>
               ))}

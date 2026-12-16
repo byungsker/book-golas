@@ -2,7 +2,10 @@
   "nav": {
     "appName": "북골라스",
     "download": "앱 다운로드",
-    "signIn": "웹으로 즐기기"
+    "signIn": "웹으로 즐기기",
+    "start": "시작해요",
+    "webEnjoy": "웹으로 즐기기",
+    "iosEnjoy": "iOS 앱으로 즐기기"
   },
   "lang": {
     "ko": "한국어",
@@ -11,7 +14,7 @@
   "hero": {
     "headline1": "읽었는데 기억이",
     "headline2": "안 나는 책, 이제 끝",
-    "sub": "북골라스가 매일 읽을 양을 계산해주고, 당신이 남긴 모든 하이라이트를 AI가 기억합니다. 단순한 완독이 아닌, 머리에 새기는 진짜 완독.",
+    "sub": "북골라스는 독서 목표와 진행률을 관리하고, 책 속 문장을 OCR로 저장해 AI 검색으로 다시 찾는 독서 기록 앱입니다.",
     "stat1Value": "500p",
     "stat1Label": "하루 20p면 완독",
     "stat2Value": "AI",
@@ -87,7 +90,7 @@
     "privacy": "이메일은 출시 알림 외 다른 용도로 사용되지 않아요."
   },
   "footer": {
-    "home": "병스커랩 홈페이지",
+    "home": "병스커랩",
     "services": "우리가 만든 서비스",
     "contact": "연락",
     "policies": "법적 안내",
@@ -95,7 +98,28 @@
     "baro": "바로구니",
     "gyeot": "곁",
     "privacy": "개인정보처리방침",
-    "terms": "이용약관"
+    "terms": "이용약관",
+    "copyright": "© 2026 북골라스 · Made by",
+    "developerName": "byungsker",
+    "tagline": "Made with ❤️ for book lovers",
+    "companyTagline": "아이디어를 쓸 수 있는 제품으로 만듭니다.",
+    "capabilities": "할 수 있는 것",
+    "offeringIdea": "기획 아이디어 서비스 구현",
+    "offeringAi": "AI 웹앱 기능 연결",
+    "offeringApps": "iOS·Android 앱 제작",
+    "offeringAutomation": "매장·쇼핑몰 업무 자동화",
+    "offeringWebsites": "반응형 기업 홈페이지 제작",
+    "studio": "스튜디오",
+    "developer": "개발자 소개",
+    "portfolio": "포트폴리오",
+    "insights": "인사이트",
+    "process": "진행 방식",
+    "inquiry": "문의하기",
+    "personalPortfolio": "개인 포트폴리오 ↗",
+    "devBlog": "개발 블로그 ↗",
+    "jsonViewer": "json-animation-viewer",
+    "carouselMaker": "Instagram Carousel Maker",
+    "social": "병스커랩 소셜 채널"
   },
   "terms": {
     "title": "이용약관",
@@ -355,7 +379,8 @@
         "planned": "읽을 책",
         "completed": "완독",
         "willRetry": "다시 읽기",
-        "all": "전체"
+        "all": "전체",
+        "paused": "다시 읽기"
       },
       "statusEmpty": {
         "reading": {
@@ -371,6 +396,10 @@
           "description": "첫 책을 끝까지 읽으면 이곳에 기록됩니다."
         },
         "will_retry": {
+          "title": "다시 읽을 책이 없어요",
+          "description": "잠시 멈춘 책은 다시 읽기 목록에서 관리할 수 있어요."
+        },
+        "paused": {
           "title": "다시 읽을 책이 없어요",
           "description": "잠시 멈춘 책은 다시 읽기 목록에서 관리할 수 있어요."
         }
@@ -1171,7 +1200,8 @@
         "offline": "오프라인 상태입니다. 연결 후 다시 저장하세요.",
         "generic": "독서 시간을 저장하지 못했어요. 타이머는 유지됩니다.",
         "activeOther": "다른 책의 타이머가 실행 중이에요."
-      }
+      },
+      "mount": "독서 타이머를 준비하는 중이에요"
     },
     "notesHighlights": {
       "eyebrow": "저장한 독서 순간",
@@ -1562,7 +1592,8 @@
       "quotaDescription": "내보내기 한도에 도달했습니다. 잠시 후 다시 시도하세요.",
       "unauthorizedTitle": "로그인이 필요합니다",
       "unauthorizedDescription": "내 독서 기록을 내보내려면 로그인하세요.",
-      "invalidRequest": "연도와 계정 이메일을 확인하세요."
+      "invalidRequest": "연도와 계정 이메일을 확인하세요.",
+      "success": "{year}년 독서 기록을 이메일로 보냈어요."
     },
     "notifications": {
       "loading": "알림 설정을 불러오는 중...",
