@@ -4,6 +4,7 @@ import { Space_Grotesk, Plus_Jakarta_Sans } from "next/font/google";
 import { getLocale } from "next-intl/server";
 import "@byungsker/blab-design-system/styles.css";
 import { AnalyticsConsentManager } from "./AnalyticsConsentManager";
+import { landingLanguageUrls, publicSiteUrl } from "@/shared/config";
 
 const spaceGrotesk = Space_Grotesk({
   subsets: ["latin"],
@@ -28,7 +29,8 @@ export async function generateMetadata(): Promise<Metadata> {
   const english = locale === "en";
 
   return {
-    metadataBase: new URL("https://bookgolas.com"),
+    metadataBase: new URL(publicSiteUrl),
+    applicationName: english ? "Bookgolas" : "북골라스",
     title: {
       default: english ? "Bookgolas" : "북골라스",
       template: english ? "%s | Bookgolas" : "%s | 북골라스",
@@ -45,6 +47,14 @@ export default async function RootLayout({
   children: React.ReactNode;
 }) {
   const locale = await getLocale();
+  const websiteData = {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    name: "북골라스",
+    alternateName: "Bookgolas",
+    url: landingLanguageUrls.ko,
+    inLanguage: ["ko-KR", "en-US"],
+  };
 
   return (
     <html
@@ -54,6 +64,13 @@ export default async function RootLayout({
       className={`${spaceGrotesk.variable} ${plusJakarta.variable}`}
     >
       <head>
+        <script
+          id="bookgolas-website-jsonld"
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify(websiteData).replace(/</g, "\\u003c"),
+          }}
+        />
         {process.env.NODE_ENV === "development" && (
           <Script
             src="https://unpkg.com/react-scan/dist/auto.global.js"
