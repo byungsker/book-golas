@@ -77,7 +77,7 @@ jobs:
       - name: Set up Supabase CLI
         uses: supabase/setup-cli@v1
         with:
-          version: latest
+          version: 2.109.0
 
       - name: Deno 설치
         if: ${{ inputs.function_name == 'aladin-books' }}
