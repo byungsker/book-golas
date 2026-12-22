@@ -1,0 +1,3374 @@
+openapi: 3.1.0
+info:
+  title: Bookgolas API Reference
+  version: 1.0.0
+  description: Bookgolas 소비자 웹 API, Supabase Edge Functions, Agent API의 route
+    목록입니다. 사용자 요청과 운영 자동화, 외부 webhook endpoint를 태그로 구분합니다. 요청과 응답의 상세 필드 계약은 각
+    route의 validator를 기준으로 관리합니다.
+servers:
+  - url: /
+    description: 현재 문서가 게시된 Bookgolas 웹 앱
+tags:
+  - name: 소비자 웹 API
+    description: Bookgolas Web 앱의 사용자 인증 기반 API route
+  - name: Supabase Edge Functions
+    description: Supabase Functions API. 사용자 인증이 필요한 기능을 포함합니다.
+  - name: Agent API
+    description: 로컬 agent-api 서버가 제공하는 인증 기반 읽기 전용 API
+  - name: 운영·웹훅
+    description: 운영 전용 호출 또는 외부 webhook 수신 API
+  - name: 인증
+    description: OAuth provider 인증 흐름의 callback route
+paths:
+  /aladin-books:
+    post:
+      operationId: edge_aladin_books
+      summary: 알라딘 도서 검색
+      description: 검색어 또는 ISBN으로 알라딘 도서 정보를 조회합니다. Supabase user JWT를 Authorization
+        bearer token으로 전달합니다.
+      tags:
+        - Supabase Edge Functions
+      responses:
+        "200":
+          description: 요청이 정상 처리되었습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JsonObject"
+        "400":
+          description: 요청 형식 또는 값이 올바르지 않습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: 인증이 필요하거나 인증 정보가 올바르지 않습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: 요청 권한이 없습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: 요청을 처리하지 못했습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/JsonObject"
+      security:
+        - supabaseUserBearer: []
+      servers:
+        - url: https://reoiqefoymdsqzpbouxi.supabase.co/functions/v1
+          description: 개발 Supabase 프로젝트의 Edge Functions
+  /api/app/books:
+    get:
+      operationId: appBookList
+      summary: 내 책 목록 조회
+      description: 로그인 사용자의 서재 목록을 조회합니다.
+      tags:
+        - 소비자 웹 API
+      responses:
+        "200":
+          description: 요청이 정상 처리되었습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JsonObject"
+        "400":
+          description: 요청 형식 또는 값이 올바르지 않습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: 인증이 필요하거나 인증 정보가 올바르지 않습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: 요청 권한이 없습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: 요청을 처리하지 못했습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+      parameters:
+        - name: cursor
+          in: query
+          required: false
+          description: 페이지 커서
+          schema:
+            type: string
+        - name: limit
+          in: query
+          required: false
+          description: 페이지 크기
+          schema:
+            type: integer
+        - name: sort
+          in: query
+          required: false
+          description: 정렬 기준
+          schema:
+            type: string
+        - name: direction
+          in: query
+          required: false
+          description: 정렬 방향
+          schema:
+            type: string
+            enum:
+              - asc
+              - desc
+        - name: status
+          in: query
+          required: false
+          description: 독서 상태
+          schema:
+            type: string
+      security:
+        - webSessionCookie: []
+    post:
+      operationId: appBookCreate
+      summary: 책 등록
+      description: 인증된 사용자의 서재에 책을 추가합니다.
+      tags:
+        - 소비자 웹 API
+      responses:
+        "200":
+          description: 요청이 정상 처리되었습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JsonObject"
+        "400":
+          description: 요청 형식 또는 값이 올바르지 않습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: 인증이 필요하거나 인증 정보가 올바르지 않습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: 요청 권한이 없습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: 요청을 처리하지 못했습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/JsonObject"
+      security:
+        - webSessionCookie: []
+  /api/app/books/search:
+    post:
+      operationId: appBookSearch
+      summary: 도서 검색
+      description: 앱과 웹에서 사용하는 책 검색 route입니다. 검색 조건은 JSON 요청 본문으로 전달합니다.
+      tags:
+        - 소비자 웹 API
+      responses:
+        "200":
+          description: 요청이 정상 처리되었습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JsonObject"
+        "400":
+          description: 요청 형식 또는 값이 올바르지 않습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: 인증이 필요하거나 인증 정보가 올바르지 않습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: 요청 권한이 없습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: 요청을 처리하지 못했습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/JsonObject"
+      security:
+        - webSessionCookie: []
+  /api/app/books/{bookId}:
+    get:
+      operationId: appBookGet
+      summary: 책 상세 조회
+      description: 책 ID에 해당하는 사용자의 책 정보를 조회합니다.
+      tags:
+        - 소비자 웹 API
+      responses:
+        "200":
+          description: 요청이 정상 처리되었습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JsonObject"
+        "400":
+          description: 요청 형식 또는 값이 올바르지 않습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: 인증이 필요하거나 인증 정보가 올바르지 않습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: 요청 권한이 없습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: 요청을 처리하지 못했습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+      parameters:
+        - name: bookId
+          in: path
+          required: true
+          description: 책 ID
+          schema:
+            type: string
+      security:
+        - webSessionCookie: []
+    patch:
+      operationId: appBookPatch
+      summary: 책 정보 수정
+      description: 책 정보와 독서 상태를 수정합니다.
+      tags:
+        - 소비자 웹 API
+      responses:
+        "200":
+          description: 요청이 정상 처리되었습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JsonObject"
+        "400":
+          description: 요청 형식 또는 값이 올바르지 않습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: 인증이 필요하거나 인증 정보가 올바르지 않습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: 요청 권한이 없습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: 요청을 처리하지 못했습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+      parameters:
+        - name: bookId
+          in: path
+          required: true
+          description: 책 ID
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/JsonObject"
+      security:
+        - webSessionCookie: []
+    delete:
+      operationId: appBookDelete
+      summary: 책 삭제
+      description: 사용자의 책과 관련 데이터를 삭제합니다.
+      tags:
+        - 소비자 웹 API
+      responses:
+        "200":
+          description: 요청이 정상 처리되었습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JsonObject"
+        "400":
+          description: 요청 형식 또는 값이 올바르지 않습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: 인증이 필요하거나 인증 정보가 올바르지 않습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: 요청 권한이 없습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: 요청을 처리하지 못했습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+      parameters:
+        - name: bookId
+          in: path
+          required: true
+          description: 책 ID
+          schema:
+            type: string
+      security:
+        - webSessionCookie: []
+  /api/consumer/account:
+    get:
+      operationId: consumerAccountGet
+      summary: 계정 정보 조회
+      description: 로그인 사용자의 계정 설정을 조회합니다.
+      tags:
+        - 소비자 웹 API
+      responses:
+        "200":
+          description: 요청이 정상 처리되었습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JsonObject"
+        "400":
+          description: 요청 형식 또는 값이 올바르지 않습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: 인증이 필요하거나 인증 정보가 올바르지 않습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: 요청 권한이 없습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: 요청을 처리하지 못했습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+      security:
+        - webSessionCookie: []
+    patch:
+      operationId: consumerAccountPatch
+      summary: 계정 정보 수정
+      description: 계정 프로필 필드를 수정합니다.
+      tags:
+        - 소비자 웹 API
+      responses:
+        "200":
+          description: 요청이 정상 처리되었습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JsonObject"
+        "400":
+          description: 요청 형식 또는 값이 올바르지 않습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: 인증이 필요하거나 인증 정보가 올바르지 않습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: 요청 권한이 없습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: 요청을 처리하지 못했습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/JsonObject"
+      security:
+        - webSessionCookie: []
+    put:
+      operationId: consumerAccountPut
+      summary: 계정 정보 저장
+      description: 계정 프로필을 저장합니다. 현재 구현은 PATCH와 같은 업데이트 처리기를 사용합니다.
+      tags:
+        - 소비자 웹 API
+      responses:
+        "200":
+          description: 요청이 정상 처리되었습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JsonObject"
+        "400":
+          description: 요청 형식 또는 값이 올바르지 않습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: 인증이 필요하거나 인증 정보가 올바르지 않습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: 요청 권한이 없습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: 요청을 처리하지 못했습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/JsonObject"
+      security:
+        - webSessionCookie: []
+  /api/consumer/account/avatar:
+    post:
+      operationId: consumerAccountAvatar
+      summary: 계정 아바타 업로드
+      description: multipart/form-data로 아바타 파일을 업로드합니다.
+      tags:
+        - 소비자 웹 API
+      responses:
+        "200":
+          description: 요청이 정상 처리되었습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JsonObject"
+        "400":
+          description: 요청 형식 또는 값이 올바르지 않습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: 인증이 필요하거나 인증 정보가 올바르지 않습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: 요청 권한이 없습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: 요청을 처리하지 못했습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - avatar
+              properties:
+                avatar:
+                  type: string
+                  format: binary
+      security:
+        - webSessionCookie: []
+  /api/consumer/account/deletion:
+    post:
+      operationId: consumerAccountDeletion
+      summary: 계정 삭제 요청
+      description: 계정 삭제 확인을 요청합니다.
+      tags:
+        - 소비자 웹 API
+      responses:
+        "200":
+          description: 요청이 정상 처리되었습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JsonObject"
+        "400":
+          description: 요청 형식 또는 값이 올바르지 않습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: 인증이 필요하거나 인증 정보가 올바르지 않습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: 요청 권한이 없습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: 요청을 처리하지 못했습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/JsonObject"
+      security:
+        - webSessionCookie: []
+  /api/consumer/ai-artifacts:
+    get:
+      operationId: consumerAiArtifactsGet
+      summary: AI 생성 결과 조회
+      description: 책 관련 AI 생성 결과를 종류와 요청 키로 조회합니다.
+      tags:
+        - 소비자 웹 API
+      responses:
+        "200":
+          description: 요청이 정상 처리되었습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JsonObject"
+        "400":
+          description: 요청 형식 또는 값이 올바르지 않습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: 인증이 필요하거나 인증 정보가 올바르지 않습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: 요청 권한이 없습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: 요청을 처리하지 못했습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+      parameters:
+        - name: kind
+          in: query
+          required: true
+          description: 생성 결과 종류
+          schema:
+            type: string
+        - name: locale
+          in: query
+          required: false
+          description: 응답 언어
+          schema:
+            type: string
+            enum:
+              - ko
+              - en
+        - name: bookId
+          in: query
+          required: false
+          description: 책 ID
+          schema:
+            type: string
+      security:
+        - webSessionCookie: []
+    post:
+      operationId: consumerAiArtifactsPost
+      summary: AI 생성 결과 요청
+      description: 지원하는 종류의 AI 결과 생성을 요청합니다.
+      tags:
+        - 소비자 웹 API
+      responses:
+        "200":
+          description: 요청이 정상 처리되었습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JsonObject"
+        "400":
+          description: 요청 형식 또는 값이 올바르지 않습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: 인증이 필요하거나 인증 정보가 올바르지 않습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: 요청 권한이 없습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: 요청을 처리하지 못했습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/JsonObject"
+      security:
+        - webSessionCookie: []
+  /api/consumer/ai-consent:
+    get:
+      operationId: consumerAiConsentGet
+      summary: AI 제공자 동의 조회
+      description: AI 제공자별 현재 동의 상태를 조회합니다.
+      tags:
+        - 소비자 웹 API
+      responses:
+        "200":
+          description: 요청이 정상 처리되었습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JsonObject"
+        "400":
+          description: 요청 형식 또는 값이 올바르지 않습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: 인증이 필요하거나 인증 정보가 올바르지 않습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: 요청 권한이 없습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: 요청을 처리하지 못했습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+      security:
+        - webSessionCookie: []
+    post:
+      operationId: consumerAiConsentPost
+      summary: AI 제공자 동의 변경
+      description: AI 제공자 동의 상태를 변경합니다.
+      tags:
+        - 소비자 웹 API
+      responses:
+        "200":
+          description: 요청이 정상 처리되었습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JsonObject"
+        "400":
+          description: 요청 형식 또는 값이 올바르지 않습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: 인증이 필요하거나 인증 정보가 올바르지 않습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: 요청 권한이 없습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: 요청을 처리하지 못했습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/JsonObject"
+      security:
+        - webSessionCookie: []
+  /api/consumer/book-detail:
+    post:
+      operationId: consumerBookDetail
+      summary: 외부 책 상세 조회
+      description: 책의 외부 서지 정보를 조회하거나 보완합니다.
+      tags:
+        - 소비자 웹 API
+      responses:
+        "200":
+          description: 요청이 정상 처리되었습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JsonObject"
+        "400":
+          description: 요청 형식 또는 값이 올바르지 않습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: 인증이 필요하거나 인증 정보가 올바르지 않습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: 요청 권한이 없습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: 요청을 처리하지 못했습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/JsonObject"
+      security:
+        - webSessionCookie: []
+  /api/consumer/book-discovery:
+    post:
+      operationId: consumerBookDiscovery
+      summary: 외부 책 검색
+      description: 외부 서지 제공자를 이용해 책을 검색합니다.
+      tags:
+        - 소비자 웹 API
+      responses:
+        "200":
+          description: 요청이 정상 처리되었습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JsonObject"
+        "400":
+          description: 요청 형식 또는 값이 올바르지 않습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: 인증이 필요하거나 인증 정보가 올바르지 않습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: 요청 권한이 없습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: 요청을 처리하지 못했습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/JsonObject"
+      security:
+        - webSessionCookie: []
+  /api/consumer/book-lifecycle:
+    post:
+      operationId: consumerBookLifecycle
+      summary: 책 등록 및 상태 전환
+      description: 책 생성과 독서 상태 변경 같은 생애주기 작업을 처리합니다.
+      tags:
+        - 소비자 웹 API
+      responses:
+        "200":
+          description: 요청이 정상 처리되었습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JsonObject"
+        "400":
+          description: 요청 형식 또는 값이 올바르지 않습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: 인증이 필요하거나 인증 정보가 올바르지 않습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: 요청 권한이 없습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: 요청을 처리하지 못했습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/JsonObject"
+      security:
+        - webSessionCookie: []
+  /api/consumer/calendar:
+    get:
+      operationId: consumerCalendar
+      summary: 독서 캘린더 조회
+      description: 연도와 월, 상태 필터에 해당하는 캘린더 데이터를 조회합니다.
+      tags:
+        - 소비자 웹 API
+      responses:
+        "200":
+          description: 요청이 정상 처리되었습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JsonObject"
+        "400":
+          description: 요청 형식 또는 값이 올바르지 않습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: 인증이 필요하거나 인증 정보가 올바르지 않습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: 요청 권한이 없습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: 요청을 처리하지 못했습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+      parameters:
+        - name: year
+          in: query
+          required: true
+          description: 조회 연도
+          schema:
+            type: integer
+        - name: month
+          in: query
+          required: true
+          description: 조회 월
+          schema:
+            type: integer
+        - name: filter
+          in: query
+          required: false
+          description: 책 상태 필터
+          schema:
+            type: string
+            enum:
+              - all
+              - reading
+              - completed
+      security:
+        - webSessionCookie: []
+  /api/consumer/charts-goals:
+    get:
+      operationId: consumerChartsGoalsGet
+      summary: 독서 차트 및 목표 조회
+      description: 독서 통계와 목표 데이터를 조회합니다.
+      tags:
+        - 소비자 웹 API
+      responses:
+        "200":
+          description: 요청이 정상 처리되었습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JsonObject"
+        "400":
+          description: 요청 형식 또는 값이 올바르지 않습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: 인증이 필요하거나 인증 정보가 올바르지 않습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: 요청 권한이 없습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: 요청을 처리하지 못했습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+      parameters:
+        - name: view
+          in: query
+          required: false
+          description: 조회 구간
+          schema:
+            type: string
+            enum:
+              - annual
+              - monthly
+              - weekly
+              - custom
+        - name: year
+          in: query
+          required: false
+          description: 조회 연도
+          schema:
+            type: integer
+        - name: month
+          in: query
+          required: false
+          description: 조회 월
+          schema:
+            type: integer
+        - name: weekStart
+          in: query
+          required: false
+          description: 주간 조회 시작 날짜
+          schema:
+            type: string
+        - name: customStart
+          in: query
+          required: false
+          description: 사용자 지정 시작 날짜
+          schema:
+            type: string
+        - name: customEnd
+          in: query
+          required: false
+          description: 사용자 지정 종료 날짜
+          schema:
+            type: string
+        - name: status
+          in: query
+          required: false
+          description: 책 상태 필터
+          schema:
+            type: string
+      security:
+        - webSessionCookie: []
+    post:
+      operationId: consumerChartsGoalsPost
+      summary: 독서 목표 변경
+      description: 연간 독서 목표를 추가하거나 수정합니다.
+      tags:
+        - 소비자 웹 API
+      responses:
+        "200":
+          description: 요청이 정상 처리되었습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JsonObject"
+        "400":
+          description: 요청 형식 또는 값이 올바르지 않습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: 인증이 필요하거나 인증 정보가 올바르지 않습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: 요청 권한이 없습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: 요청을 처리하지 못했습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/JsonObject"
+      security:
+        - webSessionCookie: []
+  /api/consumer/consent:
+    get:
+      operationId: consumerConsentGet
+      summary: 서비스 동의 상태 조회
+      description: 사용자의 동의 상태를 조회합니다.
+      tags:
+        - 소비자 웹 API
+      responses:
+        "200":
+          description: 요청이 정상 처리되었습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JsonObject"
+        "400":
+          description: 요청 형식 또는 값이 올바르지 않습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: 인증이 필요하거나 인증 정보가 올바르지 않습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: 요청 권한이 없습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: 요청을 처리하지 못했습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+      security:
+        - webSessionCookie: []
+    post:
+      operationId: consumerConsentPost
+      summary: 서비스 동의 상태 저장
+      description: 사용자의 동의 상태를 저장합니다.
+      tags:
+        - 소비자 웹 API
+      responses:
+        "200":
+          description: 요청이 정상 처리되었습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JsonObject"
+        "400":
+          description: 요청 형식 또는 값이 올바르지 않습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: 인증이 필요하거나 인증 정보가 올바르지 않습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: 요청 권한이 없습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: 요청을 처리하지 못했습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/JsonObject"
+      security:
+        - webSessionCookie: []
+  /api/consumer/export:
+    post:
+      operationId: consumerExport
+      summary: 독서 데이터 내보내기
+      description: 로그인 사용자의 독서 데이터를 내보냅니다.
+      tags:
+        - 소비자 웹 API
+      responses:
+        "200":
+          description: 요청이 정상 처리되었습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JsonObject"
+        "400":
+          description: 요청 형식 또는 값이 올바르지 않습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: 인증이 필요하거나 인증 정보가 올바르지 않습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: 요청 권한이 없습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: 요청을 처리하지 못했습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/JsonObject"
+      security:
+        - webSessionCookie: []
+  /api/consumer/home:
+    get:
+      operationId: consumerHome
+      summary: 홈 화면 데이터 조회
+      description: 로그인 사용자의 홈 화면에 필요한 책 데이터를 조회합니다.
+      tags:
+        - 소비자 웹 API
+      responses:
+        "200":
+          description: 요청이 정상 처리되었습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JsonObject"
+        "400":
+          description: 요청 형식 또는 값이 올바르지 않습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: 인증이 필요하거나 인증 정보가 올바르지 않습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: 요청 권한이 없습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: 요청을 처리하지 못했습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+      security:
+        - webSessionCookie: []
+  /api/consumer/images-ocr:
+    get:
+      operationId: consumerImagesOcrGet
+      summary: 이미지 OCR 상태 조회
+      description: 책 ID에 연결된 이미지 OCR 상태를 조회합니다.
+      tags:
+        - 소비자 웹 API
+      responses:
+        "200":
+          description: 요청이 정상 처리되었습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JsonObject"
+        "400":
+          description: 요청 형식 또는 값이 올바르지 않습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: 인증이 필요하거나 인증 정보가 올바르지 않습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: 요청 권한이 없습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: 요청을 처리하지 못했습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+      parameters:
+        - name: bookId
+          in: query
+          required: true
+          description: 책 ID
+          schema:
+            type: string
+      security:
+        - webSessionCookie: []
+    post:
+      operationId: consumerImagesOcrPost
+      summary: 책 이미지 업로드 또는 OCR 처리
+      description: 이미지 업로드는 multipart/form-data로, 지원하는 변경 요청은 JSON으로 전달합니다.
+      tags:
+        - 소비자 웹 API
+      responses:
+        "200":
+          description: 요청이 정상 처리되었습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JsonObject"
+        "400":
+          description: 요청 형식 또는 값이 올바르지 않습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: 인증이 필요하거나 인증 정보가 올바르지 않습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: 요청 권한이 없습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: 요청을 처리하지 못했습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/JsonObject"
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - file
+                - bookId
+              properties:
+                file:
+                  type: string
+                  format: binary
+                bookId:
+                  type: string
+                locale:
+                  type: string
+                pageNumber:
+                  type: integer
+                caption:
+                  type: string
+                ocrConsent:
+                  type: boolean
+                manualText:
+                  type: string
+                idempotencyKey:
+                  type: string
+      security:
+        - webSessionCookie: []
+  /api/consumer/library:
+    get:
+      operationId: consumerLibrary
+      summary: 내 서재 조회
+      description: 서재 책과 기록을 필터와 커서 기반 페이지네이션으로 조회합니다.
+      tags:
+        - 소비자 웹 API
+      responses:
+        "200":
+          description: 요청이 정상 처리되었습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JsonObject"
+        "400":
+          description: 요청 형식 또는 값이 올바르지 않습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: 인증이 필요하거나 인증 정보가 올바르지 않습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: 요청 권한이 없습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: 요청을 처리하지 못했습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+      parameters:
+        - name: locale
+          in: query
+          required: false
+          description: 응답 언어
+          schema:
+            type: string
+            enum:
+              - ko
+              - en
+        - name: limit
+          in: query
+          required: false
+          description: 페이지 크기
+          schema:
+            type: integer
+        - name: cursor
+          in: query
+          required: false
+          description: 페이지 커서
+          schema:
+            type: string
+        - name: query
+          in: query
+          required: false
+          description: 서재 검색어
+          schema:
+            type: string
+        - name: recordType
+          in: query
+          required: false
+          description: 기록 종류
+          schema:
+            type: string
+        - name: tab
+          in: query
+          required: false
+          description: 서재 탭
+          schema:
+            type: string
+        - name: mode
+          in: query
+          required: false
+          description: 서재 조회 모드
+          schema:
+            type: string
+      security:
+        - webSessionCookie: []
+  /api/consumer/notes-highlights:
+    get:
+      operationId: consumerNotesHighlightsGet
+      summary: 메모 및 하이라이트 조회
+      description: 선택한 책의 메모와 하이라이트를 조회합니다.
+      tags:
+        - 소비자 웹 API
+      responses:
+        "200":
+          description: 요청이 정상 처리되었습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JsonObject"
+        "400":
+          description: 요청 형식 또는 값이 올바르지 않습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: 인증이 필요하거나 인증 정보가 올바르지 않습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: 요청 권한이 없습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: 요청을 처리하지 못했습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+      parameters:
+        - name: bookId
+          in: query
+          required: true
+          description: 책 ID
+          schema:
+            type: string
+      security:
+        - webSessionCookie: []
+    post:
+      operationId: consumerNotesHighlightsPost
+      summary: 메모 및 하이라이트 저장
+      description: 메모, 하이라이트를 저장하거나 삭제합니다.
+      tags:
+        - 소비자 웹 API
+      responses:
+        "200":
+          description: 요청이 정상 처리되었습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JsonObject"
+        "400":
+          description: 요청 형식 또는 값이 올바르지 않습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: 인증이 필요하거나 인증 정보가 올바르지 않습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: 요청 권한이 없습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: 요청을 처리하지 못했습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/JsonObject"
+      security:
+        - webSessionCookie: []
+  /api/consumer/notifications:
+    get:
+      operationId: consumerNotificationsGet
+      summary: 알림 설정 조회
+      description: 웹 푸시 알림 설정을 조회합니다.
+      tags:
+        - 소비자 웹 API
+      responses:
+        "200":
+          description: 요청이 정상 처리되었습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JsonObject"
+        "400":
+          description: 요청 형식 또는 값이 올바르지 않습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: 인증이 필요하거나 인증 정보가 올바르지 않습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: 요청 권한이 없습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: 요청을 처리하지 못했습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+      security:
+        - webSessionCookie: []
+    patch:
+      operationId: consumerNotificationsPatch
+      summary: 알림 설정 수정
+      description: 웹 푸시 알림 설정을 수정합니다.
+      tags:
+        - 소비자 웹 API
+      responses:
+        "200":
+          description: 요청이 정상 처리되었습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JsonObject"
+        "400":
+          description: 요청 형식 또는 값이 올바르지 않습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: 인증이 필요하거나 인증 정보가 올바르지 않습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: 요청 권한이 없습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: 요청을 처리하지 못했습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/JsonObject"
+      security:
+        - webSessionCookie: []
+  /api/consumer/progress:
+    post:
+      operationId: consumerProgress
+      summary: 독서 진행률 갱신
+      description: 독서 진행률과 관련 기록을 갱신합니다.
+      tags:
+        - 소비자 웹 API
+      responses:
+        "200":
+          description: 요청이 정상 처리되었습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JsonObject"
+        "400":
+          description: 요청 형식 또는 값이 올바르지 않습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: 인증이 필요하거나 인증 정보가 올바르지 않습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: 요청 권한이 없습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: 요청을 처리하지 못했습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/JsonObject"
+      security:
+        - webSessionCookie: []
+  /api/consumer/push:
+    get:
+      operationId: consumerPushGet
+      summary: 웹 푸시 등록 상태 조회
+      description: 현재 사용자의 웹 푸시 구독 상태를 조회합니다.
+      tags:
+        - 소비자 웹 API
+      responses:
+        "200":
+          description: 요청이 정상 처리되었습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JsonObject"
+        "400":
+          description: 요청 형식 또는 값이 올바르지 않습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: 인증이 필요하거나 인증 정보가 올바르지 않습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: 요청 권한이 없습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: 요청을 처리하지 못했습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+      security:
+        - webSessionCookie: []
+    post:
+      operationId: consumerPushPost
+      summary: 웹 푸시 구독 등록
+      description: 브라우저 웹 푸시 구독 정보를 등록합니다.
+      tags:
+        - 소비자 웹 API
+      responses:
+        "200":
+          description: 요청이 정상 처리되었습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JsonObject"
+        "400":
+          description: 요청 형식 또는 값이 올바르지 않습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: 인증이 필요하거나 인증 정보가 올바르지 않습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: 요청 권한이 없습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: 요청을 처리하지 못했습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/JsonObject"
+      security:
+        - webSessionCookie: []
+    delete:
+      operationId: consumerPushDelete
+      summary: 웹 푸시 구독 해제
+      description: 현재 사용자의 웹 푸시 구독을 해제합니다.
+      tags:
+        - 소비자 웹 API
+      responses:
+        "200":
+          description: 요청이 정상 처리되었습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JsonObject"
+        "400":
+          description: 요청 형식 또는 값이 올바르지 않습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: 인증이 필요하거나 인증 정보가 올바르지 않습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: 요청 권한이 없습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: 요청을 처리하지 못했습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+      security:
+        - webSessionCookie: []
+  /api/consumer/recall:
+    get:
+      operationId: consumerRecallGet
+      summary: 회상 검색 기록 조회
+      description: 사용자의 회상 검색 기록을 페이지 단위로 조회합니다.
+      tags:
+        - 소비자 웹 API
+      responses:
+        "200":
+          description: 요청이 정상 처리되었습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JsonObject"
+        "400":
+          description: 요청 형식 또는 값이 올바르지 않습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: 인증이 필요하거나 인증 정보가 올바르지 않습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: 요청 권한이 없습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: 요청을 처리하지 못했습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+      parameters:
+        - name: locale
+          in: query
+          required: false
+          description: 응답 언어
+          schema:
+            type: string
+            enum:
+              - ko
+              - en
+        - name: bookId
+          in: query
+          required: false
+          description: 책 ID
+          schema:
+            type: string
+        - name: limit
+          in: query
+          required: false
+          description: 페이지 크기
+          schema:
+            type: integer
+        - name: cursor
+          in: query
+          required: false
+          description: 페이지 커서
+          schema:
+            type: string
+        - name: mode
+          in: query
+          required: false
+          description: 조회 모드
+          schema:
+            type: string
+            enum:
+              - history
+      security:
+        - webSessionCookie: []
+    post:
+      operationId: consumerRecallPost
+      summary: 회상 검색 또는 기록 삭제
+      description: 사용자 독서 기록을 바탕으로 회상 검색을 실행하거나 기록을 삭제합니다.
+      tags:
+        - 소비자 웹 API
+      responses:
+        "200":
+          description: 요청이 정상 처리되었습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JsonObject"
+        "400":
+          description: 요청 형식 또는 값이 올바르지 않습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: 인증이 필요하거나 인증 정보가 올바르지 않습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: 요청 권한이 없습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: 요청을 처리하지 못했습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/JsonObject"
+      security:
+        - webSessionCookie: []
+  /api/consumer/recall/source:
+    get:
+      operationId: consumerRecallSource
+      summary: 회상 검색 원본 조회
+      description: 회상 검색 결과에 연결된 원본 이미지를 조회합니다.
+      tags:
+        - 소비자 웹 API
+      responses:
+        "200":
+          description: 요청이 정상 처리되었습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JsonObject"
+        "400":
+          description: 요청 형식 또는 값이 올바르지 않습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: 인증이 필요하거나 인증 정보가 올바르지 않습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: 요청 권한이 없습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: 요청을 처리하지 못했습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+      parameters:
+        - name: locale
+          in: query
+          required: false
+          description: 응답 언어
+          schema:
+            type: string
+            enum:
+              - ko
+              - en
+        - name: bookId
+          in: query
+          required: true
+          description: 책 ID
+          schema:
+            type: string
+        - name: sourceId
+          in: query
+          required: true
+          description: 원본 ID
+          schema:
+            type: string
+      security:
+        - webSessionCookie: []
+  /api/consumer/review-share:
+    get:
+      operationId: consumerReviewShareGet
+      summary: 리뷰 공유 데이터 조회
+      description: 선택한 책의 리뷰 공유 데이터를 조회합니다.
+      tags:
+        - 소비자 웹 API
+      responses:
+        "200":
+          description: 요청이 정상 처리되었습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JsonObject"
+        "400":
+          description: 요청 형식 또는 값이 올바르지 않습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: 인증이 필요하거나 인증 정보가 올바르지 않습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: 요청 권한이 없습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: 요청을 처리하지 못했습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+      parameters:
+        - name: bookId
+          in: query
+          required: true
+          description: 책 ID
+          schema:
+            type: string
+        - name: locale
+          in: query
+          required: false
+          description: 응답 언어
+          schema:
+            type: string
+            enum:
+              - ko
+              - en
+      security:
+        - webSessionCookie: []
+    post:
+      operationId: consumerReviewSharePost
+      summary: 리뷰 공유 설정 변경
+      description: 리뷰 공유 상태를 생성하거나 변경합니다.
+      tags:
+        - 소비자 웹 API
+      responses:
+        "200":
+          description: 요청이 정상 처리되었습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JsonObject"
+        "400":
+          description: 요청 형식 또는 값이 올바르지 않습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: 인증이 필요하거나 인증 정보가 올바르지 않습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: 요청 권한이 없습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: 요청을 처리하지 못했습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/JsonObject"
+      security:
+        - webSessionCookie: []
+  /api/consumer/timer:
+    post:
+      operationId: consumerTimer
+      summary: 독서 타이머 기록
+      description: 완료한 독서 세션을 기록합니다.
+      tags:
+        - 소비자 웹 API
+      responses:
+        "200":
+          description: 요청이 정상 처리되었습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JsonObject"
+        "400":
+          description: 요청 형식 또는 값이 올바르지 않습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: 인증이 필요하거나 인증 정보가 올바르지 않습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: 요청 권한이 없습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: 요청을 처리하지 못했습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/JsonObject"
+      security:
+        - webSessionCookie: []
+  /control-plane-metrics:
+    get:
+      operationId: edge_control_plane_metrics
+      summary: 운영 지표 조회
+      description: 운영용 집계 지표를 반환합니다. 일반 사용자 앱 호출 대상이 아닙니다.
+      tags:
+        - 운영·웹훅
+      responses:
+        "200":
+          description: 요청이 정상 처리되었습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JsonObject"
+        "400":
+          description: 요청 형식 또는 값이 올바르지 않습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: 인증이 필요하거나 인증 정보가 올바르지 않습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: 요청 권한이 없습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: 요청을 처리하지 못했습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+      security:
+        - internalBearer: []
+      servers:
+        - url: https://reoiqefoymdsqzpbouxi.supabase.co/functions/v1
+          description: 개발 Supabase 프로젝트의 Edge Functions
+  /delete-user:
+    post:
+      operationId: edge_delete_user
+      summary: 계정 및 사용자 데이터 삭제
+      description: 인증된 사용자 계정과 저장된 사용자 데이터를 삭제합니다. Supabase user JWT를 Authorization
+        bearer token으로 전달합니다.
+      tags:
+        - Supabase Edge Functions
+      responses:
+        "200":
+          description: 요청이 정상 처리되었습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JsonObject"
+        "400":
+          description: 요청 형식 또는 값이 올바르지 않습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: 인증이 필요하거나 인증 정보가 올바르지 않습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: 요청 권한이 없습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: 요청을 처리하지 못했습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/JsonObject"
+      security:
+        - supabaseUserBearer: []
+      servers:
+        - url: https://reoiqefoymdsqzpbouxi.supabase.co/functions/v1
+          description: 개발 Supabase 프로젝트의 Edge Functions
+  /export-reading-data:
+    post:
+      operationId: edge_export_reading_data
+      summary: 독서 데이터 내보내기
+      description: 사용자 독서 데이터를 내보냅니다. Supabase user JWT를 Authorization bearer token으로 전달합니다.
+      tags:
+        - Supabase Edge Functions
+      responses:
+        "200":
+          description: 요청이 정상 처리되었습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JsonObject"
+        "400":
+          description: 요청 형식 또는 값이 올바르지 않습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: 인증이 필요하거나 인증 정보가 올바르지 않습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: 요청 권한이 없습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: 요청을 처리하지 못했습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/JsonObject"
+      security:
+        - supabaseUserBearer: []
+      servers:
+        - url: https://reoiqefoymdsqzpbouxi.supabase.co/functions/v1
+          description: 개발 Supabase 프로젝트의 Edge Functions
+  /extract-keywords:
+    post:
+      operationId: edge_extract_keywords
+      summary: 독서 기록 키워드 추출
+      description: 독서 기록에서 핵심 키워드를 생성합니다. Supabase user JWT를 Authorization bearer
+        token으로 전달합니다.
+      tags:
+        - Supabase Edge Functions
+      responses:
+        "200":
+          description: 요청이 정상 처리되었습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JsonObject"
+        "400":
+          description: 요청 형식 또는 값이 올바르지 않습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: 인증이 필요하거나 인증 정보가 올바르지 않습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: 요청 권한이 없습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: 요청을 처리하지 못했습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/JsonObject"
+      security:
+        - supabaseUserBearer: []
+      servers:
+        - url: https://reoiqefoymdsqzpbouxi.supabase.co/functions/v1
+          description: 개발 Supabase 프로젝트의 Edge Functions
+  /generate-book-review:
+    post:
+      operationId: edge_generate_book_review
+      summary: AI 독후감 초안 생성
+      description: 책과 사용자 독서 기록을 바탕으로 독후감 초안을 생성합니다. Supabase user JWT를 Authorization
+        bearer token으로 전달합니다.
+      tags:
+        - Supabase Edge Functions
+      responses:
+        "200":
+          description: 요청이 정상 처리되었습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JsonObject"
+        "400":
+          description: 요청 형식 또는 값이 올바르지 않습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: 인증이 필요하거나 인증 정보가 올바르지 않습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: 요청 권한이 없습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: 요청을 처리하지 못했습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/JsonObject"
+      security:
+        - supabaseUserBearer: []
+      servers:
+        - url: https://reoiqefoymdsqzpbouxi.supabase.co/functions/v1
+          description: 개발 Supabase 프로젝트의 Edge Functions
+  /generate-embedding:
+    post:
+      operationId: edge_generate_embedding
+      summary: 독서 기록 embedding 생성
+      description: 독서 기록 embedding을 생성하고 저장합니다. Supabase user JWT를 Authorization
+        bearer token으로 전달합니다.
+      tags:
+        - Supabase Edge Functions
+      responses:
+        "200":
+          description: 요청이 정상 처리되었습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JsonObject"
+        "400":
+          description: 요청 형식 또는 값이 올바르지 않습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: 인증이 필요하거나 인증 정보가 올바르지 않습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: 요청 권한이 없습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: 요청을 처리하지 못했습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/JsonObject"
+      security:
+        - supabaseUserBearer: []
+      servers:
+        - url: https://reoiqefoymdsqzpbouxi.supabase.co/functions/v1
+          description: 개발 Supabase 프로젝트의 Edge Functions
+  /log-push-click:
+    post:
+      operationId: edge_log_push_click
+      summary: push 클릭 기록
+      description: 인증 사용자 push 클릭을 기록합니다.
+      tags:
+        - 운영·웹훅
+      responses:
+        "200":
+          description: 요청이 정상 처리되었습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JsonObject"
+        "400":
+          description: 요청 형식 또는 값이 올바르지 않습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: 인증이 필요하거나 인증 정보가 올바르지 않습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: 요청 권한이 없습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: 요청을 처리하지 못했습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/JsonObject"
+      security:
+        - supabaseUserBearer: []
+      servers:
+        - url: https://reoiqefoymdsqzpbouxi.supabase.co/functions/v1
+          description: 개발 Supabase 프로젝트의 Edge Functions
+  /reading-insights:
+    post:
+      operationId: edge_reading_insights
+      summary: 독서 인사이트 생성
+      description: 사용자 독서 패턴을 분석해 인사이트를 생성합니다. Supabase user JWT를 Authorization bearer
+        token으로 전달합니다.
+      tags:
+        - Supabase Edge Functions
+      responses:
+        "200":
+          description: 요청이 정상 처리되었습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JsonObject"
+        "400":
+          description: 요청 형식 또는 값이 올바르지 않습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: 인증이 필요하거나 인증 정보가 올바르지 않습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: 요청 권한이 없습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: 요청을 처리하지 못했습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/JsonObject"
+      security:
+        - supabaseUserBearer: []
+      servers:
+        - url: https://reoiqefoymdsqzpbouxi.supabase.co/functions/v1
+          description: 개발 Supabase 프로젝트의 Edge Functions
+  /recall-search:
+    post:
+      operationId: edge_recall_search
+      summary: 독서 기록 회상 검색
+      description: 사용자의 독서 기록을 바탕으로 질의에 답합니다. Supabase user JWT를 Authorization bearer
+        token으로 전달합니다.
+      tags:
+        - Supabase Edge Functions
+      responses:
+        "200":
+          description: 요청이 정상 처리되었습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JsonObject"
+        "400":
+          description: 요청 형식 또는 값이 올바르지 않습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: 인증이 필요하거나 인증 정보가 올바르지 않습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: 요청 권한이 없습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: 요청을 처리하지 못했습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/JsonObject"
+      security:
+        - supabaseUserBearer: []
+      servers:
+        - url: https://reoiqefoymdsqzpbouxi.supabase.co/functions/v1
+          description: 개발 Supabase 프로젝트의 Edge Functions
+  /recommend-next-books:
+    post:
+      operationId: edge_recommend_next_books
+      summary: 다음 책 추천
+      description: 완독 기록과 독서 취향을 바탕으로 다음 책을 추천합니다. Supabase user JWT를 Authorization
+        bearer token으로 전달합니다.
+      tags:
+        - Supabase Edge Functions
+      responses:
+        "200":
+          description: 요청이 정상 처리되었습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JsonObject"
+        "400":
+          description: 요청 형식 또는 값이 올바르지 않습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: 인증이 필요하거나 인증 정보가 올바르지 않습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: 요청 권한이 없습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: 요청을 처리하지 못했습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/JsonObject"
+      security:
+        - supabaseUserBearer: []
+      servers:
+        - url: https://reoiqefoymdsqzpbouxi.supabase.co/functions/v1
+          description: 개발 Supabase 프로젝트의 Edge Functions
+  /revenuecat-webhook:
+    post:
+      operationId: edge_revenuecat_webhook
+      summary: RevenueCat webhook 수신
+      description: RevenueCat 구독 이벤트를 수신합니다. webhook 전용 bearer secret이 필요합니다.
+      tags:
+        - 운영·웹훅
+      responses:
+        "200":
+          description: 요청이 정상 처리되었습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JsonObject"
+        "400":
+          description: 요청 형식 또는 값이 올바르지 않습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: 인증이 필요하거나 인증 정보가 올바르지 않습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: 요청 권한이 없습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: 요청을 처리하지 못했습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/JsonObject"
+      security:
+        - revenueCatWebhookBearer: []
+      servers:
+        - url: https://reoiqefoymdsqzpbouxi.supabase.co/functions/v1
+          description: 개발 Supabase 프로젝트의 Edge Functions
+  /send-batch-nudge:
+    post:
+      operationId: edge_send_batch_nudge
+      summary: 독서 알림 일괄 발송
+      description: 운영 자동화에서 조건에 맞는 사용자에게 알림을 보냅니다. service_role bearer는 서버 환경에서만 사용해야 합니다.
+      tags:
+        - 운영·웹훅
+      responses:
+        "200":
+          description: 요청이 정상 처리되었습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JsonObject"
+        "400":
+          description: 요청 형식 또는 값이 올바르지 않습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: 인증이 필요하거나 인증 정보가 올바르지 않습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: 요청 권한이 없습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: 요청을 처리하지 못했습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/JsonObject"
+      security:
+        - serviceRoleBearer: []
+      servers:
+        - url: https://reoiqefoymdsqzpbouxi.supabase.co/functions/v1
+          description: 개발 Supabase 프로젝트의 Edge Functions
+  /send-fcm-push:
+    post:
+      operationId: edge_send_fcm_push
+      summary: FCM push 발송
+      description: push를 발송합니다. 사용자 JWT 또는 서버 전용 service_role bearer가 필요합니다.
+      tags:
+        - Supabase Edge Functions
+      responses:
+        "200":
+          description: 요청이 정상 처리되었습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JsonObject"
+        "400":
+          description: 요청 형식 또는 값이 올바르지 않습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: 인증이 필요하거나 인증 정보가 올바르지 않습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: 요청 권한이 없습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: 요청을 처리하지 못했습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/JsonObject"
+      security:
+        - supabaseUserBearer: []
+        - serviceRoleBearer: []
+      servers:
+        - url: https://reoiqefoymdsqzpbouxi.supabase.co/functions/v1
+          description: 개발 Supabase 프로젝트의 Edge Functions
+  /send-test-push:
+    post:
+      operationId: edge_send_test_push
+      summary: 테스트 push 발송
+      description: 운영자가 지정한 사용자에게 테스트 push를 보냅니다. service_role bearer는 서버 환경에서만 사용해야 합니다.
+      tags:
+        - 운영·웹훅
+      responses:
+        "200":
+          description: 요청이 정상 처리되었습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JsonObject"
+        "400":
+          description: 요청 형식 또는 값이 올바르지 않습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: 인증이 필요하거나 인증 정보가 올바르지 않습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: 요청 권한이 없습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: 요청을 처리하지 못했습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/JsonObject"
+      security:
+        - serviceRoleBearer: []
+      servers:
+        - url: https://reoiqefoymdsqzpbouxi.supabase.co/functions/v1
+          description: 개발 Supabase 프로젝트의 Edge Functions
+  /structure-notes:
+    post:
+      operationId: edge_structure_notes
+      summary: 독서 메모 구조화
+      description: 독서 기록을 바탕으로 메모 구조를 생성합니다. Supabase user JWT를 Authorization bearer
+        token으로 전달합니다.
+      tags:
+        - Supabase Edge Functions
+      responses:
+        "200":
+          description: 요청이 정상 처리되었습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JsonObject"
+        "400":
+          description: 요청 형식 또는 값이 올바르지 않습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: 인증이 필요하거나 인증 정보가 올바르지 않습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: 요청 권한이 없습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: 요청을 처리하지 못했습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/JsonObject"
+      security:
+        - supabaseUserBearer: []
+      servers:
+        - url: https://reoiqefoymdsqzpbouxi.supabase.co/functions/v1
+          description: 개발 Supabase 프로젝트의 Edge Functions
+  /v1/books/search:
+    get:
+      operationId: agentBookSearch
+      summary: 책 검색
+      description: 책 제목과 저자 등 책 정보를 검색합니다.
+      tags:
+        - Agent API
+      responses:
+        "200":
+          description: 요청이 정상 처리되었습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JsonObject"
+        "400":
+          description: 요청 형식 또는 값이 올바르지 않습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: 인증이 필요하거나 인증 정보가 올바르지 않습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: 요청 권한이 없습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: 요청을 처리하지 못했습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+      parameters:
+        - name: page
+          in: query
+          required: false
+          description: 페이지 번호
+          schema:
+            type: integer
+        - name: page_size
+          in: query
+          required: false
+          description: 페이지 크기
+          schema:
+            type: integer
+        - name: q
+          in: query
+          required: true
+          description: 검색어
+          schema:
+            type: string
+      security:
+        - agentBearerAuth: []
+      servers:
+        - url: http://127.0.0.1:8787
+          description: 로컬 Agent API 서버
+  /v1/capabilities:
+    get:
+      operationId: agentCapabilities
+      summary: API capability 조회
+      description: 지원 기능과 읽기 전용 정책을 조회합니다.
+      tags:
+        - Agent API
+      responses:
+        "200":
+          description: 요청이 정상 처리되었습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JsonObject"
+        "400":
+          description: 요청 형식 또는 값이 올바르지 않습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: 인증이 필요하거나 인증 정보가 올바르지 않습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: 요청 권한이 없습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: 요청을 처리하지 못했습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+      security: []
+      servers:
+        - url: http://127.0.0.1:8787
+          description: 로컬 Agent API 서버
+  /v1/insights:
+    get:
+      operationId: agentInsights
+      summary: 독서 인사이트 조회
+      description: 독서 인사이트를 페이지 단위로 조회합니다.
+      tags:
+        - Agent API
+      responses:
+        "200":
+          description: 요청이 정상 처리되었습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JsonObject"
+        "400":
+          description: 요청 형식 또는 값이 올바르지 않습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: 인증이 필요하거나 인증 정보가 올바르지 않습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: 요청 권한이 없습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: 요청을 처리하지 못했습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+      parameters:
+        - name: page
+          in: query
+          required: false
+          description: 페이지 번호
+          schema:
+            type: integer
+        - name: page_size
+          in: query
+          required: false
+          description: 페이지 크기
+          schema:
+            type: integer
+      security:
+        - agentBearerAuth: []
+      servers:
+        - url: http://127.0.0.1:8787
+          description: 로컬 Agent API 서버
+  /v1/library:
+    get:
+      operationId: agentLibrary
+      summary: 서재 조회
+      description: 인증 사용자의 서재를 페이지 단위로 조회합니다.
+      tags:
+        - Agent API
+      responses:
+        "200":
+          description: 요청이 정상 처리되었습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JsonObject"
+        "400":
+          description: 요청 형식 또는 값이 올바르지 않습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: 인증이 필요하거나 인증 정보가 올바르지 않습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: 요청 권한이 없습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: 요청을 처리하지 못했습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+      parameters:
+        - name: page
+          in: query
+          required: false
+          description: 페이지 번호
+          schema:
+            type: integer
+        - name: page_size
+          in: query
+          required: false
+          description: 페이지 크기
+          schema:
+            type: integer
+      security:
+        - agentBearerAuth: []
+      servers:
+        - url: http://127.0.0.1:8787
+          description: 로컬 Agent API 서버
+  /v1/reading-progress:
+    get:
+      operationId: agentReadingProgress
+      summary: 독서 진행 기록 조회
+      description: 독서 진행 기록을 페이지 단위로 조회합니다.
+      tags:
+        - Agent API
+      responses:
+        "200":
+          description: 요청이 정상 처리되었습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JsonObject"
+        "400":
+          description: 요청 형식 또는 값이 올바르지 않습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: 인증이 필요하거나 인증 정보가 올바르지 않습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: 요청 권한이 없습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: 요청을 처리하지 못했습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+      parameters:
+        - name: page
+          in: query
+          required: false
+          description: 페이지 번호
+          schema:
+            type: integer
+        - name: page_size
+          in: query
+          required: false
+          description: 페이지 크기
+          schema:
+            type: integer
+        - name: book_id
+          in: query
+          required: false
+          description: 책 ID
+          schema:
+            type: string
+      security:
+        - agentBearerAuth: []
+      servers:
+        - url: http://127.0.0.1:8787
+          description: 로컬 Agent API 서버
+  /v1/recall:
+    get:
+      operationId: agentRecall
+      summary: 회상 검색 기록 조회
+      description: 회상 검색 기록을 페이지 단위로 조회합니다.
+      tags:
+        - Agent API
+      responses:
+        "200":
+          description: 요청이 정상 처리되었습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JsonObject"
+        "400":
+          description: 요청 형식 또는 값이 올바르지 않습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: 인증이 필요하거나 인증 정보가 올바르지 않습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: 요청 권한이 없습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: 요청을 처리하지 못했습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+      parameters:
+        - name: page
+          in: query
+          required: false
+          description: 페이지 번호
+          schema:
+            type: integer
+        - name: page_size
+          in: query
+          required: false
+          description: 페이지 크기
+          schema:
+            type: integer
+        - name: book_id
+          in: query
+          required: false
+          description: 책 ID
+          schema:
+            type: string
+      security:
+        - agentBearerAuth: []
+      servers:
+        - url: http://127.0.0.1:8787
+          description: 로컬 Agent API 서버
+  /vision-ocr:
+    post:
+      operationId: edge_vision_ocr
+      summary: 책 이미지 OCR
+      description: 사용자 책 이미지에서 텍스트를 인식합니다. Supabase user JWT를 Authorization bearer
+        token으로 전달합니다.
+      tags:
+        - Supabase Edge Functions
+      responses:
+        "200":
+          description: 요청이 정상 처리되었습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JsonObject"
+        "400":
+          description: 요청 형식 또는 값이 올바르지 않습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: 인증이 필요하거나 인증 정보가 올바르지 않습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: 요청 권한이 없습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: 요청을 처리하지 못했습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/JsonObject"
+      security:
+        - supabaseUserBearer: []
+      servers:
+        - url: https://reoiqefoymdsqzpbouxi.supabase.co/functions/v1
+          description: 개발 Supabase 프로젝트의 Edge Functions
+  /{locale}/auth/callback:
+    get:
+      operationId: authProviderCallback
+      summary: OAuth 인증 callback
+      description: 로그인 제공자가 인증을 마친 뒤 이동하는 callback route입니다. 결과에 따라 앱 내 경로로 redirect합니다.
+      tags:
+        - 인증
+      responses:
+        "302":
+          description: 인증 결과에 따른 redirect
+        "400":
+          description: 인증 callback 요청이 올바르지 않습니다.
+      parameters:
+        - name: locale
+          in: path
+          required: true
+          description: 화면 언어
+          schema:
+            type: string
+            enum:
+              - ko
+              - en
+      security: []
+components:
+  securitySchemes:
+    webSessionCookie:
+      type: apiKey
+      in: cookie
+      name: sb-<project-ref>-auth-token
+      description: Bookgolas Web 로그인에 사용하는 Supabase session cookie입니다. chunked cookie를
+        사용하는 배포에서는 브라우저 세션이 필요합니다.
+    supabaseUserBearer:
+      type: http
+      scheme: bearer
+      description: 인증된 Supabase 사용자 access token입니다.
+    agentBearerAuth:
+      type: http
+      scheme: bearer
+      description: Agent API의 인증 사용자 access token입니다.
+    serviceRoleBearer:
+      type: http
+      scheme: bearer
+      description: service_role key를 이용하는 서버 전용 인증입니다. 브라우저나 공개 클라이언트에 노출하면 안 됩니다.
+    internalBearer:
+      type: http
+      scheme: bearer
+      description: 운영용 control-plane token입니다.
+    revenueCatWebhookBearer:
+      type: http
+      scheme: bearer
+      description: RevenueCat webhook 전용 secret입니다.
+  schemas:
+    JsonObject:
+      type: object
+      description: JSON 객체. 각 endpoint는 route의 Zod validator 또는 handler에 정의된 필드 검증을 적용합니다.
+      additionalProperties: true
+    ErrorResponse:
+      type: object
+      description: endpoint별 오류 응답 객체입니다.
+      additionalProperties: true

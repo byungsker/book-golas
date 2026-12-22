@@ -4,13 +4,13 @@ import { resolve } from "node:path";
 export const dynamic = "force-static";
 
 export async function GET() {
-  const specificationPath = resolve(process.cwd(), "../../agent-api/openapi.yaml");
+  const specificationPath = resolve(process.cwd(), "../../docs/openapi.yaml");
   const specification = await readFile(specificationPath, "utf8");
 
   return new Response(specification, {
     headers: {
       "Cache-Control": "public, max-age=3600, s-maxage=3600",
-      "Content-Disposition": 'inline; filename="bookgolas-agent-api-openapi.yaml"',
+      "Content-Disposition": 'inline; filename="bookgolas-openapi.yaml"',
       "Content-Type": "application/yaml; charset=utf-8",
     },
   });
