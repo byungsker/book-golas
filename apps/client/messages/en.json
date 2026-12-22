@@ -121,6 +121,14 @@
     "carouselMaker": "Instagram Carousel Maker",
     "social": "ByungskerLab social channels"
   },
+  "apiDocs": {
+    "title": "Bookgolas API reference",
+    "description": "OpenAPI reference for the authenticated, read-only Agent API.",
+    "scope": "This reference currently covers six Agent API endpoints. Consumer web routes and Supabase Edge Functions are documented separately.",
+    "executionDisabled": "Try it out is disabled because the documented Agent API currently runs locally.",
+    "viewerError": "The API reference could not be loaded. Reload to try again.",
+    "download": "Download OpenAPI YAML"
+  },
   "terms": {
     "title": "Terms of Service",
     "lastUpdated": "Last updated: September 2026",
