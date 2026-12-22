@@ -102,8 +102,8 @@
   },
   "apiDocs": {
     "title": "Bookgolas API reference",
-    "description": "OpenAPI reference for Bookgolas web APIs, Supabase Edge Functions, and the Agent API.",
-    "scope": "The catalog includes consumer routes, user-facing and operations Edge Functions, OAuth callback, and the local Agent API.",
+    "description": "OpenAPI reference for Bookgolas Web and Flutter APIs, Supabase Edge Functions, and the Agent API.",
+    "scope": "Browse consumer routes, Flutter's direct integrations, operations functions, OAuth callback, and the local Agent API.",
     "executionDisabled": "Try it out is disabled because endpoints require account sessions, server-only credentials, webhook secrets, or a local Agent API server.",
     "viewerError": "The API reference could not be loaded. Reload to try again.",
     "download": "Download OpenAPI YAML"
