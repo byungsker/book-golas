@@ -37,7 +37,7 @@ export default async function ApiDocsPage({ params }: ApiDocsPageProps) {
           </div>
           <a
             className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-xl bg-[var(--blab-color-primary)] px-5 text-sm font-semibold text-white transition hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--blab-color-primary)] focus-visible:ring-offset-2"
-            download="bookgolas-agent-api-openapi.yaml"
+            download="bookgolas-openapi.yaml"
             href="/api/openapi"
           >
             {t("download")}

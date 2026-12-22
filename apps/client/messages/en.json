@@ -102,9 +102,9 @@
   },
   "apiDocs": {
     "title": "Bookgolas API reference",
-    "description": "OpenAPI reference for the authenticated, read-only Agent API.",
-    "scope": "This reference currently covers six Agent API endpoints. Consumer web routes and Supabase Edge Functions are documented separately.",
-    "executionDisabled": "Try it out is disabled because the documented Agent API currently runs locally.",
+    "description": "OpenAPI reference for Bookgolas web APIs, Supabase Edge Functions, and the Agent API.",
+    "scope": "The catalog includes consumer routes, user-facing and operations Edge Functions, OAuth callback, and the local Agent API.",
+    "executionDisabled": "Try it out is disabled because endpoints require account sessions, server-only credentials, webhook secrets, or a local Agent API server.",
     "viewerError": "The API reference could not be loaded. Reload to try again.",
     "download": "Download OpenAPI YAML"
   },
