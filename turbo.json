@@ -1,5 +1,6 @@
 {
   "$schema": "https://turborepo.dev/schema.json",
+  "globalDependencies": ["docs/openapi.yaml"],
   "globalPassThroughEnv": [
     "SUPABASE_SERVICE_ROLE_KEY",
     "AI_MONITOR_PREVIEW_DEMO"
