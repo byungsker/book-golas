@@ -100,6 +100,14 @@
     "privacy": "개인정보처리방침",
     "terms": "이용약관"
   },
+  "apiDocs": {
+    "title": "Bookgolas API 레퍼런스",
+    "description": "인증이 필요한 읽기 전용 Agent API의 OpenAPI 명세입니다.",
+    "scope": "현재 Agent API 6개 엔드포인트를 다룹니다. 소비자 웹 API route와 Supabase Edge Function은 별도 명세입니다.",
+    "executionDisabled": "Agent API가 현재 로컬에서 실행되므로 Try it out을 비활성화했습니다.",
+    "viewerError": "API 레퍼런스를 불러오지 못했습니다. 새로고침한 뒤 다시 시도하세요.",
+    "download": "OpenAPI YAML 다운로드"
+  },
   "terms": {
     "title": "이용약관",
     "lastUpdated": "최종 업데이트: 2026년 9월",

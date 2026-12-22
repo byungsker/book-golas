@@ -8,6 +8,7 @@ overrides:
   minimatch: 10.2.5
   nanoid: 3.3.18
 allowBuilds:
+  '@scarf/scarf': false
   '@parcel/watcher': true
   '@swc/core': true
   esbuild: true
