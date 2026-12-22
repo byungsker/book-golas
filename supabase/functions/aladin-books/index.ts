@@ -14,6 +14,7 @@ import {
   requireUser,
   responseForError,
 } from "../_shared/consumer-contract.ts";
+import { responseForAction } from "./response.ts";
 
 const MAX_RESULTS = 10;
 
@@ -78,7 +79,10 @@ serve(async (req: Request) => {
         price: row.priceStandard ?? row.priceSales ?? null,
       };
     });
-    return jsonResponse({ books }, req);
+    return jsonResponse(
+      responseForAction(body.action, items, books, MAX_RESULTS),
+      req,
+    );
   } catch (error) {
     if (error instanceof ContractError) return responseForError(error, req, "aladin-books");
     return responseForError(providerFailure(error), req, "aladin-books");

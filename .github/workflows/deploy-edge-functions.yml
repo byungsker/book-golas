@@ -7,6 +7,10 @@ on:
         description: 40-character commit SHA from the current main branch
         required: true
         type: string
+      function_name:
+        description: 운영 DB 변경 없이 aladin-books만 배포할 때 지정합니다. 전체 배포는 비워 둡니다.
+        required: false
+        type: string
 
 permissions:
   contents: read
@@ -28,9 +32,15 @@ jobs:
       - name: Verify source SHA and branch
         env:
           SOURCE_SHA: ${{ inputs.source_sha }}
+          FUNCTION_NAME: ${{ inputs.function_name }}
         run: |
           if [[ "$GITHUB_REF" != "refs/heads/main" ]]; then
             echo "::error::Production deployment can only run from main."
+            exit 1
+          fi
+
+          if [[ -n "$FUNCTION_NAME" && "$FUNCTION_NAME" != "aladin-books" ]]; then
+            echo "::error::단일 함수 배포는 aladin-books만 지원합니다."
             exit 1
           fi
 
@@ -69,6 +79,19 @@ jobs:
         with:
           version: latest
 
+      - name: Deno 설치
+        if: ${{ inputs.function_name == 'aladin-books' }}
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      - name: aladin-books 검사 및 테스트
+        if: ${{ inputs.function_name == 'aladin-books' }}
+        run: |
+          deno check --no-lock --config supabase/functions/deno.json supabase/functions/aladin-books/index.ts
+          deno test --no-lock --config supabase/functions/deno.json --allow-env --allow-net \
+            supabase/functions/aladin-books/index_test.ts
+
       - name: Verify production project
         env:
           SUPABASE_PROJECT_REF_PROD: ${{ secrets.SUPABASE_PROJECT_REF_PROD }}
@@ -84,7 +107,20 @@ jobs:
           SUPABASE_PROJECT_REF_PROD: ${{ secrets.SUPABASE_PROJECT_REF_PROD }}
         run: supabase link --project-ref "$SUPABASE_PROJECT_REF_PROD"
 
+      - name: aladin-books secret 확인
+        if: ${{ inputs.function_name == 'aladin-books' }}
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_PROJECT_REF_PROD: ${{ secrets.SUPABASE_PROJECT_REF_PROD }}
+        run: |
+          secret_names="$(supabase secrets list --project-ref "$SUPABASE_PROJECT_REF_PROD" --output-format json)"
+          if ! printf '%s' "$secret_names" | jq -e '.secrets[]? | select(.name == "ALADIN_TTB_KEY")' >/dev/null; then
+            echo "::error::Production 프로젝트에 ALADIN_TTB_KEY가 설정돼 있지 않습니다."
+            exit 1
+          fi
+
       - name: Configure RevenueCat webhook secret
+        if: ${{ inputs.function_name == '' }}
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
           REVENUECAT_WEBHOOK_AUTH_KEY: ${{ secrets.REVENUECAT_WEBHOOK_AUTH_KEY_PROD }}
@@ -93,6 +129,7 @@ jobs:
           supabase secrets set REVENUECAT_WEBHOOK_AUTH_KEY="$REVENUECAT_WEBHOOK_AUTH_KEY"
 
       - name: Reconcile legacy production migration history
+        if: ${{ inputs.function_name == '' }}
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
         run: |
@@ -106,6 +143,7 @@ jobs:
           fi
 
       - name: Apply database migrations
+        if: ${{ inputs.function_name == '' }}
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
         run: supabase db push --include-all
@@ -113,16 +151,35 @@ jobs:
       - name: Deploy Edge Functions
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          FUNCTION_NAME: ${{ inputs.function_name }}
+          SUPABASE_PROJECT_REF_PROD: ${{ secrets.SUPABASE_PROJECT_REF_PROD }}
         run: |
-          for fn in supabase/functions/*/; do
-            fn_name="$(basename "$fn")"
-            if [[ ! -f "$fn/index.ts" ]]; then
-              continue
-            fi
-            supabase functions deploy "$fn_name"
-          done
+          if [[ "$FUNCTION_NAME" == "aladin-books" ]]; then
+            supabase functions deploy aladin-books --project-ref "$SUPABASE_PROJECT_REF_PROD" --use-api
+          else
+            for fn in supabase/functions/*/; do
+              fn_name="$(basename "$fn")"
+              if [[ ! -f "$fn/index.ts" ]]; then
+                continue
+              fi
+              supabase functions deploy "$fn_name"
+            done
+          fi
 
       - name: Verify migration status
+        if: ${{ inputs.function_name == '' }}
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
         run: supabase migration list
+
+      - name: aladin-books 배포 상태 확인
+        if: ${{ inputs.function_name == 'aladin-books' }}
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_PROJECT_REF_PROD: ${{ secrets.SUPABASE_PROJECT_REF_PROD }}
+        run: |
+          functions="$(supabase functions list --project-ref "$SUPABASE_PROJECT_REF_PROD" --output-format json)"
+          if ! printf '%s' "$functions" | jq -e '.functions[]? | select(.slug == "aladin-books" and .status == "ACTIVE")' >/dev/null; then
+            echo "::error::aladin-books가 Production에서 ACTIVE 상태가 아닙니다."
+            exit 1
+          fi
