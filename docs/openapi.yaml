@@ -1,10 +1,9 @@
 openapi: 3.1.0
 info:
   title: Bookgolas API Reference
-  version: 1.0.0
-  description: Bookgolas 소비자 웹 API, Supabase Edge Functions, Agent API의 route
-    목록입니다. 사용자 요청과 운영 자동화, 외부 webhook endpoint를 태그로 구분합니다. 요청과 응답의 상세 필드 계약은 각
-    route의 validator를 기준으로 관리합니다.
+  version: 1.1.0
+  description: Bookgolas Web API, Supabase Edge Functions, Agent API와 Flutter 앱의 직접 연동 HTTP 및
+    WebSocket API 목록입니다. 각 route와 SDK 계약의 세부 요청·응답 필드는 해당 계약을 기준으로 관리합니다.
 servers:
   - url: /
     description: 현재 문서가 게시된 Bookgolas 웹 앱
@@ -19,6 +18,16 @@ tags:
     description: 운영 전용 호출 또는 외부 webhook 수신 API
   - name: 인증
     description: OAuth provider 인증 흐름의 callback route
+  - name: Flutter Supabase Auth
+    description: Flutter 앱이 Supabase Auth SDK로 호출하는 로그인, 사용자 조회 및 계정 복구 API
+  - name: Flutter PostgREST
+    description: Flutter 앱의 Supabase PostgREST 테이블 조회·수정 및 데이터베이스 함수 호출
+  - name: Flutter Supabase Storage
+    description: Flutter 앱이 사용하는 avatars 및 book-images 파일 업로드·서명 URL·삭제 API
+  - name: Flutter Supabase Realtime
+    description: Flutter 앱의 books 변경사항 WebSocket 구독
+  - name: Flutter 외부 도서 API
+    description: Flutter 앱이 직접 호출하는 Google Books API 및 현재 비활성화된 Naver Books API
 paths:
   /aladin-books:
     post:
@@ -3335,6 +3344,1195 @@ paths:
               - ko
               - en
       security: []
+  /rest/v1/book_images:
+    servers: &a6
+      - url: https://reoiqefoymdsqzpbouxi.supabase.co
+        description: 개발 프로젝트. Flutter 기본 환경
+      - url: https://enyxrgxixrnoazzgqyyd.supabase.co
+        description: 프로덕션 프로젝트
+    get:
+      operationId: flutter_postgrest_book_images_get
+      summary: book_images 조회
+      description: Flutter 앱의 책 이미지와 인상 깊은 페이지 메타데이터 조회·추가·수정·삭제에 사용됩니다. 사용자 access token으로 인증하며 데이터 접근은 Supabase
+        Row Level Security 정책을 따릅니다.
+      tags:
+        - Flutter PostgREST
+      security: &a1
+        - supabaseAnonKey: []
+          supabaseUserBearer: []
+      parameters: &a7
+        - name: select
+          in: query
+          required: false
+          description: 응답 컬럼과 관계 선택식
+          schema:
+            type: string
+        - name: order
+          in: query
+          required: false
+          description: 정렬 컬럼 및 방향
+          schema:
+            type: string
+        - name: limit
+          in: query
+          required: false
+          description: 최대 반환 행 수
+          schema:
+            type: integer
+        - name: offset
+          in: query
+          required: false
+          description: 건너뛸 행 수
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: 조회된 행 목록입니다.
+          content:
+            application/json:
+              schema: &a2
+                type: array
+                items: &a4
+                  $ref: "#/components/schemas/JsonObject"
+        default: &a3
+          description: Supabase API 오류 응답입니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    post:
+      operationId: flutter_postgrest_book_images_post
+      summary: book_images 행 추가
+      description: Flutter 앱의 책 이미지와 인상 깊은 페이지 메타데이터 조회·추가·수정·삭제에 사용됩니다. 사용자 access token으로 인증하며 데이터 접근은 Supabase
+        Row Level Security 정책을 따릅니다.
+      tags:
+        - Flutter PostgREST
+      security: *a1
+      parameters:
+        - name: select
+          in: query
+          required: false
+          description: 변경 후 반환할 컬럼 선택식. 앱에서 representation 요청을 하는 경우 사용됩니다.
+          schema:
+            type: string
+      responses:
+        "201":
+          description: 행 생성 결과입니다. representation 설정에 따라 응답 본문이 생략될 수 있습니다.
+          content:
+            application/json:
+              schema: *a2
+        "204":
+          description: 행이 생성되었습니다.
+        default: *a3
+      requestBody: &a5
+        required: true
+        content:
+          application/json:
+            schema: *a4
+    patch:
+      operationId: flutter_postgrest_book_images_patch
+      summary: book_images 행 수정
+      description: Flutter 앱의 책 이미지와 인상 깊은 페이지 메타데이터 조회·추가·수정·삭제에 사용됩니다. 사용자 access token으로 인증하며 데이터 접근은 Supabase
+        Row Level Security 정책을 따릅니다.
+      tags:
+        - Flutter PostgREST
+      security: *a1
+      parameters:
+        - name: select
+          in: query
+          required: false
+          description: 변경 후 반환할 컬럼 선택식. 앱에서 representation 요청을 하는 경우 사용됩니다.
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 변경된 행 목록입니다. representation 설정에 따라 응답 본문이 생략될 수 있습니다.
+          content:
+            application/json:
+              schema: *a2
+        "204":
+          description: 행이 수정되었습니다.
+        default: *a3
+      requestBody: *a5
+    delete:
+      operationId: flutter_postgrest_book_images_delete
+      summary: book_images 행 삭제
+      description: Flutter 앱의 책 이미지와 인상 깊은 페이지 메타데이터 조회·추가·수정·삭제에 사용됩니다. 사용자 access token으로 인증하며 데이터 접근은 Supabase
+        Row Level Security 정책을 따릅니다.
+      tags:
+        - Flutter PostgREST
+      security: *a1
+      parameters:
+        - name: select
+          in: query
+          required: false
+          description: 변경 후 반환할 컬럼 선택식. 앱에서 representation 요청을 하는 경우 사용됩니다.
+          schema:
+            type: string
+      responses:
+        "204":
+          description: 조건에 해당하는 행이 삭제되었습니다.
+        default: *a3
+  /rest/v1/book_recommendations:
+    servers: *a6
+    get:
+      operationId: flutter_postgrest_book_recommendations_get
+      summary: book_recommendations 조회
+      description: Flutter 앱의 저장된 추천 도서 조회에 사용됩니다. 사용자 access token으로 인증하며 데이터 접근은 Supabase Row Level Security 정책을 따릅니다.
+      tags:
+        - Flutter PostgREST
+      security: *a1
+      parameters: *a7
+      responses:
+        "200":
+          description: 조회된 행 목록입니다.
+          content:
+            application/json:
+              schema: *a2
+        default: *a3
+  /rest/v1/books:
+    servers: *a6
+    get:
+      operationId: flutter_postgrest_books_get
+      summary: books 조회
+      description: Flutter 앱의 내 서재의 책 조회·추가·상태 수정에 사용됩니다. 사용자 access token으로 인증하며 데이터 접근은 Supabase Row Level
+        Security 정책을 따릅니다.
+      tags:
+        - Flutter PostgREST
+      security: *a1
+      parameters: *a7
+      responses:
+        "200":
+          description: 조회된 행 목록입니다.
+          content:
+            application/json:
+              schema: *a2
+        default: *a3
+    post:
+      operationId: flutter_postgrest_books_post
+      summary: books 행 추가
+      description: Flutter 앱의 내 서재의 책 조회·추가·상태 수정에 사용됩니다. 사용자 access token으로 인증하며 데이터 접근은 Supabase Row Level
+        Security 정책을 따릅니다.
+      tags:
+        - Flutter PostgREST
+      security: *a1
+      parameters:
+        - name: select
+          in: query
+          required: false
+          description: 변경 후 반환할 컬럼 선택식. 앱에서 representation 요청을 하는 경우 사용됩니다.
+          schema:
+            type: string
+      responses:
+        "201":
+          description: 행 생성 결과입니다. representation 설정에 따라 응답 본문이 생략될 수 있습니다.
+          content:
+            application/json:
+              schema: *a2
+        "204":
+          description: 행이 생성되었습니다.
+        default: *a3
+      requestBody: *a5
+    patch:
+      operationId: flutter_postgrest_books_patch
+      summary: books 행 수정
+      description: Flutter 앱의 내 서재의 책 조회·추가·상태 수정에 사용됩니다. 사용자 access token으로 인증하며 데이터 접근은 Supabase Row Level
+        Security 정책을 따릅니다.
+      tags:
+        - Flutter PostgREST
+      security: *a1
+      parameters:
+        - name: select
+          in: query
+          required: false
+          description: 변경 후 반환할 컬럼 선택식. 앱에서 representation 요청을 하는 경우 사용됩니다.
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 변경된 행 목록입니다. representation 설정에 따라 응답 본문이 생략될 수 있습니다.
+          content:
+            application/json:
+              schema: *a2
+        "204":
+          description: 행이 수정되었습니다.
+        default: *a3
+      requestBody: *a5
+  /rest/v1/fcm_tokens:
+    servers: *a6
+    get:
+      operationId: flutter_postgrest_fcm_tokens_get
+      summary: fcm_tokens 조회
+      description: Flutter 앱의 푸시 토큰과 알림 설정 조회·등록·수정에 사용됩니다. 사용자 access token으로 인증하며 데이터 접근은 Supabase Row Level
+        Security 정책을 따릅니다.
+      tags:
+        - Flutter PostgREST
+      security: *a1
+      parameters: *a7
+      responses:
+        "200":
+          description: 조회된 행 목록입니다.
+          content:
+            application/json:
+              schema: *a2
+        default: *a3
+    post:
+      operationId: flutter_postgrest_fcm_tokens_post
+      summary: fcm_tokens 행 추가
+      description: Flutter 앱의 푸시 토큰과 알림 설정 조회·등록·수정에 사용됩니다. 사용자 access token으로 인증하며 데이터 접근은 Supabase Row Level
+        Security 정책을 따릅니다.
+      tags:
+        - Flutter PostgREST
+      security: *a1
+      parameters:
+        - name: select
+          in: query
+          required: false
+          description: 변경 후 반환할 컬럼 선택식. 앱에서 representation 요청을 하는 경우 사용됩니다.
+          schema:
+            type: string
+      responses:
+        "201":
+          description: 행 생성 결과입니다. representation 설정에 따라 응답 본문이 생략될 수 있습니다.
+          content:
+            application/json:
+              schema: *a2
+        "204":
+          description: 행이 생성되었습니다.
+        default: *a3
+      requestBody: *a5
+    patch:
+      operationId: flutter_postgrest_fcm_tokens_patch
+      summary: fcm_tokens 행 수정
+      description: Flutter 앱의 푸시 토큰과 알림 설정 조회·등록·수정에 사용됩니다. 사용자 access token으로 인증하며 데이터 접근은 Supabase Row Level
+        Security 정책을 따릅니다.
+      tags:
+        - Flutter PostgREST
+      security: *a1
+      parameters:
+        - name: select
+          in: query
+          required: false
+          description: 변경 후 반환할 컬럼 선택식. 앱에서 representation 요청을 하는 경우 사용됩니다.
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 변경된 행 목록입니다. representation 설정에 따라 응답 본문이 생략될 수 있습니다.
+          content:
+            application/json:
+              schema: *a2
+        "204":
+          description: 행이 수정되었습니다.
+        default: *a3
+      requestBody: *a5
+  /rest/v1/note_structures:
+    servers: *a6
+    get:
+      operationId: flutter_postgrest_note_structures_get
+      summary: note_structures 조회
+      description: Flutter 앱의 책 메모 구조 조회에 사용됩니다. 사용자 access token으로 인증하며 데이터 접근은 Supabase Row Level Security 정책을 따릅니다.
+      tags:
+        - Flutter PostgREST
+      security: *a1
+      parameters: *a7
+      responses:
+        "200":
+          description: 조회된 행 목록입니다.
+          content:
+            application/json:
+              schema: *a2
+        default: *a3
+  /rest/v1/reading_content_embeddings:
+    servers: *a6
+    get:
+      operationId: flutter_postgrest_reading_content_embeddings_get
+      summary: reading_content_embeddings 조회
+      description: Flutter 앱의 회상 검색용 독서 기록 조회에 사용됩니다. 사용자 access token으로 인증하며 데이터 접근은 Supabase Row Level Security
+        정책을 따릅니다.
+      tags:
+        - Flutter PostgREST
+      security: *a1
+      parameters: *a7
+      responses:
+        "200":
+          description: 조회된 행 목록입니다.
+          content:
+            application/json:
+              schema: *a2
+        default: *a3
+  /rest/v1/reading_goals:
+    servers: *a6
+    get:
+      operationId: flutter_postgrest_reading_goals_get
+      summary: reading_goals 조회
+      description: Flutter 앱의 연간 독서 목표 조회·추가·수정에 사용됩니다. 사용자 access token으로 인증하며 데이터 접근은 Supabase Row Level Security
+        정책을 따릅니다.
+      tags:
+        - Flutter PostgREST
+      security: *a1
+      parameters: *a7
+      responses:
+        "200":
+          description: 조회된 행 목록입니다.
+          content:
+            application/json:
+              schema: *a2
+        default: *a3
+    post:
+      operationId: flutter_postgrest_reading_goals_post
+      summary: reading_goals 행 추가
+      description: Flutter 앱의 연간 독서 목표 조회·추가·수정에 사용됩니다. 사용자 access token으로 인증하며 데이터 접근은 Supabase Row Level Security
+        정책을 따릅니다.
+      tags:
+        - Flutter PostgREST
+      security: *a1
+      parameters:
+        - name: select
+          in: query
+          required: false
+          description: 변경 후 반환할 컬럼 선택식. 앱에서 representation 요청을 하는 경우 사용됩니다.
+          schema:
+            type: string
+      responses:
+        "201":
+          description: 행 생성 결과입니다. representation 설정에 따라 응답 본문이 생략될 수 있습니다.
+          content:
+            application/json:
+              schema: *a2
+        "204":
+          description: 행이 생성되었습니다.
+        default: *a3
+      requestBody: *a5
+    patch:
+      operationId: flutter_postgrest_reading_goals_patch
+      summary: reading_goals 행 수정
+      description: Flutter 앱의 연간 독서 목표 조회·추가·수정에 사용됩니다. 사용자 access token으로 인증하며 데이터 접근은 Supabase Row Level Security
+        정책을 따릅니다.
+      tags:
+        - Flutter PostgREST
+      security: *a1
+      parameters:
+        - name: select
+          in: query
+          required: false
+          description: 변경 후 반환할 컬럼 선택식. 앱에서 representation 요청을 하는 경우 사용됩니다.
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 변경된 행 목록입니다. representation 설정에 따라 응답 본문이 생략될 수 있습니다.
+          content:
+            application/json:
+              schema: *a2
+        "204":
+          description: 행이 수정되었습니다.
+        default: *a3
+      requestBody: *a5
+  /rest/v1/reading_progress_history:
+    servers: *a6
+    get:
+      operationId: flutter_postgrest_reading_progress_history_get
+      summary: reading_progress_history 조회
+      description: Flutter 앱의 독서 진행 기록 조회·추가에 사용됩니다. 사용자 access token으로 인증하며 데이터 접근은 Supabase Row Level Security 정책을 따릅니다.
+      tags:
+        - Flutter PostgREST
+      security: *a1
+      parameters: *a7
+      responses:
+        "200":
+          description: 조회된 행 목록입니다.
+          content:
+            application/json:
+              schema: *a2
+        default: *a3
+    post:
+      operationId: flutter_postgrest_reading_progress_history_post
+      summary: reading_progress_history 행 추가
+      description: Flutter 앱의 독서 진행 기록 조회·추가에 사용됩니다. 사용자 access token으로 인증하며 데이터 접근은 Supabase Row Level Security 정책을 따릅니다.
+      tags:
+        - Flutter PostgREST
+      security: *a1
+      parameters:
+        - name: select
+          in: query
+          required: false
+          description: 변경 후 반환할 컬럼 선택식. 앱에서 representation 요청을 하는 경우 사용됩니다.
+          schema:
+            type: string
+      responses:
+        "201":
+          description: 행 생성 결과입니다. representation 설정에 따라 응답 본문이 생략될 수 있습니다.
+          content:
+            application/json:
+              schema: *a2
+        "204":
+          description: 행이 생성되었습니다.
+        default: *a3
+      requestBody: *a5
+  /rest/v1/reading_sessions:
+    servers: *a6
+    get:
+      operationId: flutter_postgrest_reading_sessions_get
+      summary: reading_sessions 조회
+      description: Flutter 앱의 독서 세션 조회·기록에 사용됩니다. 사용자 access token으로 인증하며 데이터 접근은 Supabase Row Level Security 정책을 따릅니다.
+      tags:
+        - Flutter PostgREST
+      security: *a1
+      parameters: *a7
+      responses:
+        "200":
+          description: 조회된 행 목록입니다.
+          content:
+            application/json:
+              schema: *a2
+        default: *a3
+    post:
+      operationId: flutter_postgrest_reading_sessions_post
+      summary: reading_sessions 행 추가
+      description: Flutter 앱의 독서 세션 조회·기록에 사용됩니다. 사용자 access token으로 인증하며 데이터 접근은 Supabase Row Level Security 정책을 따릅니다.
+      tags:
+        - Flutter PostgREST
+      security: *a1
+      parameters:
+        - name: select
+          in: query
+          required: false
+          description: 변경 후 반환할 컬럼 선택식. 앱에서 representation 요청을 하는 경우 사용됩니다.
+          schema:
+            type: string
+      responses:
+        "201":
+          description: 행 생성 결과입니다. representation 설정에 따라 응답 본문이 생략될 수 있습니다.
+          content:
+            application/json:
+              schema: *a2
+        "204":
+          description: 행이 생성되었습니다.
+        default: *a3
+      requestBody: *a5
+  /rest/v1/recall_search_history:
+    servers: *a6
+    get:
+      operationId: flutter_postgrest_recall_search_history_get
+      summary: recall_search_history 조회
+      description: Flutter 앱의 회상 검색 기록 조회·삭제에 사용됩니다. 사용자 access token으로 인증하며 데이터 접근은 Supabase Row Level Security 정책을 따릅니다.
+      tags:
+        - Flutter PostgREST
+      security: *a1
+      parameters: *a7
+      responses:
+        "200":
+          description: 조회된 행 목록입니다.
+          content:
+            application/json:
+              schema: *a2
+        default: *a3
+    delete:
+      operationId: flutter_postgrest_recall_search_history_delete
+      summary: recall_search_history 행 삭제
+      description: Flutter 앱의 회상 검색 기록 조회·삭제에 사용됩니다. 사용자 access token으로 인증하며 데이터 접근은 Supabase Row Level Security 정책을 따릅니다.
+      tags:
+        - Flutter PostgREST
+      security: *a1
+      parameters:
+        - name: select
+          in: query
+          required: false
+          description: 변경 후 반환할 컬럼 선택식. 앱에서 representation 요청을 하는 경우 사용됩니다.
+          schema:
+            type: string
+      responses:
+        "204":
+          description: 조건에 해당하는 행이 삭제되었습니다.
+        default: *a3
+  /rest/v1/third_party_ai_consents:
+    servers: *a6
+    get:
+      operationId: flutter_postgrest_third_party_ai_consents_get
+      summary: third_party_ai_consents 조회
+      description: Flutter 앱의 제3자 AI 제공자 동의 상태 조회에 사용됩니다. 사용자 access token으로 인증하며 데이터 접근은 Supabase Row Level
+        Security 정책을 따릅니다.
+      tags:
+        - Flutter PostgREST
+      security: *a1
+      parameters: *a7
+      responses:
+        "200":
+          description: 조회된 행 목록입니다.
+          content:
+            application/json:
+              schema: *a2
+        default: *a3
+  /rest/v1/users:
+    servers: *a6
+    get:
+      operationId: flutter_postgrest_users_get
+      summary: users 조회
+      description: Flutter 앱의 사용자 프로필 조회·생성·수정에 사용됩니다. 사용자 access token으로 인증하며 데이터 접근은 Supabase Row Level Security
+        정책을 따릅니다.
+      tags:
+        - Flutter PostgREST
+      security: *a1
+      parameters: *a7
+      responses:
+        "200":
+          description: 조회된 행 목록입니다.
+          content:
+            application/json:
+              schema: *a2
+        default: *a3
+    post:
+      operationId: flutter_postgrest_users_post
+      summary: users 행 추가
+      description: Flutter 앱의 사용자 프로필 조회·생성·수정에 사용됩니다. 사용자 access token으로 인증하며 데이터 접근은 Supabase Row Level Security
+        정책을 따릅니다.
+      tags:
+        - Flutter PostgREST
+      security: *a1
+      parameters:
+        - name: select
+          in: query
+          required: false
+          description: 변경 후 반환할 컬럼 선택식. 앱에서 representation 요청을 하는 경우 사용됩니다.
+          schema:
+            type: string
+      responses:
+        "201":
+          description: 행 생성 결과입니다. representation 설정에 따라 응답 본문이 생략될 수 있습니다.
+          content:
+            application/json:
+              schema: *a2
+        "204":
+          description: 행이 생성되었습니다.
+        default: *a3
+      requestBody: *a5
+    patch:
+      operationId: flutter_postgrest_users_patch
+      summary: users 행 수정
+      description: Flutter 앱의 사용자 프로필 조회·생성·수정에 사용됩니다. 사용자 access token으로 인증하며 데이터 접근은 Supabase Row Level Security
+        정책을 따릅니다.
+      tags:
+        - Flutter PostgREST
+      security: *a1
+      parameters:
+        - name: select
+          in: query
+          required: false
+          description: 변경 후 반환할 컬럼 선택식. 앱에서 representation 요청을 하는 경우 사용됩니다.
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 변경된 행 목록입니다. representation 설정에 따라 응답 본문이 생략될 수 있습니다.
+          content:
+            application/json:
+              schema: *a2
+        "204":
+          description: 행이 수정되었습니다.
+        default: *a3
+      requestBody: *a5
+  /rest/v1/rpc/increment_ai_recall_usage:
+    servers: *a6
+    post:
+      operationId: flutter_rpc_increment_ai_recall_usage
+      summary: AI 회상 사용량 증가
+      description: AI 회상 검색 사용량을 증가시킵니다. Flutter 앱에서 Supabase RPC로 호출하며 사용자 권한 정책을 따릅니다.
+      tags:
+        - Flutter PostgREST
+      security: *a1
+      requestBody: *a5
+      responses:
+        "200":
+          description: 함수 실행 결과입니다. 반환형은 함수별로 객체, 숫자 또는 빈 값일 수 있습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JsonValue"
+        default: *a3
+  /rest/v1/rpc/get_ocr_daily_usage:
+    servers: *a6
+    post:
+      operationId: flutter_rpc_get_ocr_daily_usage
+      summary: 일일 OCR 사용량 조회
+      description: 사용자의 일일 OCR 사용량을 조회합니다. Flutter 앱에서 Supabase RPC로 호출하며 사용자 권한 정책을 따릅니다.
+      tags:
+        - Flutter PostgREST
+      security: *a1
+      requestBody: *a5
+      responses:
+        "200":
+          description: 함수 실행 결과입니다. 반환형은 함수별로 객체, 숫자 또는 빈 값일 수 있습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JsonValue"
+        default: *a3
+  /rest/v1/rpc/increment_ocr_daily_usage:
+    servers: *a6
+    post:
+      operationId: flutter_rpc_increment_ocr_daily_usage
+      summary: 일일 OCR 사용량 증가
+      description: 사용자의 일일 OCR 사용량을 증가시킵니다. Flutter 앱에서 Supabase RPC로 호출하며 사용자 권한 정책을 따릅니다.
+      tags:
+        - Flutter PostgREST
+      security: *a1
+      requestBody: *a5
+      responses:
+        "200":
+          description: 함수 실행 결과입니다. 반환형은 함수별로 객체, 숫자 또는 빈 값일 수 있습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JsonValue"
+        default: *a3
+  /rest/v1/rpc/record_third_party_ai_consent:
+    servers: *a6
+    post:
+      operationId: flutter_rpc_record_third_party_ai_consent
+      summary: 제3자 AI 동의 기록
+      description: AI 제공자, 정책 버전과 동의 여부를 기록합니다. Flutter 앱에서 Supabase RPC로 호출하며 사용자 권한 정책을 따릅니다.
+      tags:
+        - Flutter PostgREST
+      security: *a1
+      requestBody: *a5
+      responses:
+        "200":
+          description: 함수 실행 결과입니다. 반환형은 함수별로 객체, 숫자 또는 빈 값일 수 있습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JsonValue"
+        default: *a3
+  /auth/v1/authorize:
+    servers: *a6
+    get:
+      operationId: flutter_auth_oauth_authorize
+      summary: 카카오 OAuth 로그인 시작
+      description: Supabase Auth를 통해 카카오 OAuth 인증을 시작하고 로그인 공급자 화면으로 redirect합니다.
+      tags:
+        - Flutter Supabase Auth
+      parameters:
+        - name: provider
+          in: query
+          required: true
+          schema:
+            type: string
+            enum:
+              - kakao
+        - name: redirect_to
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uri
+      security: &a8
+        - supabaseAnonKey: []
+      responses:
+        "302":
+          description: OAuth 공급자 로그인 화면으로 이동합니다.
+        default: *a3
+  /auth/v1/signup:
+    servers: *a6
+    post:
+      operationId: flutter_auth_signup
+      summary: 이메일 계정 생성
+      description: 이메일과 비밀번호, 사용자 metadata를 전송해 Supabase Auth 계정을 생성합니다.
+      tags:
+        - Flutter Supabase Auth
+      parameters:
+        - name: redirect_to
+          in: query
+          required: false
+          description: 이메일 가입 확인 링크의 앱 redirect URI입니다.
+          schema:
+            type: string
+            format: uri
+      requestBody: *a5
+      security: *a8
+      responses:
+        "200":
+          description: 생성된 사용자 또는 세션 정보입니다.
+          content:
+            application/json:
+              schema: *a4
+        default: *a3
+  /auth/v1/token:
+    servers: *a6
+    post:
+      operationId: flutter_auth_token
+      summary: 비밀번호 또는 provider ID token 로그인
+      description: Flutter 앱에서 이메일·비밀번호 또는 Google·Apple ID token으로 로그인합니다.
+      tags:
+        - Flutter Supabase Auth
+      parameters:
+        - name: grant_type
+          in: query
+          required: true
+          schema:
+            type: string
+            enum:
+              - password
+              - id_token
+      requestBody: *a5
+      security: *a8
+      responses:
+        "200":
+          description: 사용자와 access/refresh token 세션입니다.
+          content:
+            application/json:
+              schema: *a4
+        default: *a3
+  /auth/v1/recover:
+    servers: *a6
+    post:
+      operationId: flutter_auth_recover
+      summary: 비밀번호 재설정 메일 요청
+      description: 사용자가 입력한 이메일 주소로 비밀번호 재설정 흐름을 시작합니다.
+      tags:
+        - Flutter Supabase Auth
+      parameters:
+        - name: redirect_to
+          in: query
+          required: false
+          description: 비밀번호 재설정 링크의 앱 redirect URI입니다.
+          schema:
+            type: string
+            format: uri
+      requestBody: *a5
+      security: *a8
+      responses:
+        "200":
+          description: 요청 처리 결과입니다.
+          content:
+            application/json:
+              schema: *a4
+        default: *a3
+  /auth/v1/logout:
+    servers: *a6
+    post:
+      operationId: flutter_auth_logout
+      summary: 현재 로그인 세션 종료
+      description: 현재 Supabase Auth 세션을 로그아웃합니다.
+      tags:
+        - Flutter Supabase Auth
+      security: *a1
+      responses:
+        "204":
+          description: 로그아웃이 완료되었습니다.
+        default: *a3
+  /auth/v1/user:
+    servers: *a6
+    get:
+      operationId: flutter_auth_get_user
+      summary: 현재 사용자 조회
+      description: Flutter 앱에서 현재 사용자 정보를 Supabase Auth에서 조회합니다.
+      tags:
+        - Flutter Supabase Auth
+      security: *a1
+      responses:
+        "200":
+          description: 현재 사용자 정보입니다.
+          content:
+            application/json:
+              schema: *a4
+        default: *a3
+    put:
+      operationId: flutter_auth_update_user
+      summary: 현재 사용자 metadata 또는 비밀번호 수정
+      description: 프로필 avatar metadata 또는 현재 사용자 비밀번호를 수정합니다.
+      tags:
+        - Flutter Supabase Auth
+      requestBody: *a5
+      security: *a1
+      responses:
+        "200":
+          description: 수정된 사용자 정보입니다.
+          content:
+            application/json:
+              schema: *a4
+        default: *a3
+  /storage/v1/object/{bucket}/{objectPath}:
+    servers: *a6
+    post:
+      operationId: flutter_storage_upload
+      summary: 프로필 또는 책 이미지 업로드
+      description: Flutter 앱은 avatars bucket에 프로필 이미지, book-images bucket에 책 이미지 파일을 업로드합니다. book-images 파일은 최대 8 MiB입니다.
+      tags:
+        - Flutter Supabase Storage
+      parameters: &a9
+        - name: bucket
+          in: path
+          required: true
+          schema:
+            type: string
+            enum:
+              - avatars
+              - book-images
+        - name: objectPath
+          in: path
+          required: true
+          description: bucket 내부의 객체 경로이며 사용자 ID 등 하위 폴더를 포함할 수 있습니다.
+          schema:
+            type: string
+      security: *a1
+      requestBody:
+        required: true
+        content:
+          application/octet-stream:
+            schema:
+              type: string
+              format: binary
+          image/jpeg:
+            schema:
+              type: string
+              format: binary
+          image/png:
+            schema:
+              type: string
+              format: binary
+      responses:
+        "200":
+          description: 업로드된 객체 정보입니다.
+          content:
+            application/json:
+              schema: *a4
+        default: *a3
+  /storage/v1/object/sign/{bucket}/{objectPath}:
+    servers: *a6
+    post:
+      operationId: flutter_storage_create_signed_url
+      summary: 책 이미지 서명 URL 생성
+      description: book-images bucket의 비공개 이미지에 대해 Flutter 앱이 3600초 유효한 서명 URL을 생성합니다.
+      tags:
+        - Flutter Supabase Storage
+      parameters:
+        - name: bucket
+          in: path
+          required: true
+          schema:
+            type: string
+            enum:
+              - book-images
+        - name: objectPath
+          in: path
+          required: true
+          description: book-images bucket 내부의 사용자 이미지 경로입니다.
+          schema:
+            type: string
+      security: *a1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - expiresIn
+              properties:
+                expiresIn:
+                  type: integer
+                  description: URL 유효 시간(초)
+              additionalProperties: true
+      responses:
+        "200":
+          description: 서명 URL입니다.
+          content:
+            application/json:
+              schema: *a4
+        default: *a3
+  /storage/v1/object/{bucket}:
+    servers: *a6
+    delete:
+      operationId: flutter_storage_delete_objects
+      summary: 프로필 또는 책 이미지 삭제
+      description: avatars 또는 book-images bucket에서 지정한 객체 경로를 삭제합니다.
+      tags:
+        - Flutter Supabase Storage
+      parameters:
+        - name: bucket
+          in: path
+          required: true
+          schema:
+            type: string
+            enum:
+              - avatars
+              - book-images
+      security: *a1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - prefixes
+              properties:
+                prefixes:
+                  type: array
+                  items:
+                    type: string
+              additionalProperties: true
+      responses:
+        "200":
+          description: 삭제된 객체 목록입니다.
+          content:
+            application/json:
+              schema: *a2
+        default: *a3
+  /storage/v1/object/public/{bucket}/{objectPath}:
+    servers: *a6
+    get:
+      operationId: flutter_storage_get_public_object
+      summary: 공개 프로필 이미지 조회
+      description: Flutter 앱이 avatar_url에 저장된 public URL로 avatars bucket의 이미지 파일을 조회합니다.
+      tags:
+        - Flutter Supabase Storage
+      parameters:
+        - name: bucket
+          in: path
+          required: true
+          schema:
+            type: string
+            enum:
+              - avatars
+        - name: objectPath
+          in: path
+          required: true
+          description: avatars bucket 내부의 사용자 avatar 파일 경로입니다.
+          schema:
+            type: string
+      security: []
+      responses:
+        "200":
+          description: 이미지 파일입니다.
+          content:
+            image/*:
+              schema:
+                type: string
+                format: binary
+        default: *a3
+  /realtime/v1/websocket:
+    servers: *a6
+    get:
+      operationId: flutter_realtime_subscribe_books
+      summary: 책 변경사항 WebSocket 구독
+      description: Flutter 앱이 books 테이블을 user_id로 필터링해 변경사항을 구독합니다. 연결에는 apikey query parameter를 사용하고 사용자 access token은 channel join frame에 포함합니다. 이 endpoint는 WebSocket upgrade와 이후 프레임 프로토콜을 사용하므로 Swagger Try it out으로 실행할 수 없습니다.
+      tags:
+        - Flutter Supabase Realtime
+      servers:
+        - url: wss://reoiqefoymdsqzpbouxi.supabase.co/realtime/v1
+          description: 개발 프로젝트. Flutter 기본 환경
+        - url: wss://enyxrgxixrnoazzgqyyd.supabase.co/realtime/v1
+          description: 프로덕션 프로젝트
+      parameters:
+        - name: vsn
+          in: query
+          required: true
+          schema:
+            type: string
+            default: 1.0.0
+      security:
+        - supabaseRealtimeAnonKey: []
+      responses:
+        "101":
+          description: WebSocket 연결이 수립되었습니다.
+        default: *a3
+  /books/v1/volumes:
+    servers: *a6
+    get:
+      operationId: flutter_google_books_search
+      summary: Google Books 도서 검색 및 ISBN 상세 조회
+      description: Flutter 앱이 책 제목 또는 ISBN으로 도서를 검색합니다. 제목 검색은 최대 10건으로 제한하고 영어 결과를 요청합니다. API key는 선택적으로 query
+        string에 전달됩니다.
+      tags:
+        - Flutter 외부 도서 API
+      servers:
+        - url: https://www.googleapis.com
+          description: Google Books API
+      parameters:
+        - name: q
+          in: query
+          required: true
+          description: 책 제목 또는 isbn:{ISBN}
+          schema:
+            type: string
+        - name: maxResults
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 10
+        - name: langRestrict
+          in: query
+          required: false
+          schema:
+            type: string
+            default: en
+        - name: printType
+          in: query
+          required: false
+          schema:
+            type: string
+            default: books
+        - name: key
+          in: query
+          required: false
+          description: 빌드 환경에서 주입되는 선택적 Google Books API key입니다.
+          schema:
+            type: string
+      security: []
+      responses:
+        "200":
+          description: Google Books 도서 검색 결과입니다.
+          content:
+            application/json:
+              schema: *a4
+        default: *a3
+  /v1/search/book.json:
+    servers: *a6
+    get:
+      operationId: flutter_naver_books_search
+      summary: Naver Books 도서 설명 검색
+      description: Flutter 서비스 코드가 Naver Books에서 ISBN 또는 제목으로 description을 조회합니다. 현재 AppConfig의 client ID와 secret이 빈
+        문자열이라 앱에서 이 경로는 실행되지 않습니다. Naver client secret을 모바일 앱에 배포하면 안 됩니다.
+      tags:
+        - Flutter 외부 도서 API
+      servers:
+        - url: https://openapi.naver.com
+          description: Naver Search API
+      parameters:
+        - name: query
+          in: query
+          required: true
+          schema:
+            type: string
+      security:
+        - naverClientId: []
+          naverClientSecret: []
+      responses:
+        "200":
+          description: Naver Books 검색 결과입니다.
+          content:
+            application/json:
+              schema: *a4
+        default: *a3
+  /rest/v1/reading_insights_memory:
+    servers:
+      - url: https://reoiqefoymdsqzpbouxi.supabase.co
+        description: 개발 프로젝트. Flutter 기본 환경
+      - url: https://enyxrgxixrnoazzgqyyd.supabase.co
+        description: 프로덕션 프로젝트
+    get:
+      operationId: flutter_postgrest_reading_insights_memory_get
+      summary: AI 인사이트 기록 조회
+      description: Flutter 앱이 reading-insights Edge Function의 결과로 저장된 최신 사용자 인사이트를 조회합니다. 사용자 access token과 Row
+        Level Security 정책을 적용합니다.
+      tags:
+        - Flutter PostgREST
+      parameters:
+        - name: select
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: order
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+        - name: offset
+          in: query
+          required: false
+          schema:
+            type: integer
+      security:
+        - supabaseAnonKey: []
+          supabaseUserBearer: []
+      responses:
+        "200":
+          description: 조회된 인사이트 행 목록입니다.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/JsonObject"
+        default:
+          description: Supabase API 오류 응답입니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    delete:
+      operationId: flutter_postgrest_reading_insights_memory_delete
+      summary: AI 인사이트 기록 삭제
+      description: Flutter 앱에서 사용자의 저장된 인사이트 기록을 삭제합니다. 사용자 access token과 Row Level Security 정책을 적용합니다.
+      tags:
+        - Flutter PostgREST
+      security:
+        - supabaseAnonKey: []
+          supabaseUserBearer: []
+      responses:
+        "204":
+          description: 사용자 인사이트 기록이 삭제되었습니다.
+        default:
+          description: Supabase API 오류 응답입니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /rest/v1/reading_insights_rate_limit:
+    servers:
+      - url: https://reoiqefoymdsqzpbouxi.supabase.co
+        description: 개발 프로젝트. Flutter 기본 환경
+      - url: https://enyxrgxixrnoazzgqyyd.supabase.co
+        description: 프로덕션 프로젝트
+    get:
+      operationId: flutter_postgrest_reading_insights_rate_limit_get
+      summary: AI 인사이트 생성 제한 조회
+      description: Flutter 앱이 사용자의 마지막 AI 인사이트 생성 시각을 조회해 24시간 제한을 확인합니다. 사용자 access token과 Row Level Security 정책을 적용합니다.
+      tags:
+        - Flutter PostgREST
+      parameters:
+        - name: select
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+        - name: offset
+          in: query
+          required: false
+          schema:
+            type: integer
+      security:
+        - supabaseAnonKey: []
+          supabaseUserBearer: []
+      responses:
+        "200":
+          description: 생성 제한 상태 행 목록입니다.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/JsonObject"
+        default:
+          description: Supabase API 오류 응답입니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
 components:
   securitySchemes:
     webSessionCookie:
@@ -3347,6 +4545,26 @@ components:
       type: http
       scheme: bearer
       description: 인증된 Supabase 사용자 access token입니다.
+    supabaseAnonKey:
+      type: apiKey
+      in: header
+      name: apikey
+      description: Supabase 공개 anon 또는 publishable key입니다. service_role key는 사용하지 않습니다.
+    supabaseRealtimeAnonKey:
+      type: apiKey
+      in: query
+      name: apikey
+      description: Supabase Realtime WebSocket 연결에 사용하는 공개 anon 또는 publishable key입니다.
+    naverClientId:
+      type: apiKey
+      in: header
+      name: X-Naver-Client-Id
+      description: 현재 Flutter 구성에서 비어 있어 Naver Books 호출이 비활성화되어 있습니다.
+    naverClientSecret:
+      type: apiKey
+      in: header
+      name: X-Naver-Client-Secret
+      description: 앱 클라이언트에 비밀 키를 포함하지 않도록 서버 프록시 구성이 필요합니다.
     agentBearerAuth:
       type: http
       scheme: bearer
@@ -3372,3 +4590,14 @@ components:
       type: object
       description: endpoint별 오류 응답 객체입니다.
       additionalProperties: true
+    JsonValue:
+      description: JSON scalar, object 또는 array 값입니다. 함수별 실제 반환형은 데이터베이스 함수 정의를 따릅니다.
+      oneOf:
+        - type: object
+          additionalProperties: true
+        - type: array
+          items: {}
+        - type: string
+        - type: number
+        - type: boolean
+        - type: "null"
