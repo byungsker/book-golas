@@ -25,6 +25,14 @@ import {
   type OAuthErrorKey,
   type OAuthProvider,
 } from "../model/oauth";
+import {
+  createAppleSignInRequest,
+  loadAppleSignInSdk,
+  shouldUseAppleJsSignIn,
+  signInWithAppleJs,
+  type AppleSignInRequest,
+  type AppleSignInSdk,
+} from "../model/apple-sign-in";
 import { getConsumerPath } from "@/shared/routing";
 import { broadcastBrowserLogout } from "@/shared/auth";
 
@@ -61,11 +69,35 @@ export function AuthForm({ mode, locale, nextPath, initialErrorKey = null }: Aut
   const [saveEmail, setSaveEmail] = useState(false);
   const [isRecovery, setIsRecovery] = useState(false);
   const [isPending, setIsPending] = useState(false);
+  const [appleSignInSdk, setAppleSignInSdk] = useState<AppleSignInSdk | null>(null);
+  const [appleSignInRequest, setAppleSignInRequest] = useState<AppleSignInRequest | null>(null);
+  const [appleSdkLoadFailed, setAppleSdkLoadFailed] = useState(false);
   const [errorKey, setErrorKey] = useState<string | null>(initialErrorKey);
   const [successKey, setSuccessKey] = useState<string | null>(null);
   const [unconfirmedEmail, setUnconfirmedEmail] = useState<string | null>(null);
   const [resendCooldown, setResendCooldown] = useState(0);
   const isOffline = useSyncExternalStore(subscribeToNetworkStatus, getNetworkIsOffline, () => false);
+  const isProductionAppleFlow =
+    typeof window !== "undefined" && shouldUseAppleJsSignIn(window.location.origin);
+
+  useEffect(() => {
+    if (!shouldUseAppleJsSignIn(window.location.origin)) return;
+    let active = true;
+
+    void Promise.all([loadAppleSignInSdk(), createAppleSignInRequest()])
+      .then(([sdk, request]) => {
+        if (!active) return;
+        setAppleSignInSdk(sdk);
+        setAppleSignInRequest(request);
+      })
+      .catch(() => {
+        if (active) setAppleSdkLoadFailed(true);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     if (mode !== "sign-in") return;
@@ -266,6 +298,34 @@ export function AuthForm({ mode, locale, nextPath, initialErrorKey = null }: Aut
     let keepPendingForNavigation = false;
 
     try {
+      if (provider === "apple" && isProductionAppleFlow) {
+        if (appleSignInSdk && appleSignInRequest) {
+          const appleSignIn = signInWithAppleJs(
+            supabase.auth,
+            appleSignInSdk,
+            {
+              clientId: "com.bookgolas.app.sign.in.apple",
+              redirectURI: "https://bookgolas.byungsker.com/ko/auth/callback",
+            },
+            appleSignInRequest,
+          );
+          setAppleSignInRequest(null);
+          void createAppleSignInRequest()
+            .then(setAppleSignInRequest)
+            .catch(() => setAppleSdkLoadFailed(true));
+          const { error } = await appleSignIn;
+          if (error) {
+            setErrorKey(getOAuthStartErrorKey(error));
+            return;
+          }
+          keepPendingForNavigation = true;
+          window.location.assign(nextPath);
+          return;
+        }
+        setErrorKey("errors.oauthProvider");
+        return;
+      }
+
       const { data, error } = await signInWithOAuth(supabase.auth, provider, {
         origin: window.location.origin,
         locale,
@@ -473,7 +533,13 @@ export function AuthForm({ mode, locale, nextPath, initialErrorKey = null }: Aut
                   type="button"
                   variant="secondary"
                   isFullWidth
-                  disabled={isPending}
+                  disabled={
+                    isPending ||
+                    (provider === "apple" &&
+                      isProductionAppleFlow &&
+                      !appleSdkLoadFailed &&
+                      (!appleSignInSdk || !appleSignInRequest))
+                  }
                   onClick={() => startOAuth(provider)}
                 >
                   <span className="grid w-full grid-cols-[1fr_auto_1fr] items-center">
