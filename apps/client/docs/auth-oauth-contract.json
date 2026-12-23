@@ -3,13 +3,14 @@
   "providers": ["google", "apple"],
   "locales": ["ko", "en"],
   "callback": "/{locale}/auth/callback",
-  "flow": "pkce",
+  "flow": "google-pkce-apple-id-token",
   "features": [
     "localized-provider-actions",
     "safe-provider-cancellation",
     "safe-provider-errors",
     "session-code-exchange",
-    "locale-preserving-return"
+    "locale-preserving-return",
+    "apple-id-token-sign-in"
   ],
   "security": [
     "allowlisted-internal-return-targets",
