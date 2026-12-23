@@ -3,6 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { getCurrentConsumerUser } from "@/shared/auth/index.server";
 import { landingLanguageUrls, publicSiteUrl } from "@/shared/config";
 import { getConsumerPath, isConsumerLocale } from "@/shared/routing";
+import { runtimeSeoMetadata } from "@/shared/seo";
 import ConsumerLandingPage from "./ui/ConsumerLandingPage";
 
 type ConsumerLandingRouteProps = {
@@ -27,7 +28,7 @@ export async function generateMetadata(
     alt: english ? "BookGolas app icon" : "북골라스 앱 아이콘",
   };
 
-  return {
+  return runtimeSeoMetadata(english ? "/en" : "/", {
     metadataBase: new URL(publicSiteUrl),
     title: {
       absolute:
@@ -50,7 +51,7 @@ export async function generateMetadata(
       card: "summary",
       images: [{ url: image.url, alt: image.alt }],
     },
-  };
+  });
 }
 
 export default async function ConsumerLandingRoutePage({ params }: ConsumerLandingRouteProps) {
