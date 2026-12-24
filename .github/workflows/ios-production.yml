@@ -35,7 +35,10 @@ jobs:
 
       - name: Configure RevenueCat Webhook Secret
         run: |
-          test -n "$REVENUECAT_WEBHOOK_AUTH_KEY"
+          if [ -z "$REVENUECAT_WEBHOOK_AUTH_KEY" ]; then
+            echo "::notice::GitHub secret이 비어 있어 기존 Supabase secret을 유지합니다."
+            exit 0
+          fi
           supabase secrets set REVENUECAT_WEBHOOK_AUTH_KEY="$REVENUECAT_WEBHOOK_AUTH_KEY"
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
