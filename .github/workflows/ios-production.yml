@@ -11,7 +11,7 @@ on:
 jobs:
   migrate-database:
     name: Apply Database Migrations (Production)
-    runs-on: self-hosted
+    runs-on: ubuntu-latest
     environment:
       name: production
       # GitHub Settings → Environments → production에서:
