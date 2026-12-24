@@ -96,7 +96,7 @@ jobs:
   build-and-deploy:
     needs: migrate-database
     if: ${{ always() && (needs.migrate-database.result == 'success' || inputs.skip_backend_deploy) }}
-    runs-on: macos-latest
+    runs-on: macos-15-intel
 
     steps:
       - name: Checkout repository
