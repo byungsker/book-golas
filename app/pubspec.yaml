@@ -3,7 +3,7 @@ description: "독서 목표를 설정하고 독서 진행 상황을 추적하는
 
 publish_to: "none"
 
-version: 1.0.2+15002
+version: 1.0.3+15003
 
 environment:
   sdk: ^3.5.3

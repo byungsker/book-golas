@@ -28,7 +28,8 @@
     },
     "mobile": {
       "active_versions": [
-        "1.0.2"
+        "1.0.2",
+        "1.0.3"
       ],
       "evidence_refs": [
         "docs/product-roadmap.md"
@@ -38,6 +39,10 @@
           "1.0.2": {
             "branch": "version/mobile/1.0.2",
             "sha": "0a9896c0f729c8cf8b51ba99c3fdf61de291848a"
+          },
+          "1.0.3": {
+            "branch": "release/mobile/1.0.3",
+            "sha": "06a506512b6551fbb308a5efd53b6575283586b9"
           }
         },
         "hotfix": {}

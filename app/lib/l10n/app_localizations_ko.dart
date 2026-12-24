@@ -696,7 +696,10 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String bookDetailPausedPosition(
-      int currentPage, int totalPages, int percentage) {
+    int currentPage,
+    int totalPages,
+    int percentage,
+  ) {
     return '중단 위치: ${currentPage}p / ${totalPages}p ($percentage%)';
   }
 
@@ -1312,6 +1315,12 @@ class AppLocalizationsKo extends AppLocalizations {
   String get reviewLinkAladinSubtitle => '도서 상세 정보';
 
   @override
+  String get bookSearchViewOnYes24 => 'YES24에서 보기';
+
+  @override
+  String get bookSearchViewOnGoogleBooks => 'Google Books에서 보기';
+
+  @override
   String get reviewLinkViewButton => '독후감 보기';
 
   @override
@@ -1503,7 +1512,10 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String readingManagementProgress(
-      int progress, int currentPage, int totalPages) {
+    int progress,
+    int currentPage,
+    int totalPages,
+  ) {
     return '현재 $progress% 진행 중이에요 ($currentPage / $totalPages 페이지)';
   }
 
@@ -2643,7 +2655,10 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String historyTabDurationHoursMinutesSeconds(
-      int hours, int minutes, int seconds) {
+    int hours,
+    int minutes,
+    int seconds,
+  ) {
     return '$hours시간 $minutes분 $seconds초';
   }
 
@@ -3567,7 +3582,12 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String historyDateTimeFormat(
-      int year, int month, int day, int hour, int minute) {
+    int year,
+    int month,
+    int day,
+    int hour,
+    int minute,
+  ) {
     return '$year년 $month월 $day일 $hour시 $minute분';
   }
 

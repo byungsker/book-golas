@@ -729,7 +729,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String bookDetailPausedPosition(
-      int currentPage, int totalPages, int percentage) {
+    int currentPage,
+    int totalPages,
+    int percentage,
+  ) {
     return 'Paused at: ${currentPage}p / ${totalPages}p ($percentage%)';
   }
 
@@ -1366,6 +1369,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get reviewLinkAladinSubtitle => 'Book Details';
 
   @override
+  String get bookSearchViewOnYes24 => 'View on YES24';
+
+  @override
+  String get bookSearchViewOnGoogleBooks => 'View on Google Books';
+
+  @override
   String get reviewLinkViewButton => 'View Review';
 
   @override
@@ -1560,7 +1569,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String readingManagementProgress(
-      int progress, int currentPage, int totalPages) {
+    int progress,
+    int currentPage,
+    int totalPages,
+  ) {
     return 'Currently $progress% in progress ($currentPage / $totalPages pages)';
   }
 
@@ -2719,7 +2731,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String historyTabDurationHoursMinutesSeconds(
-      int hours, int minutes, int seconds) {
+    int hours,
+    int minutes,
+    int seconds,
+  ) {
     return '${hours}h ${minutes}m ${seconds}s';
   }
 
@@ -3661,7 +3676,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String historyDateTimeFormat(
-      int year, int month, int day, int hour, int minute) {
+    int year,
+    int month,
+    int day,
+    int hour,
+    int minute,
+  ) {
     return '$month/$day/$year $hour:$minute';
   }
 

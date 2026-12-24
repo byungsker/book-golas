@@ -621,6 +621,8 @@
        "reviewLinkSectionTitle": "Related Links",
        "reviewLinkAladinTitle": "View on Aladin",
        "reviewLinkAladinSubtitle": "Book Details",
+       "bookSearchViewOnYes24": "View on YES24",
+       "bookSearchViewOnGoogleBooks": "View on Google Books",
        "reviewLinkViewButton": "View Review",
        "reviewLinkAddButton": "Add Review Link",
        "reviewLinkViewDescription": "My written review",

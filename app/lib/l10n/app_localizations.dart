@@ -95,7 +95,7 @@ abstract class AppLocalizations {
   /// A list of this localizations delegate's supported locales.
   static const List<Locale> supportedLocales = <Locale>[
     Locale('en'),
-    Locale('ko')
+    Locale('ko'),
   ];
 
   /// App title
@@ -1417,7 +1417,10 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'중단 위치: {currentPage}p / {totalPages}p ({percentage}%)'**
   String bookDetailPausedPosition(
-      int currentPage, int totalPages, int percentage);
+    int currentPage,
+    int totalPages,
+    int percentage,
+  );
 
   /// Attempt start message
   ///
@@ -2523,6 +2526,18 @@ abstract class AppLocalizations {
   /// **'도서 상세 정보'**
   String get reviewLinkAladinSubtitle;
 
+  /// Open a book product page on YES24
+  ///
+  /// In ko, this message translates to:
+  /// **'YES24에서 보기'**
+  String get bookSearchViewOnYes24;
+
+  /// Open a book page on Google Books
+  ///
+  /// In ko, this message translates to:
+  /// **'Google Books에서 보기'**
+  String get bookSearchViewOnGoogleBooks;
+
   /// View review button
   ///
   /// In ko, this message translates to:
@@ -2888,7 +2903,10 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'현재 {progress}% 진행 중이에요 ({currentPage} / {totalPages} 페이지)'**
   String readingManagementProgress(
-      int progress, int currentPage, int totalPages);
+    int progress,
+    int currentPage,
+    int totalPages,
+  );
 
   /// Pause label
   ///
@@ -4959,7 +4977,10 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'{hours}시간 {minutes}분 {seconds}초'**
   String historyTabDurationHoursMinutesSeconds(
-      int hours, int minutes, int seconds);
+    int hours,
+    int minutes,
+    int seconds,
+  );
 
   /// Attempt number and encouragement badge in history
   ///
@@ -6628,7 +6649,12 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'{year}년 {month}월 {day}일 {hour}시 {minute}분'**
   String historyDateTimeFormat(
-      int year, int month, int day, int hour, int minute);
+    int year,
+    int month,
+    int day,
+    int hour,
+    int minute,
+  );
 
   /// Email invalid or already registered error
   ///
@@ -7804,8 +7830,9 @@ AppLocalizations lookupAppLocalizations(Locale locale) {
   }
 
   throw FlutterError(
-      'AppLocalizations.delegate failed to load unsupported locale "$locale". This is likely '
-      'an issue with the localizations generation tool. Please file an issue '
-      'on GitHub with a reproducible sample app and the gen-l10n configuration '
-      'that was used.');
+    'AppLocalizations.delegate failed to load unsupported locale "$locale". This is likely '
+    'an issue with the localizations generation tool. Please file an issue '
+    'on GitHub with a reproducible sample app and the gen-l10n configuration '
+    'that was used.',
+  );
 }
