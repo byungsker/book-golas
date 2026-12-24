@@ -187,6 +187,7 @@ platform :ios do
       skip_screenshots: true,
       skip_app_version_update: false,
       precheck_include_in_app_purchases: false,
+      force: true,
       submit_for_review: true,
       automatic_release: true
     )
