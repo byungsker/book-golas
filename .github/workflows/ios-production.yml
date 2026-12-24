@@ -7,10 +7,17 @@ on:
     paths:
       - 'app/**'
   workflow_dispatch:
+    inputs:
+      skip_backend_deploy:
+        description: "DB migration과 Edge Function을 별도 배포한 뒤 iOS 앱만 출시할 때 선택"
+        required: false
+        default: false
+        type: boolean
 
 jobs:
   migrate-database:
     name: Apply Database Migrations (Production)
+    if: ${{ github.event_name != 'workflow_dispatch' || !inputs.skip_backend_deploy }}
     runs-on: ubuntu-latest
     environment:
       name: production
@@ -88,6 +95,7 @@ jobs:
 
   build-and-deploy:
     needs: migrate-database
+    if: ${{ always() && (needs.migrate-database.result == 'success' || inputs.skip_backend_deploy) }}
     runs-on: macos-latest
 
     steps:
