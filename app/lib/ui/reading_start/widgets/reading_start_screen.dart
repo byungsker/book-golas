@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import 'package:book_golas/data/services/book_service.dart';
 import 'package:book_golas/data/services/subscription_service.dart';
@@ -58,11 +59,7 @@ class _ReadingStartContent extends StatefulWidget {
   final int? totalPages;
   final String? imageUrl;
 
-  const _ReadingStartContent({
-    this.title,
-    this.totalPages,
-    this.imageUrl,
-  });
+  const _ReadingStartContent({this.title, this.totalPages, this.imageUrl});
 
   @override
   State<_ReadingStartContent> createState() => _ReadingStartContentState();
@@ -216,8 +213,10 @@ class _ReadingStartContentState extends State<_ReadingStartContent>
       reason: recommendation.reason,
       onViewDetail: () {},
       onStartReading: () async {
-        final success =
-            await vm.searchAndSelectFirstResult(recommendation.title, locale);
+        final success = await vm.searchAndSelectFirstResult(
+          recommendation.title,
+          locale,
+        );
         if (success && mounted) {
           _nextPage(vm);
         }
@@ -460,8 +459,9 @@ class _ReadingStartContentState extends State<_ReadingStartContent>
                 ),
                 const SizedBox(height: 12),
                 Text(
-                  AppLocalizations.of(context)
-                      .readingStartAiRecommendationConsentTitle,
+                  AppLocalizations.of(
+                    context,
+                  ).readingStartAiRecommendationConsentTitle,
                   style: TextStyle(
                     fontSize: 17,
                     fontWeight: FontWeight.w700,
@@ -470,8 +470,9 @@ class _ReadingStartContentState extends State<_ReadingStartContent>
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  AppLocalizations.of(context)
-                      .readingStartAiRecommendationConsentDescription,
+                  AppLocalizations.of(
+                    context,
+                  ).readingStartAiRecommendationConsentDescription,
                   style: TextStyle(
                     fontSize: 14,
                     height: 1.5,
@@ -480,8 +481,9 @@ class _ReadingStartContentState extends State<_ReadingStartContent>
                 ),
                 const SizedBox(height: 16),
                 BLabButton(
-                  text: AppLocalizations.of(context)
-                      .readingStartAiRecommendationConsentAction,
+                  text: AppLocalizations.of(
+                    context,
+                  ).readingStartAiRecommendationConsentAction,
                   isFullWidth: true,
                   onPressed: () async {
                     final granted = await requestThirdPartyAiConsent(
@@ -495,8 +497,9 @@ class _ReadingStartContentState extends State<_ReadingStartContent>
                     vm.loadRecommendationImagesWithLocale(locale);
                   },
                   child: Text(
-                    AppLocalizations.of(context)
-                        .readingStartAiRecommendationConsentAction,
+                    AppLocalizations.of(
+                      context,
+                    ).readingStartAiRecommendationConsentAction,
                     textAlign: TextAlign.center,
                     style: AppTypography.buttonMedium.copyWith(
                       color: BLabColors.textPrimaryLight,
@@ -546,8 +549,9 @@ class _ReadingStartContentState extends State<_ReadingStartContent>
               ),
               const SizedBox(height: 6),
               Text(
-                AppLocalizations.of(context)
-                    .readingStartAiRecommendationDesc(userName),
+                AppLocalizations.of(
+                  context,
+                ).readingStartAiRecommendationDesc(userName),
                 style: TextStyle(
                   fontSize: 13,
                   color: isDark ? Colors.white38 : Colors.grey[500],
@@ -556,8 +560,9 @@ class _ReadingStartContentState extends State<_ReadingStartContent>
             ],
           ),
         ),
-        ...vm.recommendations
-            .map<Widget>((rec) => _buildRecommendationCard(rec, vm, isDark)),
+        ...vm.recommendations.map<Widget>(
+          (rec) => _buildRecommendationCard(rec, vm, isDark),
+        ),
       ],
     );
   }
@@ -671,25 +676,28 @@ class _ReadingStartContentState extends State<_ReadingStartContent>
                       runSpacing: 6,
                       children: recommendation.keywords
                           .take(3)
-                          .map<Widget>((keyword) => Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 8,
-                                  vertical: 4,
+                          .map<Widget>(
+                            (keyword) => Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 4,
+                              ),
+                              decoration: BoxDecoration(
+                                color: BLabColors.primary.withValues(
+                                  alpha: 0.12,
                                 ),
-                                decoration: BoxDecoration(
-                                  color: BLabColors.primary
-                                      .withValues(alpha: 0.12),
-                                  borderRadius: BorderRadius.circular(6),
+                                borderRadius: BorderRadius.circular(6),
+                              ),
+                              child: Text(
+                                keyword,
+                                style: const TextStyle(
+                                  fontSize: 11,
+                                  color: BLabColors.primary,
+                                  fontWeight: FontWeight.w600,
                                 ),
-                                child: Text(
-                                  keyword,
-                                  style: const TextStyle(
-                                    fontSize: 11,
-                                    color: BLabColors.primary,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                              ))
+                              ),
+                            ),
+                          )
                           .toList(),
                     ),
                   ],
@@ -702,130 +710,237 @@ class _ReadingStartContentState extends State<_ReadingStartContent>
     );
   }
 
+  String _bookSourceLinkTitle(BuildContext context, String url) {
+    final host = Uri.tryParse(url)?.host.toLowerCase() ?? '';
+    final l10n = AppLocalizations.of(context);
+    if (host.endsWith('yes24.com')) return l10n.bookSearchViewOnYes24;
+    if (host.endsWith('aladin.co.kr')) return l10n.reviewLinkAladinTitle;
+    return l10n.bookSearchViewOnGoogleBooks;
+  }
+
   Widget _buildSearchResultItem(
     BookSearchResult book,
     bool isSelected,
     ReadingStartViewModel vm,
     bool isDark,
   ) {
-    return GestureDetector(
-      onTap: () {
-        HapticFeedback.selectionClick();
-        vm.selectBook(book);
-      },
-      child: Container(
-        margin: const EdgeInsets.only(bottom: 12),
-        decoration: BoxDecoration(
-          // 다크 배경 (#343434)
-          color: BLabColors.elevatedDark,
-          borderRadius: BorderRadius.circular(16),
-          // 이너 보더: 항상 2px로 유지 (레이아웃 시프트 방지)
-          border: Border.all(
-            color: isSelected ? BLabColors.primary : Colors.transparent,
-            width: 2,
-          ),
-        ),
-        child: Padding(
-          padding: const EdgeInsets.all(14), // 16 - 2 (border) = 14
-          child: Row(
-            children: [
-              // 책 표지 (더 큰 사이즈)
-              ClipRRect(
-                borderRadius: BorderRadius.circular(8),
-                child: book.imageUrl != null
-                    ? Image.network(
-                        book.imageUrl!,
-                        width: 60,
-                        height: 84,
-                        fit: BoxFit.cover,
-                        errorBuilder: (context, error, stackTrace) {
-                          return Container(
-                            width: 60,
-                            height: 84,
-                            color: Colors.grey[800],
-                            child: const Icon(
-                              Icons.book,
-                              size: 28,
-                              color: Colors.grey,
-                            ),
-                          );
-                        },
-                      )
-                    : Container(
-                        width: 60,
-                        height: 84,
-                        color: Colors.grey[800],
-                        child: const Icon(
-                          Icons.book,
-                          size: 28,
-                          color: Colors.grey,
-                        ),
-                      ),
-              ),
-              const SizedBox(width: 16),
-              // 책 정보
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // 제목
-                    Text(
-                      book.title,
-                      style: const TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
-                        color: Colors.white,
-                      ),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    const SizedBox(height: 6),
-                    // 저자
-                    Text(
-                      book.author,
-                      style: TextStyle(
-                        fontSize: 14,
-                        color: Colors.white.withValues(alpha: 0.6),
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    const SizedBox(height: 4),
-                    // 페이지 수
-                    if (book.totalPages != null)
-                      Text(
-                        '${book.totalPages}p',
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w500,
-                          color: Colors.white.withValues(alpha: 0.6),
-                        ),
-                      ),
+    final titleColor =
+        isDark ? BLabColors.textPrimaryDark : BLabColors.textPrimaryLight;
+    final metadataColor =
+        isDark ? BLabColors.textTertiaryDark : BLabColors.textTertiaryLight;
+    final backgroundGradient = isDark
+        ? null
+        : LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: isSelected
+                ? [
+                    Colors.white.withValues(alpha: 0.62),
+                    const Color(0xFFEEF2FF).withValues(alpha: 0.42),
+                    const Color(0xFFDCE6FF).withValues(alpha: 0.30),
+                  ]
+                : [
+                    Colors.white.withValues(alpha: 0.56),
+                    const Color(0xFFEEF3FF).withValues(alpha: 0.34),
+                    Colors.white.withValues(alpha: 0.44),
                   ],
+          );
+    final glassShadowColor = isSelected
+        ? BLabColors.primary.withValues(alpha: 0.17)
+        : BLabColors.primary.withValues(alpha: 0.08);
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Stack(
+        children: [
+          BLabCard(
+            onTap: () => vm.selectBook(book),
+            padding: const EdgeInsets.all(14),
+            borderRadius: BorderRadius.circular(16),
+            backgroundGradient: backgroundGradient,
+            borderColor:
+                isDark ? null : const Color(0xFFA9BDF0).withValues(alpha: 0.78),
+            boxShadow: isDark
+                ? null
+                : [
+                    BoxShadow(
+                      color: glassShadowColor,
+                      blurRadius: isSelected ? 28 : 20,
+                      offset: const Offset(0, 8),
+                    ),
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.035),
+                      blurRadius: 10,
+                      offset: const Offset(0, 3),
+                    ),
+                  ],
+            child: Row(
+              children: [
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(8),
+                  child: book.imageUrl != null
+                      ? Image.network(
+                          book.imageUrl!,
+                          width: 60,
+                          height: 84,
+                          fit: BoxFit.cover,
+                          errorBuilder: (context, error, stackTrace) {
+                            return Container(
+                              width: 60,
+                              height: 84,
+                              color: isDark
+                                  ? BLabColors.surfaceDark
+                                  : BLabColors.grey100Light,
+                              child: Icon(
+                                Icons.book,
+                                size: 28,
+                                color: isDark
+                                    ? Colors.white38
+                                    : BLabColors.textTertiaryLight,
+                              ),
+                            );
+                          },
+                        )
+                      : Container(
+                          width: 60,
+                          height: 84,
+                          color: isDark
+                              ? BLabColors.surfaceDark
+                              : BLabColors.grey100Light,
+                          child: Icon(
+                            Icons.book,
+                            size: 28,
+                            color: isDark
+                                ? Colors.white38
+                                : BLabColors.textTertiaryLight,
+                          ),
+                        ),
                 ),
-              ),
-              const SizedBox(width: 12),
-              // 체크마크 영역 (항상 공간 확보, 레이아웃 시프트 방지)
-              AnimatedContainer(
-                duration: const Duration(milliseconds: 200),
-                curve: Curves.easeOutCubic,
-                width: 28,
-                height: 28,
-                decoration: BoxDecoration(
-                  color: isSelected ? BLabColors.primary : Colors.transparent,
-                  shape: BoxShape.circle,
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        book.title,
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
+                          color: titleColor,
+                        ),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        book.author,
+                        style: TextStyle(fontSize: 14, color: metadataColor),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      if (book.aladinUrl != null && book.aladinUrl!.isNotEmpty)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 6),
+                          child: InkWell(
+                            onTap: () async {
+                              final uri = Uri.tryParse(book.aladinUrl!);
+                              if (uri != null) {
+                                await launchUrl(
+                                  uri,
+                                  mode: LaunchMode.externalApplication,
+                                );
+                              }
+                            },
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(
+                                  Icons.open_in_new_rounded,
+                                  size: 14,
+                                  color: BLabColors.primary,
+                                ),
+                                const SizedBox(width: 4),
+                                Flexible(
+                                  child: Text(
+                                    _bookSourceLinkTitle(
+                                      context,
+                                      book.aladinUrl!,
+                                    ),
+                                    style: const TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w500,
+                                      color: BLabColors.primary,
+                                    ),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      const SizedBox(height: 4),
+                      if (book.totalPages != null)
+                        Text(
+                          '${book.totalPages}p',
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w500,
+                            color: metadataColor,
+                          ),
+                        ),
+                    ],
+                  ),
                 ),
-                child: isSelected
-                    ? const Icon(
-                        Icons.check,
-                        color: Colors.white,
-                        size: 18,
-                      )
-                    : null,
-              ),
-            ],
+                const SizedBox(width: 12),
+                AnimatedContainer(
+                  duration: const Duration(milliseconds: 200),
+                  curve: Curves.easeOutCubic,
+                  width: 28,
+                  height: 28,
+                  decoration: BoxDecoration(
+                    color: isSelected ? BLabColors.primary : Colors.transparent,
+                    shape: BoxShape.circle,
+                  ),
+                  child: isSelected
+                      ? const Icon(Icons.check, color: Colors.white, size: 18)
+                      : null,
+                ),
+              ],
+            ),
           ),
-        ),
+          if (!isDark)
+            Positioned(
+              top: 1,
+              left: 20,
+              right: 20,
+              height: 1,
+              child: IgnorePointer(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: [
+                        Colors.white.withValues(alpha: 0),
+                        Colors.white.withValues(alpha: 0.96),
+                        Colors.white.withValues(alpha: 0),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          if (isSelected)
+            Positioned.fill(
+              child: IgnorePointer(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: BLabColors.primary, width: 2),
+                  ),
+                ),
+              ),
+            ),
+        ],
       ),
     );
   }
@@ -945,10 +1060,7 @@ class _ReadingStartContentState extends State<_ReadingStartContent>
             decoration: BoxDecoration(
               color: glassColor,
               borderRadius: BorderRadius.circular(100),
-              border: Border.all(
-                color: borderColor,
-                width: 0.5,
-              ),
+              border: Border.all(color: borderColor, width: 0.5),
             ),
             child: Stack(
               children: [
@@ -982,8 +1094,9 @@ class _ReadingStartContentState extends State<_ReadingStartContent>
                             cursorColor: foregroundColor,
                             textAlignVertical: TextAlignVertical.center,
                             decoration: InputDecoration(
-                              hintText: AppLocalizations.of(context)
-                                  .readingStartSearchHint,
+                              hintText: AppLocalizations.of(
+                                context,
+                              ).readingStartSearchHint,
                               hintStyle: TextStyle(
                                 color: hintColor,
                                 fontSize: 16,
@@ -1089,10 +1202,7 @@ class _ReadingStartContentState extends State<_ReadingStartContent>
               decoration: BoxDecoration(
                 color: glassColor,
                 borderRadius: BorderRadius.circular(100),
-                border: Border.all(
-                  color: borderColor,
-                  width: 0.5,
-                ),
+                border: Border.all(color: borderColor, width: 0.5),
               ),
               child: Center(
                 child: Icon(
@@ -1144,8 +1254,9 @@ class _ReadingStartContentState extends State<_ReadingStartContent>
                 ),
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.black
-                        .withValues(alpha: 0.12 + 0.08 * pressValue),
+                    color: Colors.black.withValues(
+                      alpha: 0.12 + 0.08 * pressValue,
+                    ),
                     blurRadius: 16 + 8 * pressValue,
                     offset: Offset(0, 4 + 4 * pressValue),
                     spreadRadius: -2,
@@ -1194,8 +1305,9 @@ class _ReadingStartContentState extends State<_ReadingStartContent>
             return Container(
               decoration: BoxDecoration(
                 color: isDark ? BLabColors.surfaceDark : Colors.white,
-                borderRadius:
-                    const BorderRadius.vertical(top: Radius.circular(24)),
+                borderRadius: const BorderRadius.vertical(
+                  top: Radius.circular(24),
+                ),
               ),
               padding: const EdgeInsets.all(24),
               child: Column(
@@ -1221,8 +1333,8 @@ class _ReadingStartContentState extends State<_ReadingStartContent>
                     child: Center(
                       child: Text(
                         DateFormat.yMMMd(
-                                Localizations.localeOf(context).languageCode)
-                            .format(pickedDate),
+                          Localizations.localeOf(context).languageCode,
+                        ).format(pickedDate),
                         style: TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.bold,
@@ -1381,12 +1493,14 @@ class _ReadingStartContentState extends State<_ReadingStartContent>
                     ButtonSegment<bool>(
                       value: true,
                       label: Text(
-                          AppLocalizations.of(context).readingStartSetDate),
+                        AppLocalizations.of(context).readingStartSetDate,
+                      ),
                     ),
                     ButtonSegment<bool>(
                       value: false,
-                      label: Text(AppLocalizations.of(context)
-                          .readingStartUndetermined),
+                      label: Text(
+                        AppLocalizations.of(context).readingStartUndetermined,
+                      ),
                     ),
                   ],
                   selected: <bool>{vm.hasPlannedDate},
@@ -1432,8 +1546,8 @@ class _ReadingStartContentState extends State<_ReadingStartContent>
                       children: [
                         Text(
                           DateFormat.yMMMd(
-                                  Localizations.localeOf(context).languageCode)
-                              .format(vm.plannedStartDate),
+                            Localizations.localeOf(context).languageCode,
+                          ).format(vm.plannedStartDate),
                           style: TextStyle(
                             fontSize: 15,
                             color: isDark ? Colors.white : Colors.black87,
@@ -1513,9 +1627,9 @@ class _ReadingStartContentState extends State<_ReadingStartContent>
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
                           Text(
-                            DateFormat.yMMMd(Localizations.localeOf(context)
-                                    .languageCode)
-                                .format(vm.targetDate),
+                            DateFormat.yMMMd(
+                              Localizations.localeOf(context).languageCode,
+                            ).format(vm.targetDate),
                             style: TextStyle(
                               fontSize: 15,
                               color: isDark ? Colors.white : Colors.black87,
@@ -1600,8 +1714,9 @@ class _ReadingStartContentState extends State<_ReadingStartContent>
                               if (!paywallSuccess && mounted) {
                                 CustomSnackbar.show(
                                   context,
-                                  message: AppLocalizations.of(context)
-                                      .subscriptionUnavailableDuringBookLimit,
+                                  message: AppLocalizations.of(
+                                    context,
+                                  ).subscriptionUnavailableDuringBookLimit,
                                   type: BLabSnackbarType.info,
                                 );
                               }
@@ -1610,8 +1725,9 @@ class _ReadingStartContentState extends State<_ReadingStartContent>
                                 SnackBar(
                                   content: Text(
                                     vm.errorMessage ??
-                                        AppLocalizations.of(context)
-                                            .readingStartSaveError,
+                                        AppLocalizations.of(
+                                          context,
+                                        ).readingStartSaveError,
                                   ),
                                   backgroundColor: Colors.red,
                                 ),

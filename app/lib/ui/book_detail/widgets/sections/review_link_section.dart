@@ -67,7 +67,7 @@ class ReviewLinkSection extends StatelessWidget {
               context: context,
               icon: Icons.store_rounded,
               iconColor: Colors.blue,
-              title: '알라딘에서 보기',
+              title: _bookSourceLinkTitle(context, aladinUrl!),
               subtitle: AppLocalizations.of(context).bookInfoDetail,
               url: aladinUrl!,
               isDark: isDark,
@@ -76,6 +76,14 @@ class ReviewLinkSection extends StatelessWidget {
         ],
       ),
     );
+  }
+
+  String _bookSourceLinkTitle(BuildContext context, String url) {
+    final host = Uri.tryParse(url)?.host.toLowerCase() ?? '';
+    final l10n = AppLocalizations.of(context);
+    if (host.endsWith('yes24.com')) return l10n.bookSearchViewOnYes24;
+    if (host.endsWith('aladin.co.kr')) return l10n.reviewLinkAladinTitle;
+    return l10n.bookSearchViewOnGoogleBooks;
   }
 
   Widget _buildLinkTile({
@@ -91,7 +99,7 @@ class ReviewLinkSection extends StatelessWidget {
       leading: Container(
         padding: const EdgeInsets.all(8),
         decoration: BoxDecoration(
-          color: iconColor.withOpacity(0.1),
+          color: iconColor.withValues(alpha: 0.1),
           borderRadius: BorderRadius.circular(8),
         ),
         child: Icon(icon, size: 20, color: iconColor),
@@ -133,8 +141,8 @@ class ReviewLinkSection extends StatelessWidget {
         padding: const EdgeInsets.all(8),
         decoration: BoxDecoration(
           color: hasReviewLink
-              ? Colors.green.withOpacity(0.1)
-              : Colors.orange.withOpacity(0.1),
+              ? Colors.green.withValues(alpha: 0.1)
+              : Colors.orange.withValues(alpha: 0.1),
           borderRadius: BorderRadius.circular(8),
         ),
         child: Icon(
@@ -212,8 +220,9 @@ class ReviewLinkSection extends StatelessWidget {
             return Container(
               decoration: BoxDecoration(
                 color: isDark ? BLabColors.surfaceDark : Colors.white,
-                borderRadius:
-                    const BorderRadius.vertical(top: Radius.circular(24)),
+                borderRadius: const BorderRadius.vertical(
+                  top: Radius.circular(24),
+                ),
               ),
               padding: EdgeInsets.only(
                 left: 24,
@@ -289,7 +298,8 @@ class ReviewLinkSection extends StatelessWidget {
                               foregroundColor: Colors.red,
                             ),
                             child: Text(
-                                AppLocalizations.of(context).commonDelete),
+                              AppLocalizations.of(context).commonDelete,
+                            ),
                           ),
                         )
                       else
@@ -300,7 +310,8 @@ class ReviewLinkSection extends StatelessWidget {
                               padding: const EdgeInsets.symmetric(vertical: 16),
                             ),
                             child: Text(
-                                AppLocalizations.of(context).commonCancel),
+                              AppLocalizations.of(context).commonCancel,
+                            ),
                           ),
                         ),
                       const SizedBox(width: 12),

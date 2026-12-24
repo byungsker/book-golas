@@ -1413,6 +1413,12 @@
      
      "reviewLinkAladinSubtitle": "도서 상세 정보",
      "@reviewLinkAladinSubtitle": {"description": "Book details subtitle"},
+
+     "bookSearchViewOnYes24": "YES24에서 보기",
+     "@bookSearchViewOnYes24": {"description": "Open a book product page on YES24"},
+
+     "bookSearchViewOnGoogleBooks": "Google Books에서 보기",
+     "@bookSearchViewOnGoogleBooks": {"description": "Open a book page on Google Books"},
      
      "reviewLinkViewButton": "독후감 보기",
      "@reviewLinkViewButton": {"description": "View review button"},

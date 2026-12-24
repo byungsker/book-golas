@@ -10,6 +10,11 @@ class BLabCard extends StatelessWidget {
   final EdgeInsets? padding;
   final BorderRadius? borderRadius;
   final VoidCallback? onTap;
+  final Color? backgroundColor;
+  final Gradient? backgroundGradient;
+  final Color? borderColor;
+  final double? borderWidth;
+  final List<BoxShadow>? boxShadow;
 
   const BLabCard({
     super.key,
@@ -17,6 +22,11 @@ class BLabCard extends StatelessWidget {
     this.padding,
     this.borderRadius,
     this.onTap,
+    this.backgroundColor,
+    this.backgroundGradient,
+    this.borderColor,
+    this.borderWidth,
+    this.boxShadow,
   });
 
   @override
@@ -38,11 +48,15 @@ class BLabCard extends StatelessWidget {
         child: Container(
           padding: padding ?? const EdgeInsets.all(20),
           decoration: BoxDecoration(
-            color: glassColor,
+            color: backgroundGradient == null
+                ? backgroundColor ?? glassColor
+                : null,
+            gradient: backgroundGradient,
             borderRadius: borderRadius ?? BorderRadius.circular(16),
+            boxShadow: boxShadow,
             border: Border.all(
-              color: borderColor,
-              width: 0.5,
+              color: this.borderColor ?? borderColor,
+              width: borderWidth ?? 0.5,
             ),
           ),
           child: child,

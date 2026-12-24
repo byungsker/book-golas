@@ -1,0 +1,1 @@
+Improved book search reliability and refined book result cards for light mode.
