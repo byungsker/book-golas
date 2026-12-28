@@ -195,7 +195,8 @@ jobs:
           LC_ALL: en_US.UTF-8
         run: |
           cd app/ios
-          bundle exec fastlane beta
+          bundle exec fastlane beta_build
+          bundle exec fastlane beta_upload
 
       - name: Clean up keychain
         if: always()
