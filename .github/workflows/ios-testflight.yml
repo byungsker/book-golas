@@ -20,7 +20,7 @@ concurrency:
 jobs:
   build-and-deploy:
     if: github.ref == 'refs/heads/dev'
-    runs-on: macos-latest
+    runs-on: macos-26-intel
 
     steps:
       - name: Checkout repository
