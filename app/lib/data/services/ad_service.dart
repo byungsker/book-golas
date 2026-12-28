@@ -86,18 +86,18 @@ class AdService {
         return false;
       }
 
-      final canRequestAds =
-          await (_requestConsentOverride?.call() ?? _requestConsent());
-      if (!canRequestAds || consentEpoch != _consentEpoch) {
-        debugPrint('AdMob initialization skipped: consent is not ready');
-        return false;
-      }
-
       final trackingAuthorized =
           await (_requestTrackingAuthorizationOverride?.call() ??
               _requestTrackingAuthorization());
       if (!trackingAuthorized || consentEpoch != _consentEpoch) {
         debugPrint('AdMob initialization skipped: tracking is not authorized');
+        return false;
+      }
+
+      final canRequestAds =
+          await (_requestConsentOverride?.call() ?? _requestConsent());
+      if (!canRequestAds || consentEpoch != _consentEpoch) {
+        debugPrint('AdMob initialization skipped: consent is not ready');
         return false;
       }
 

@@ -13,6 +13,12 @@
 앱 실행 후 위 심사용 계정으로 로그인하세요.
 Launch the app and sign in with the demo account above.
 
+Apple 로그인을 확인하려면 로그인 화면의 `Apple로 계속하기`를 탭하고 시스템 인증 화면을 완료하세요.
+To verify Sign in with Apple, tap `Continue with Apple` on the login screen and complete the system authorization sheet.
+
+처음 로그인한 기기에서는 온보딩을 완료하고 연령 선택에서 `14세 이상`을 선택하세요. 추적 권한을 아직 선택하지 않은 iOS 기기에서는 App Tracking Transparency 요청이 먼저 표시되고, 그 다음 광고 동의 화면이 표시될 수 있습니다. 권한을 다시 확인해야 하면 설정의 개인정보 보호 및 보안 > 추적에서 북골라스 권한을 재설정한 뒤 앱을 다시 실행하세요. 추적을 허용하지 않아도 광고 없이 기본 독서 기능을 사용할 수 있습니다.
+On a device signing in for the first time, finish onboarding and choose `14 or older` on the age-policy screen. On an iOS device where tracking permission has not been answered, the App Tracking Transparency request appears first; an ad-consent form may follow. To test the prompt again, reset Bookgolas under Settings > Privacy & Security > Tracking and relaunch the app. Core reading features remain available without ads if tracking is declined.
+
 ### 2. Add a Book / 책 추가
 홈 화면의 + 버튼을 탭하여 책을 검색하고 추가하세요. "읽는 중", "완독", "읽고 싶음" 상태를 선택할 수 있습니다.
 Tap the + button on the home screen to search and add a book. Choose a status: Currently Reading, Finished, or Want to Read.

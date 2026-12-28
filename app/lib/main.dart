@@ -399,10 +399,14 @@ class _AuthWrapperState extends State<AuthWrapper> {
         if (onboardingViewModel.shouldShowOnboarding) {
           return OnboardingScreen(
             onComplete: (agePolicyStatus) async {
-              final saved = await context
-                  .read<AgePolicyService>()
-                  .setStatus(agePolicyStatus);
+              final agePolicyService = context.read<AgePolicyService>();
+              final adViewModel = context.read<AdViewModel>();
+              final saved =
+                  await agePolicyService.setStatus(agePolicyStatus);
               if (saved) {
+                if (agePolicyStatus == AgePolicyStatus.age14OrOlder) {
+                  await adViewModel.initialize();
+                }
                 await onboardingViewModel.completeOnboarding();
               }
               return saved;
@@ -475,6 +479,8 @@ class _MainScreenState extends State<MainScreen>
 
       await DeepLinkService.markNavigationReady();
 
+      await adViewModel.initialize();
+
       if (FeatureFlags.paidSubscriptionsEnabled) {
         final userId = Supabase.instance.client.auth.currentUser?.id;
         if (userId != null) {
@@ -488,8 +494,6 @@ class _MainScreenState extends State<MainScreen>
           }
         }
       }
-
-      await adViewModel.initialize();
 
       await FCMService().initialize();
       await FCMService().cancelLegacyScheduledReminders();

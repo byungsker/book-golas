@@ -22,13 +22,17 @@ void main() {
 
   test('does not initialize or request consent when age is unknown', () async {
     var consentRequests = 0;
+    var trackingRequests = 0;
     var mobileAdsInitializations = 0;
     final service = AdService.forTesting(
       requestConsent: () async {
         consentRequests += 1;
         return true;
       },
-      requestTrackingAuthorization: () async => true,
+      requestTrackingAuthorization: () async {
+        trackingRequests += 1;
+        return true;
+      },
       initializeMobileAds: () async {
         mobileAdsInitializations += 1;
       },
@@ -37,7 +41,29 @@ void main() {
 
     expect(await service.initialize(), isFalse);
     expect(consentRequests, 0);
+    expect(trackingRequests, 0);
     expect(mobileAdsInitializations, 0);
+  });
+
+  test('requests tracking authorization before ad consent', () async {
+    final requests = <String>[];
+    final service = AdService.forTesting(
+      requestConsent: () async {
+        requests.add('consent');
+        return true;
+      },
+      requestTrackingAuthorization: () async {
+        requests.add('tracking');
+        return true;
+      },
+      initializeMobileAds: () async {
+        requests.add('ads');
+      },
+      agePolicyService: await _agePolicy(AgePolicyStatus.age14OrOlder),
+    );
+
+    expect(await service.initialize(), isTrue);
+    expect(requests, ['tracking', 'consent', 'ads']);
   });
 
   test('does not create ads before successful initialization', () async {
