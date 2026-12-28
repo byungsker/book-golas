@@ -71,6 +71,7 @@ jobs:
           sudo xcode-select -s "$XCODE_26_WITH_IOS_SDK_PATH/Contents/Developer"
           xcodebuild -version
           sudo xcodebuild -runFirstLaunch || true
+          xcodebuild -downloadPlatform iOS
           xcodebuild -showsdks | grep iphoneos
 
       - name: Setup Flutter
