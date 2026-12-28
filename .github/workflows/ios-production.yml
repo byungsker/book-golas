@@ -13,6 +13,11 @@ on:
         required: false
         default: false
         type: boolean
+      submit_for_review:
+        description: "빌드 업로드 후 App Store 심사를 자동으로 제출할지 선택"
+        required: false
+        default: false
+        type: boolean
 
 jobs:
   migrate-database:
@@ -240,6 +245,7 @@ jobs:
           APP_STORE_CONNECT_API_KEY_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_ID }}
           APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
           APP_STORE_CONNECT_API_KEY_CONTENT: ${{ secrets.APP_STORE_CONNECT_API_KEY_BASE64 }}
+          SUBMIT_FOR_REVIEW: ${{ github.event_name == 'workflow_dispatch' && inputs.submit_for_review }}
           LANG: en_US.UTF-8
           LC_ALL: en_US.UTF-8
         run: |
